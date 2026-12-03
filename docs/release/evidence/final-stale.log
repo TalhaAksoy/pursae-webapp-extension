@@ -1,0 +1,5 @@
+ok 1 - anonymous admin access denied
+ok 2 - signed-in admin sees setup
+ok 3 - fresh editor form saves
+ok 4 - stale form cannot overwrite the latest draft
+ok 5 - stale edit leaves published bytes unchanged

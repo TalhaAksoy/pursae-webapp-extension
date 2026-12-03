@@ -1,0 +1,31 @@
+{
+  "slug": "pursae-web-app",
+  "name": "Pursae Web App",
+  "version": "0.1.0-rc.1",
+  "description": "Publish an installable web app with browser-native screenshots and an accessible install button.",
+  "requires": "0.6.6",
+  "permissions": [
+    "admin:pages",
+    "admin:scripts",
+    "options:read",
+    "options:write",
+    "rest:routes",
+    "content:filter",
+    "content:html",
+    "blocks:register",
+    "builder:widgets"
+  ],
+  "hooks": [
+    "wp_head"
+  ],
+  "shortcodes": [
+    "pursae_web_app_install"
+  ],
+  "setup": [
+    {
+      "title": "Configure your web app",
+      "body": "Open Web App and follow the setup steps.",
+      "url": "/wp-admin/admin?page=pursae-web-app"
+    }
+  ]
+}

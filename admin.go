@@ -1,0 +1,283 @@
+package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"html"
+	"reflect"
+	"strconv"
+	"strings"
+	"time"
+
+	"example.org/pursae-web-app/internal/config"
+	"wpgo/sdk/go/wpgo"
+)
+
+var esc = html.EscapeString
+
+// stateRevision detects stale administrator forms using the current saved state.
+// It is not a distributed compare-and-swap: Pursae's Wasm option API has no CAS.
+func stateRevision(s config.State) string {
+	raw, _ := json.Marshal(s)
+	digest := sha256.Sum256(raw)
+	return hex.EncodeToString(digest[:])
+}
+
+func equalPublication(a, b config.Config) bool {
+	x, _ := json.Marshal(a)
+	y, _ := json.Marshal(b)
+	return bytes.Equal(x, y)
+}
+
+func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
+	if !r.User.Can("manage_options") {
+		return wpgo.AdminResponse{}
+	}
+	t := tr()
+	l := func(a, b string) string {
+		if t {
+			return b
+		}
+		return a
+	}
+	s, err := load()
+	if err != nil {
+		return wpgo.AdminResponse{Notices: []wpgo.PageNotice{{Type: "error", Message: l("Web App storage could not be read. No settings were overwritten.", "Web App verisi okunamadı. Hiçbir ayarın üzerine yazılmadı.")}}}
+	}
+	if !s.InlineMedia {
+		migrateMedia(&s)
+	}
+	revision := stateRevision(s)
+	step, _ := strconv.Atoi(r.Query["step"])
+	if step < 1 || step > 5 {
+		step = 0
+	}
+	issues := []string{}
+	notices := []wpgo.PageNotice{}
+	justPublished := false
+	confirmUnpublish := false
+	if r.Method == "POST" {
+		action := r.Form["pwa_action"]
+		current, _ := strconv.Atoi(r.Form["pwa_step"])
+		destination, tabErr := strconv.Atoi(r.Form["pwa_tab"])
+		tab := tabErr == nil && destination >= 0 && destination <= 5
+		changed := false
+		if current >= 0 && current <= 5 {
+			step = current
+		}
+		savesDraft := (tab || action == "save" || action == "next" || action == "back" || action == "review") && current >= 1 && current <= 4
+		changesPublication := (action == "publish" && current == 5) || (action == "unpublish_confirm" && current == 0)
+		switch {
+		case (savesDraft || changesPublication) && r.Form["pwa_revision"] != revision:
+			issues = append(issues, l("The saved configuration changed in another tab or session, or this page was opened before an update. Nothing was saved. Review the latest settings below or reload the page before trying again.", "Kayıtlı ayarlar başka bir sekmede veya oturumda değişti ya da bu sayfa bir güncellemeden önce açıldı. Hiçbir şey kaydedilmedi. Tekrar denemeden önce aşağıdaki son ayarları inceleyin veya sayfayı yenileyin."))
+		case savesDraft:
+			candidate := s.Draft
+			applyStep(&candidate, current, r.Form)
+			if issues = checkDraftMedia(candidate, current); len(issues) > 0 {
+				break
+			}
+			if !draftSafe(candidate) {
+				issues = append(issues, l("Some fields exceed the supported length or contain control characters.", "Bazı alanlar izin verilen uzunluğu aşıyor veya kontrol karakteri içeriyor."))
+				break
+			}
+			if s.Identity != "" {
+				candidate.ID = s.Identity
+			}
+			changed = !reflect.DeepEqual(s.Draft, candidate)
+			s.Draft = candidate
+			step = current
+			if action == "next" {
+				step++
+			}
+			if action == "back" {
+				step--
+			}
+			if tab {
+				step = destination
+			}
+			if action == "review" {
+				step = 5
+			}
+		case tab:
+			step = destination
+		case action == "publish" && current == 5:
+			candidate := s.Draft
+			app, errors := config.Normalize(candidate, home())
+			if len(errors) > 0 {
+				issues = append(issues, errors...)
+				break
+			}
+			if s.Identity != "" && s.Identity != app.ID {
+				issues = append(issues, l("The published application identity cannot be changed.", "Yayımlanan uygulamanın kimliği değiştirilemez."))
+				break
+			}
+			if s.Live != nil && equalPublication(*s.Live, app) {
+				break
+			}
+			s.Live = &app
+			s.Identity = app.ID
+			s.Updated = time.Now().UTC().Format(time.RFC3339)
+			changed = true
+			step = 0
+		case action == "unpublish" && current == 0 && s.Live != nil:
+			confirmUnpublish = true
+		case action == "unpublish_confirm" && current == 0 && s.Live != nil:
+			s.Live = nil
+			changed = true
+		}
+		if changed {
+			input := s.Draft
+			if err := wpgo.UpdateOption(settingsKey, s); err != nil {
+				issues = append(issues, l("Settings could not be saved. Check plugin permissions and storage.", "Ayarlar kaydedilemedi. Eklenti izinlerini ve depolamayı kontrol edin."))
+				if persisted, e := load(); e == nil {
+					s = persisted
+				}
+				if current >= 1 && current <= 4 {
+					step = current
+					s.Draft = input
+				}
+			} else {
+				revision = stateRevision(s)
+				msg := l("Draft saved.", "Taslak kaydedildi.")
+				if action == "publish" {
+					justPublished = true
+				} else {
+					if action == "unpublish_confirm" {
+						msg = l("Web App unpublished. Purge Pursae Cache to remove old manifest links.", "Web App yayından kaldırıldı. Eski manifest bağlantıları için Pursae Cache’i temizleyin.")
+					}
+					notices = append(notices, wpgo.PageNotice{Type: "success", Message: msg})
+				}
+			}
+		}
+	}
+	return wpgo.AdminResponse{HTML: `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdmin(s, step, issues, justPublished, confirmUnpublish, l), Notices: notices}
+}
+
+func applyStep(c *config.Config, step int, f map[string]string) {
+	get := func(k string) string { return strings.TrimSpace(f[k]) }
+	switch step {
+	case 1:
+		c.Name = get("name")
+		c.ShortName = get("short_name")
+		c.Description = get("description")
+		c.ID = get("app_id")
+		c.Start = get("start")
+		c.Scope = get("scope")
+		c.Lang = get("lang")
+		c.Dir = get("dir")
+	case 2:
+		c.Theme = get("theme")
+		c.Background = get("background")
+		c.Display = get("display")
+		c.Orientation = get("orientation")
+		if f["pwa_inline_media"] == "1" {
+			c.Icon192 = formImage(f, "icon192")
+			c.Icon512 = formImage(f, "icon512")
+			c.Apple = formImage(f, "apple")
+		}
+	case 3:
+		group := func(name string, n int) []config.Image {
+			out := make([]config.Image, n)
+			for i := 0; i < n; i++ {
+				id := mediaName(name, i+1)
+				out[i] = formImage(f, id)
+			}
+			return out
+		}
+		c.Mobile = group("mobile", config.MobileLimit)
+		c.Desktop = group("desktop", config.DesktopLimit)
+	case 4:
+		c.InstallLabel = get("install_label")
+		c.Categories = get("categories")
+		c.Shortcuts = make([]config.Shortcut, config.ShortcutLimit)
+		for i := range c.Shortcuts {
+			id := mediaName("shortcut", i+1)
+			c.Shortcuts[i] = config.Shortcut{Name: get(id + "_name"), Target: get(id + "_url"), Description: get(id + "_desc")}
+		}
+	}
+}
+func draftSafe(c config.Config) bool {
+	if !config.Description(c.Description) || !config.Text(c.Categories, 350) {
+		return false
+	}
+	for _, sc := range c.Shortcuts {
+		if !config.Text(sc.Name, 64) || !config.Text(sc.Target, 512) || !config.Text(sc.Description, 160) {
+			return false
+		}
+	}
+	for _, s := range []string{c.Name, c.ShortName, c.Start, c.ID, c.Scope, c.Lang, c.Dir, c.Display, c.Orientation, c.Theme, c.Background, c.InstallLabel} {
+		if !config.Text(s, 1000) {
+			return false
+		}
+	}
+	for _, list := range [][]config.Image{c.Mobile, c.Desktop} {
+		for _, i := range list {
+			if !config.Text(i.Label, 100) {
+				return false
+			}
+		}
+	}
+	return true
+}
+func formImage(f map[string]string, id string) config.Image {
+	src := strings.TrimSpace(f[id+"_src"])
+	if src == "" {
+		return config.Image{}
+	}
+	w, _ := strconv.Atoi(f[id+"_w"])
+	h, _ := strconv.Atoi(f[id+"_h"])
+	return config.Image{Src: src, Width: w, Height: h, Label: strings.TrimSpace(f[id+"_label"])}
+}
+func issue(code string, l func(string, string) string) string {
+	switch code {
+	case "name", "short_name":
+		return l("Enter a valid application name and short name.", "Geçerli uygulama adı ve kısa ad girin.")
+	case "paths":
+		return l("Application ID, launch path and app scope must be site-relative paths, starting with /. Scope must end in / and contain the launch path. Example: scope /news/ and launch /news/latest/.", "Uygulama kimliği, başlangıç yolu ve kapsam / ile başlayan site içi yollar olmalı. Kapsam / ile bitmeli ve başlangıç yolunu içermeli. Örnek: kapsam /haberler/, başlangıç /haberler/son/.")
+	case "description":
+		return l("Keep the application description under 1,000 characters and remove unsupported control characters.", "Uygulama açıklamasını en fazla 1.000 karakterde tutun; desteklenmeyen kontrol karakterlerini kaldırın.")
+	case "install_label":
+		return l("Keep the installation button label under 80 characters.", "Yükleme düğmesi etiketini en fazla 80 karakterde tutun.")
+	case "language":
+		return l("Check the language tag and direction.", "Dil etiketini ve yönü kontrol edin.")
+	case "appearance":
+		return l("Check theme colors, display mode and orientation.", "Tema renklerini, görünümü ve yönü kontrol edin.")
+	case "categories":
+		return l("Use up to ten comma-separated category keywords.", "Virgülle ayırarak en fazla on kategori sözcüğü girin.")
+	case "icon192":
+		return l("The 192 × 192 app icon is missing or invalid. Open Branding and upload a square 192 × 192 PNG.", "192 × 192 uygulama simgesi eksik veya geçersiz. Görünüm sekmesinden kare 192 × 192 PNG yükleyin.")
+	case "icon512":
+		return l("The 512 × 512 app icon is missing or invalid. Open Branding and upload a square 512 × 512 PNG.", "512 × 512 uygulama simgesi eksik veya geçersiz. Görünüm sekmesinden kare 512 × 512 PNG yükleyin.")
+	case "apple":
+		return l("Use a square 180 × 180 PNG for Apple touch, or remove this optional icon.", "Apple simgesi için kare 180 × 180 PNG kullanın veya bu isteğe bağlı simgeyi kaldırın.")
+	default:
+		if strings.HasPrefix(code, "shortcut_") {
+			return code + ": " + l("Enter a name and internal path within the application scope.", "Bir ad ve uygulama kapsamı içinde bir site yolu girin.")
+		}
+		if strings.HasPrefix(code, "mobile_") || strings.HasPrefix(code, "desktop_") {
+			group, index, _ := strings.Cut(code, "_")
+			title := l("Mobile screenshot", "Mobil ekran görüntüsü")
+			if group == "desktop" {
+				title = l("Desktop screenshot", "Masaüstü ekran görüntüsü")
+			}
+			index, reason, _ := strings.Cut(index, ":")
+			var message string
+			switch reason {
+			case "label":
+				message = l("Shorten the label to 100 characters or fewer.", "Etiketi en fazla 100 karakter olacak şekilde kısaltın.")
+			case "size":
+				message = l("Each side must be between 320 and 3,840 pixels. Resize and upload again.", "Her kenar 320–3.840 piksel olmalı. Yeniden boyutlandırıp yükleyin.")
+			case "ratio":
+				message = l("The longer side must be at most 2.3 times the shorter side. Crop and upload again.", "Uzun kenar kısa kenarın en fazla 2,3 katı olmalı. Kırpıp tekrar yükleyin.")
+			case "group_ratio":
+				message = l("Its aspect ratio does not match the other images in this group. Crop or resize it to match the first valid screenshot.", "En-boy oranı bu gruptaki diğer görsellerle uyuşmuyor. İlk geçerli ekran görüntüsüne uyacak şekilde kırpın veya yeniden boyutlandırın.")
+			default:
+				message = l("Upload a public PNG or JPEG using this application's upload control.", "Uygulamanın yükleme alanından herkese açık bir PNG veya JPEG yükleyin.")
+			}
+			return title + " " + index + ": " + message
+		}
+		return code
+	}
+}

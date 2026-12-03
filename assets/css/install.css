@@ -1,0 +1,9 @@
+.pwa-install-wrap{display:flex;margin-block:.5rem}
+.pwa-align-center{justify-content:center}.pwa-align-end{justify-content:flex-end}
+.pwa-install[hidden]{display:none!important}
+.pwa-install,.pwa-help button{box-sizing:border-box;display:inline-flex;align-items:center;min-height:44px;padding:.5rem 1rem;border:2px solid #184dab;border-radius:.4rem;background:#184dab;color:#fff;text-decoration:none;font:inherit;cursor:pointer}
+.pwa-install.pwa-outline{background:#fff;color:#184dab}.pwa-install.pwa-large{min-height:52px;padding-inline:1.4rem}
+.pwa-install:focus-visible,.pwa-help button:focus-visible{outline:3px solid #bb5311;outline-offset:3px}
+.pwa-help{box-sizing:border-box;width:calc(100% - 2rem);max-width:28rem;padding:1.2rem;border:1px solid #777;border-radius:.6rem;background:Canvas;color:CanvasText;overflow-wrap:anywhere}
+.pwa-help::backdrop{background:#0008}
+@media(max-width:480px){.pwa-help{margin:auto auto max(.6rem,env(safe-area-inset-bottom));max-height:85dvh}}

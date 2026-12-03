@@ -1,0 +1,61 @@
+go test ./...
+ok  	example.org/pursae-web-app	(cached)
+ok  	example.org/pursae-web-app/internal/config	(cached)
+node --test tests/*.test.mjs
+✔ insecure contexts and duplicate manifests get no controller (2.720082ms)
+✔ standalone and appinstalled hide the button (0.968065ms)
+✔ only the user action requests prompt, which cannot be reused (0.775177ms)
+✔ a matching published site passes and every request is anonymous, uncached by credentials and redirect-free (21.725163ms)
+✔ manifest links are found by rel token and resolved against an HTML base (0.571658ms)
+✔ a foreign base or a different, duplicate or broken link is reported distinctly (4.971005ms)
+✔ a published page without the manifest link is a failure while the endpoint is still checked (1.469633ms)
+✔ redirects are not followed and the manifest is still requested (2.136137ms)
+✔ published fields are compared structurally, including screenshot labels (1.356597ms)
+✔ structural comparison ignores missing versus empty arrays and cannot collide on delimiters (0.860442ms)
+✔ images are verified from the published snapshot, never from live JSON (1.316146ms)
+✔ a snapshot image outside the site uploads is rejected without a request (1.022616ms)
+✔ lookalike MIME types do not pass as manifest JSON (1.018456ms)
+✔ image count is capped and skipped images are reported (2.411766ms)
+✔ real image bytes, content type and header dimensions decide the image result (4.353012ms)
+✔ a withdrawn app with a clean page and a 404 endpoint reports no errors or warnings (0.897285ms)
+✔ only the exact withdrawn URL counts as a stale link; another manifest is ignored (1.481263ms)
+✔ an oversized page is not parsed and the endpoint is still checked (1.86038ms)
+✔ plain HTTP is refused off loopback and runs only as a loopback diagnostic (1.837946ms)
+✔ a blocked admin-page request is reported as an admin-page limitation (1.253399ms)
+✔ a snapshot on another origin is refused before any request (1.504333ms)
+✔ the Publish tab control starts the check and stays keyboard-usable (4.887573ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 104.666425
+bash -n tests/release/fixture.sh
+go vet ./...
+go test -race ./...
+ok  	example.org/pursae-web-app	(cached)
+ok  	example.org/pursae-web-app/internal/config	(cached)
+make package verify
+make[1]: Entering directory '/home/alha/Projects/denemelik/pursae-extension'
+test -n "/tmp/pursae-pwa-test.5tSfkj/probe-key.key" && test -f "/tmp/pursae-pwa-test.5tSfkj/probe-key.key"
+mkdir -p dist
+/tmp/pursae-webapp-bin/pursae-linux-amd64 plugin build -dir . -key "/tmp/pursae-pwa-test.5tSfkj/probe-key.key" -out "/home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.1.zip"
+wrote /home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.1.zip (2313319 bytes, signed=true, assets=6)
+test -n "dist/alpha-signing.pub"
+/tmp/pursae-webapp-bin/pursae-linux-amd64 plugin verify -pub "dist/alpha-signing.pub" "/home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.1.zip"
+pursae-web-app 0.1.0-rc.1 (Pursae Web App): signature OK, digest c49f6a1d7f7cb24ae0202c49c60b4e07dec377c43bd572c820a355adc8872cda
+  permissions: [admin:pages admin:scripts options:read options:write rest:routes content:filter content:html blocks:register builder:widgets]
+  hooks: [wp_head]
+  shortcodes: [pursae_web_app_install]
+  assets: 6
+make[1]: Leaving directory '/home/alha/Projects/denemelik/pursae-extension'
+python tests/release/package_check.py "$(command -v /tmp/pursae-webapp-bin/pursae-linux-amd64)" "/home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.1.zip" "dist/alpha-signing.pub"
+{"check": "signed original", "ok": true, "exit": 0, "first_line": "pursae-web-app 0.1.0-rc.1 (Pursae Web App): signature OK, digest c49f6a1d7f7cb24ae0202c49c60b4e07dec377c43bd572c820a355adc8872cda"}
+{"check": "unrelated public key", "ok": true, "exit": 1, "first_line": "pursae plugin: plugin package signature does not match any trusted key"}
+{"check": "corrupt archive", "ok": true, "exit": 1, "first_line": "pursae plugin: plugin package is not a valid zip archive: zip: not a valid zip file"}
+{"check": "signature flip", "ok": true, "exit": 1, "first_line": "pursae plugin: plugin package signature does not match any trusted key"}
+{"check": "asset tamper", "ok": true, "exit": 1, "first_line": "pursae plugin: plugin package asset \"js/admin.js\" does not match its digest in plugin.json"}
+{"check": "wasm tamper", "ok": true, "exit": 1, "first_line": "pursae plugin: plugin package signature does not match any trusted key"}
+{"check": "missing manifest", "ok": true, "exit": 1, "first_line": "pursae plugin: plugin package has no plugin.json"}

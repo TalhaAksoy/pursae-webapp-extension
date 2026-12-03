@@ -1,0 +1,13 @@
+# Known limitations
+
+1. **No automatic cache purge.** Pursae v0.6.6 exposes no Wasm host API for page-cache invalidation. A visitor with a warmed page can miss the manifest link until Pursae Cache and any proxy/CDN cache are purged. The live check detects this; instructions are in Publish.
+2. **No offline support.** No Service Worker is registered and no visitor content is cached. Offline access is outside rc.1; never market it as available.
+3. **Native installation varies.** Physical Android and iOS were not verified; Android rich UI was verified only in an emulator. A manifest check is not proof any browser will offer installation.
+4. **Permanent identity lock.** After the first publication the normalized application ID is locked, including after unpublish. Changing a site scheme/subdirectory after publication can block republishing; there is no UI reset, and no safe host API to migrate installed identity. Plan the public origin before first publish.
+5. **Media choices.** Icons require exact square PNG sizes; screenshots require recorded/real dimensions and consistent ratios. A Media Library replacement served with `?v=` cache-buster is rejected by the strict URL validator and the generic "invalid icon" message may mislead. Live check reports the real image problem. Failed multi-size icon generation can leave uploaded variants in Media Library.
+6. **Without JavaScript.** Core still renders the admin form, but inline media picking, drag-drop, previews, unsaved prompts and the live check need JavaScript. With an invalid stored image, a no-JS tab click cannot navigate away because validation blocks the save/navigation request. The image must be fixed or the option corrected.
+7. **Web Builder widget.** Server-side registration exists, but Pursae v0.6.6's builder widget panel does not list plugin widgets. The shortcode and dynamic editor block work.
+8. **Concurrency.** The stale-form revision guard rejects stale single-instance tabs but is not a distributed compare-and-swap; simultaneous writes remain last-write-wins.
+9. **Compatibility scope.** Verified on stock v0.6.6, default theme, one custom theme, loopback HTTPS proxy, Pursae Cache, plus a public smoke with SEO/Security/Commerce active. Commercial CDN, headless frontend, Multi Language, Web Builder canvases, every theme and every proxy were not verified. The custom theme must render `.Head`; external manifests can conflict.
+10. **Accessibility.** Automated axe checks pass, but no real screen-reader/high-contrast/200% zoom audit was completed. Some compact controls are below the 44 px ideal.
+11. **Distribution.** Package is signed with a disposable alpha key and has not been submitted to Pursae Hub; no distribution-level signing or external review exists.

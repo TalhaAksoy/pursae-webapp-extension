@@ -1,0 +1,6 @@
+/dist/
+/go.work
+/go.work.sum
+*.key
+/plugin.wasm
+/release/**/*.zip

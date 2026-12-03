@@ -1,0 +1,175 @@
+package main
+
+import (
+	"fmt"
+	"html"
+	"net/url"
+	"strings"
+
+	"example.org/pursae-web-app/internal/config"
+	"wpgo/sdk/go/wpgo"
+)
+
+const slug = "pursae-web-app"
+const settingsKey = "plugin_pursae_web_app_state"
+const manifestPath = "/wp-json/" + slug + "/v1/manifest"
+const adminPath = "/wp-admin/admin?page=" + slug
+
+func main() {}
+
+func option(key string) string { v, _, _ := wpgo.GetOption(key); return v }
+func home() string {
+	if v := option("home"); v != "" {
+		return v
+	}
+	return option("siteurl")
+}
+func base() string {
+	u, err := url.Parse(home())
+	if err != nil || !config.Internal(strings.TrimRight(u.Path, "/")+"/") {
+		return ""
+	}
+	return strings.TrimRight(u.EscapedPath(), "/")
+}
+func tr() bool { return strings.HasPrefix(strings.ToLower(option("WPLANG")), "tr") }
+func locale(en, turkish string) string {
+	if tr() {
+		return turkish
+	}
+	return en
+}
+func langs(en, turkish string) string { return wpgo.T(locale(en, turkish)) }
+func defaults() config.Config {
+	p, err := url.Parse(home())
+	root := "/"
+	if err == nil && config.Internal(strings.TrimRight(p.Path, "/")+"/") {
+		root = strings.TrimRight(p.Path, "/") + "/"
+	}
+	title := []rune(option("blogname"))
+	if len(title) > 120 {
+		title = title[:120]
+	}
+	if len(title) == 0 {
+		title = []rune("Pursae")
+	}
+	short := title
+	if len(short) > 32 {
+		short = short[:32]
+	}
+	lang := strings.ReplaceAll(option("WPLANG"), "_", "-")
+	if lang == "" {
+		lang = "en"
+	}
+	return config.Config{ID: root, Scope: root, Start: root, Name: string(title), ShortName: string(short), Description: option("blogdescription"), Display: "standalone", Orientation: "any", Background: "#ffffff", Theme: "#181818", Lang: lang, Dir: "auto"}
+}
+func load() (config.State, error) {
+	v, found, e := wpgo.GetOption(settingsKey)
+	if e != nil {
+		return config.State{}, e
+	}
+	if !found {
+		return config.State{Schema: config.Schema, Draft: defaults()}, nil
+	}
+	return config.Decode(v)
+}
+func mediaName(group string, i int) string { return fmt.Sprintf("%s_%d", group, i) }
+func init() {
+	wpgo.RegisterAdminPage(wpgo.AdminPage{PageTitle: "Pursae Web App", MenuTitle: "Web App", Icon: "dashicons-smartphone", Capability: "manage_options", Render: admin})
+	wpgo.EnqueueStyle(wpgo.Style{Handle: "admin", Src: "css/admin.css", Where: wpgo.Admin})
+	wpgo.EnqueueScript(wpgo.Script{Handle: "admin", Src: "js/admin.js", Where: wpgo.Admin, InFooter: true})
+	wpgo.EnqueueScript(wpgo.Script{Handle: "admin-experience", Src: "js/admin-experience.js", Where: wpgo.Admin, InFooter: true, Deps: []string{"admin"}})
+	wpgo.EnqueueScript(wpgo.Script{Handle: "admin-live-check", Src: "js/admin-live-check.js", Where: wpgo.Admin, InFooter: true})
+	wpgo.AddFilter("wp_head", 10, head)
+	wpgo.RegisterRestRoute(slug+"/v1", "/manifest", nil, manifest)
+	wpgo.EnqueueScript(wpgo.Script{Handle: "install", Src: "js/install.js", Where: wpgo.Front, Strategy: "defer"})
+	wpgo.EnqueueStyle(wpgo.Style{Handle: "install", Src: "css/install.css", Where: wpgo.Front})
+	wpgo.AddShortcode("pursae_web_app_install", func(_ wpgo.Context, a map[string]string, _ string) string {
+		return button(a["label"], a["size"], a["appearance"], a["align"])
+	})
+	controls := []wpgo.SettingsField{{ID: "label", Label: "Button text / Düğme metni", Type: "text"}, selectField("size", "Size / Boyut", "normal", "large"), selectField("appearance", "Appearance / Görünüm", "solid", "outline"), selectField("align", "Alignment / Hizalama", "start", "center", "end")}
+	render := func(_ wpgo.Context, a map[string]any, _ string) string {
+		str := func(k string) string { v, _ := a[k].(string); return v }
+		return button(str("label"), str("size"), str("appearance"), str("align"))
+	}
+	wpgo.RegisterBlock(wpgo.Block{Name: "install", Title: "Web App Install", Category: "widgets", Icon: "smartphone", Attributes: controls, Render: render})
+	wpgo.RegisterBuilderWidget(wpgo.BuilderWidget{ID: "install", Title: "Web App Install", Controls: controls, Render: render})
+}
+func selectField(key, label string, choices ...string) wpgo.SettingsField {
+	f := wpgo.SettingsField{ID: key, Label: label, Type: "select", Default: choices[0]}
+	for _, s := range choices {
+		f.Options = append(f.Options, wpgo.SettingsOption{Label: s, Value: s})
+	}
+	return f
+}
+func head(_ wpgo.Context, old string, _ []any) string {
+	s, e := load()
+	if e != nil || s.Live == nil {
+		return old
+	}
+	// Avoid competing with an existing manifest already emitted in the core head.
+	if linkedManifest(old) {
+		return old
+	}
+	app := s.Live
+	out := old + `<link rel="manifest" href="` + html.EscapeString(base()+manifestPath) + `">` + "\n"
+	if app.Apple.Src != "" && !strings.Contains(strings.ToLower(old), "apple-touch-icon") {
+		out += `<link rel="apple-touch-icon" href="` + html.EscapeString(app.Apple.Src) + `">` + "\n"
+	}
+	return out
+}
+func linkedManifest(s string) bool {
+	// Core head contains generated markup, not arbitrary visitor input; accept quoted and bare rel values.
+	s = strings.ToLower(s)
+	for _, d := range []string{`rel="manifest"`, `rel='manifest'`, `rel=manifest>`, `rel=manifest `} {
+		if strings.Contains(s, d) {
+			return true
+		}
+	}
+	return false
+}
+func manifest(_ wpgo.Context, _ *wpgo.RestRequest) *wpgo.RestResponse {
+	s, e := load()
+	if e != nil {
+		r := wpgo.RestError(503, "web_app_unavailable", "Configuration unavailable.")
+		r.Headers = map[string]string{"Cache-Control": "no-store"}
+		return r
+	}
+	if s.Live == nil {
+		r := wpgo.RestError(404, "web_app_not_published", "Web App is not published.")
+		r.Headers = map[string]string{"Cache-Control": "no-store"}
+		return r
+	}
+	// Revalidate against the trusted site setting (not the incoming Host header).
+	app, errs := config.Normalize(*s.Live, home())
+	if len(errs) > 0 {
+		r := wpgo.RestError(503, "web_app_invalid", "Published configuration needs attention.")
+		r.Headers = map[string]string{"Cache-Control": "no-store"}
+		return r
+	}
+	r := wpgo.JSON(200, config.Build(app))
+	r.Headers = map[string]string{"Cache-Control": "no-cache, max-age=0, must-revalidate", "Content-Language": app.Lang}
+	return r
+}
+func button(label, size, appearance, align string) string {
+	if !config.Text(label, 80) {
+		label = ""
+	}
+	if label == "" {
+		if s, e := load(); e == nil && s.Live != nil {
+			label = s.Live.InstallLabel
+		}
+	}
+	if label == "" {
+		label = langs("Install app", "Uygulamayı yükle")
+	}
+	if size != "large" {
+		size = "normal"
+	}
+	if appearance != "outline" {
+		appearance = "solid"
+	}
+	if align != "center" && align != "end" {
+		align = "start"
+	}
+	return `<div class="pwa-install-wrap pwa-align-` + align + `"><a hidden href="#pwa-install-help" class="pwa-install pwa-` + size + ` pwa-` + appearance + `">` + html.EscapeString(label) + `</a></div>`
+}

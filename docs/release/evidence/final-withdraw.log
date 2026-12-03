@@ -1,0 +1,5 @@
+ok 1 - anonymous admin access denied
+ok 2 - signed-in admin sees setup
+ok 3 - published at start of withdrawal check
+ok 4 - first unpublish action only asks for confirmation
+ok 5 - unpublishing withdraws manifest

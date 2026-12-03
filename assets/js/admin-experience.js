@@ -1,0 +1,147 @@
+(() => {
+  'use strict';
+  const root=document.querySelector('#pwa-admin-screen');
+  if(!root || new URLSearchParams(location.search).get('page')!=='pursae-web-app')return;
+  const q=(selector,node=root)=>node.querySelector(selector);
+  const t=(en,tr)=>root.dataset.lang==='tr'?tr:en;
+  const form=root.closest('form');
+  const context=q('input[name=pwa_step]').value;
+  const baseline=JSON.stringify([...new FormData(form)]);
+  let dirty=false, submitted=false;
+  const state=q('.pwa-save-state');
+  const save=q('[data-save-draft]');
+  const discard=q('.pwa-discard');
+  const origin=q('[data-preview-origin]');
+  const initialOrigin=origin.textContent;
+  function dirtyState(){
+    dirty=JSON.stringify([...new FormData(form)])!==baseline;
+    root.classList.toggle('pwa-dirty',dirty);
+    if(state)state.textContent=dirty ? t('Unsaved changes · switching tabs saves the draft','Kaydedilmemiş değişiklikler · sekme değiştirmek taslağı kaydeder') : t('Editing saved draft','Kayıtlı taslak düzenleniyor');
+    if(save)save.disabled=!dirty;
+    if(discard)discard.hidden=!dirty;
+    origin.textContent=dirty?t('Unsaved draft','Kaydedilmemiş taslak'):initialOrigin;
+  }
+  function confirmation(trigger, title, description, confirm, run, closed=()=>{}){
+    const d=document.createElement('dialog');
+    const h=document.createElement('h2');h.id='pwa-confirm-title';h.textContent=title;
+    const p=document.createElement('p');p.textContent=description;
+    const bar=document.createElement('div');bar.className='pwa-toolbar';
+    const stop=document.createElement('button');stop.className='button';stop.type='button';stop.textContent=t('Cancel','İptal');
+    const go=document.createElement('button');go.className='button button-primary';go.type='button';go.textContent=confirm;
+    d.setAttribute('aria-labelledby',h.id);
+    stop.addEventListener('click',()=>d.close());
+    go.addEventListener('click',()=>{d.close();run();});
+    d.addEventListener('close',()=>{closed();d.remove();trigger.focus();},{once:true});
+    bar.append(stop,go);d.append(h,p,bar);root.append(d);d.showModal();stop.focus();
+  }
+  discard?.addEventListener('click',()=>confirmation(discard,t('Discard unsaved changes?','Kaydedilmemiş değişiklikler geri alınsın mı?'),t('This restores the saved draft on this tab. Any uploaded files remain in Media Library.','Bu sekmede kayıtlı taslak geri yüklenir. Yüklenen dosyalar Medya Kitaplığı’nda kalır.'),t('Discard changes','Değişiklikleri geri al'),()=>{submitted=true;location.assign('/wp-admin/admin?page=pursae-web-app&step='+context);}));
+  let confirmed=false, confirmationOpen=false;
+  form.addEventListener('submit',event=>{
+    if(event.defaultPrevented)return;
+    if(submitted){event.preventDefault();return;}
+    const trigger=event.submitter;
+    const action=trigger?.name==='pwa_action'?trigger.value:'';
+    if(action==='unpublish'&&!confirmed){
+      event.preventDefault();if(confirmationOpen)return;confirmationOpen=true;
+      confirmation(trigger,t('Unpublish the Web App?','Web App yayından kaldırılsın mı?'),t('This removes public install metadata. Your saved draft stays; installed apps are not removed from devices.','Herkese açık yükleme bilgileri kaldırılır. Kayıtlı taslak kalır; cihazlardaki kurulumlar silinmez.'),t('Unpublish','Yayından kaldır'),()=>{confirmed=true;trigger.value='unpublish_confirm';form.requestSubmit(trigger);},()=>{confirmationOpen=false;});
+      return;
+    }
+    submitted=true;
+    // Keep the submitter enabled so the browser includes its name/value.
+    if(state) state.textContent=t('Saving…','Kaydediliyor…');
+    if(trigger&&action==='publish')trigger.textContent=t('Publishing…','Yayımlanıyor…');
+  });
+  window.addEventListener('pageshow',()=>{submitted=false;confirmed=false;});
+  window.addEventListener('beforeunload',event=>{if(dirty&&!submitted){event.preventDefault();event.returnValue='';}});
+
+
+  const preview=q('.pwa-preview-device');
+  const gallery=q('.pwa-preview-gallery');
+  const carousel=q('.pwa-preview-controls');
+  let cursor=0;
+  function photos(){
+    const mode=preview.dataset.mode;
+    const expected=mode==='mobile'?'mobile':'desktop';
+    const images=[...gallery.querySelectorAll('img')].filter(im=>im.dataset.shot===expected);
+    if(cursor>=images.length)cursor=0;
+    for(const image of gallery.querySelectorAll('img'))image.hidden=mode==='home'||image!==images[cursor];
+    carousel.hidden=mode==='home'||images.length<2;
+    q('span',carousel).textContent=images.length?`${cursor+1} / ${images.length}`:'';
+    return images.length;
+  }
+  for(const button of root.querySelectorAll('[data-preview-mode]')){
+    button.hidden=false;
+    button.addEventListener('click',()=>{
+      preview.dataset.mode=button.dataset.previewMode;
+      for(const b of root.querySelectorAll('[data-preview-mode]'))b.setAttribute('aria-pressed',String(b===button));
+      cursor=0;photos();
+    });
+  }
+  for(const button of carousel.querySelectorAll('[data-preview-slide]'))button.addEventListener('click',()=>{
+    const n=photos();cursor=(cursor+Number(button.dataset.previewSlide)+n)%n;photos();
+  });
+  const textBindings=[['#pwa_name','[data-preview-name]'],['#pwa_short_name','[data-preview-short]'],['#pwa_description','[data-preview-description]'],['#pwa_install_label','#pwa-install-preview']];
+  function ink(hex){
+    const rgb=(hex.slice(1).match(/../g)||[]).map(v=>{const s=parseInt(v,16)/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4;});
+    const light=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+    return light>.179?'#000':'#fff';
+  }
+  function paint(){
+    for(const [input,output] of textBindings){const a=q(input),b=q(output);if(a&&b)b.textContent=a.value||b.dataset.default||'';}
+    for(const counter of root.querySelectorAll('[data-counter]')){const field=document.getElementById(counter.dataset.counter);counter.textContent=`${[...field.value].length} / ${field.maxLength}`;}
+    const panel=q('#pwa-app-preview');
+    for(const [name,hex] of [['theme',q('#pwa_theme')?.value||panel.dataset.previewTheme],['bg',q('#pwa_background')?.value||panel.dataset.previewBg]]){
+      preview.style.setProperty('--preview-'+name,hex);
+      preview.style.setProperty(name==='theme'?'--preview-button-ink':'--preview-ink',ink(hex));
+    }
+  }
+  function imagePath(src){
+    if(!src)return '';
+    try{const u=new URL(src,location.origin);return u.origin===location.origin&&u.pathname.startsWith('/wp-content/uploads/')&&!u.search&&!u.hash?u.pathname:'';}catch{return '';}
+  }
+  function paintMedia(){
+    if(context==='2'){
+      const image=imagePath(q('[name=icon512_src]')?.value)||imagePath(q('[name=icon192_src]')?.value);
+      for(const frame of root.querySelectorAll('.pwa-brand-primary .pwa-app-icon,.pwa-preview-identity .pwa-app-icon')){
+        if(image){if(frame.firstElementChild?.tagName!=='IMG'){const im=document.createElement('img');im.alt='';frame.replaceChildren(im);}frame.firstElementChild.src=image;}
+        else {const fallback=document.createElement('span');fallback.setAttribute('aria-hidden','true');fallback.textContent='▦';frame.replaceChildren(fallback);}
+      }
+    }
+    if(context==='3'){
+      const items=[];
+      for(const group of root.querySelectorAll('.pwa-media-group'))for(const card of group.querySelectorAll('.pwa-media-card')){
+        const src=imagePath(q('[data-pwa-value=src]',card)?.value);if(!src)continue;
+        const img=document.createElement('img');img.src=src;img.loading='lazy';img.dataset.shot=group.dataset.group;img.alt=q('input[type=text]',card).value;items.push(img);
+      }
+      gallery.replaceChildren(...items);
+    }
+    photos();
+  }
+  for(const control of root.querySelectorAll('.pwa-color-row')){
+    const color=q('input[type=color]',control),hex=q('.pwa-hex',control),reset=q('.pwa-reset-color',control);
+    reset.hidden=false;
+    color.addEventListener('input',()=>{hex.value=color.value.toUpperCase();hex.setCustomValidity('');});
+    hex.addEventListener('input',()=>{
+      const valid=/^#[0-9a-f]{6}$/i.test(hex.value);
+      hex.setCustomValidity(valid?'':t('Use a six-digit hexadecimal color such as #181818.','Örnek: #181818 gibi altı basamaklı bir renk kodu girin.'));
+      if(valid)color.value=hex.value;
+    });
+    reset.addEventListener('click',()=>{color.value=control.dataset.reset;color.dispatchEvent(new Event('input',{bubbles:true}));});
+  }
+  for(const shortcut of root.querySelectorAll('.pwa-shortcut')){
+    shortcut.hidden=shortcut.dataset.empty==='true';
+    const clear=q('.pwa-shortcut-clear',shortcut);clear.hidden=false;
+    clear.addEventListener('click',()=>{for(const input of shortcut.querySelectorAll('input'))input.value='';shortcut.hidden=true;shortcut.open=false;const add=q('.pwa-shortcut-add');add.hidden=false;add.focus();dirtyState();});
+  }
+  const addShortcut=q('.pwa-shortcut-add');
+  if(addShortcut){
+    addShortcut.hidden=!q('.pwa-shortcut[hidden]');
+    addShortcut.addEventListener('click',()=>{const row=q('.pwa-shortcut[hidden]');if(row){row.hidden=false;row.open=true;q('input',row).focus();addShortcut.hidden=!q('.pwa-shortcut[hidden]');}});
+  }
+  root.addEventListener('pwa:media',()=>{dirtyState();paintMedia();});
+  root.addEventListener('input',event=>{
+    dirtyState();paint();
+    if(event.target.closest('.pwa-media-card')&&context==='3'){paintMedia();}
+  });
+  paint();photos();dirtyState();
+})();

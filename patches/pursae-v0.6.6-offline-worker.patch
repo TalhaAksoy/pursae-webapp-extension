@@ -1,0 +1,149 @@
+diff --git a/internal/plugins/permissions.go b/internal/plugins/permissions.go
+index a100fbd..b08f1de 100644
+--- a/internal/plugins/permissions.go
++++ b/internal/plugins/permissions.go
+@@ -69,6 +69,8 @@ const (
+ 	// (enqueue_script with where "admin" or "both"). Code running in the
+ 	// admin acts with the administrator's session: full control of the site.
+ 	PermAdminScripts Permission = "admin:scripts"
++	// PermPWAOffline allows operator-selected delivery of the core-owned, non-caching offline worker.
++	PermPWAOffline Permission = "pwa:offline"
+ 	// PermMailSend allows sending e-mail through the site's mail settings
+ 	// (send_mail, the wp_mail equivalent). The host limits recipients and rate.
+ 	PermMailSend Permission = "mail:send"
+@@ -108,6 +110,7 @@ var permissionDescriptions = map[Permission]string{
+ 	PermHeadless:      "See Pursae Headless entries as they are saved, published and deleted, and validate or derive their values",
+ 	PermContentHTML:   "Show unfiltered HTML and scripts to visitors (they also run for logged-in administrators: full control of the site)",
+ 	PermAdminScripts:  "Run code in the admin (full control of the site)",
++	PermPWAOffline:    "Enable the core-owned offline fallback worker (persistent website scope; operator opt-in also required)",
+ 	PermMailSend:      "Send e-mail from the site",
+ 
+ 	PermAdminPages:     "Add pages to the admin menu",
+@@ -120,7 +123,9 @@ var permissionDescriptions = map[Permission]string{
+ 
+ // Dangerous reports whether p gives the plugin the equivalent of an
+ // administrator's session (the consent screen leaves it unticked).
+-func (p Permission) Dangerous() bool { return p == PermContentHTML || p == PermAdminScripts }
++func (p Permission) Dangerous() bool {
++	return p == PermContentHTML || p == PermAdminScripts || p == PermPWAOffline
++}
+ 
+ // AllPermissions returns the permission vocabulary in a stable order.
+ func AllPermissions() []Permission {
+diff --git a/internal/server/plugins_pwa_worker.go b/internal/server/plugins_pwa_worker.go
+new file mode 100644
+index 0000000..f0a99de
+--- /dev/null
++++ b/internal/server/plugins_pwa_worker.go
+@@ -0,0 +1,52 @@
++package server
++
++import (
++	"net/http"
++	"os"
++
++	"github.com/gin-gonic/gin"
++	"wpgo/internal/plugins"
++)
++
++// Reserved, core-owned URL; there are deliberately no request-provided path/header/code inputs.
++const pluginPWAWorkerPath = "/pursae-plugin-offline-worker.js"
++
++// The first revision does not store responses or intercept anything except a query-free,
++// same-origin GET navigation to the home page. A network HTTP error is not an offline signal.
++const pluginPWAOffline = `self.addEventListener('fetch', event => {
++ const request = event.request;
++ if (request.method !== 'GET' || request.mode !== 'navigate') return;
++ const url = new URL(request.url);
++ if (url.origin !== self.location.origin || url.pathname !== '/' || url.search) return;
++ event.respondWith(fetch(request).catch(() => new Response(
++  '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Offline</title><main><h1>You are offline</h1><p>Check your connection and try again.</p><a href="/">Retry</a></main></html>',
++  {status: 503, headers: {'Content-Type':'text/html; charset=UTF-8', 'Cache-Control':'no-store', 'Content-Security-Policy':"default-src 'none'; base-uri 'none'; frame-ancestors 'none'"}}
++ )));
++});` + "\n"
++
++// Keep serving this script at the same URL even when the selected plugin is removed or its
++// permission is revoked. It affects only its own registration and has no Cache Storage access.
++const pluginPWARetire = `self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
++self.addEventListener('activate', event => event.waitUntil(self.registration.unregister()));` + "\n"
++
++func (s *Server) pluginPWAWorker(c *gin.Context) {
++	script := pluginPWARetire
++	if slug := os.Getenv("PURSAE_OFFLINE_WORKER_PLUGIN"); slug != "" && s.plugins != nil && s.plugins.rt != nil {
++		if p, ok := s.plugins.rt.Plugin(slug); ok && p.HasPermission(plugins.PermPWAOffline) {
++			if disabled, _ := p.Disabled(); !disabled {
++				script = pluginPWAOffline
++			}
++		}
++	}
++	c.Header("Cache-Control", "no-store")
++	c.Header("X-Content-Type-Options", "nosniff")
++	// Root placement already limits maximum scope to '/'; no widening header is needed.
++	// The worker runs only the literal source above and can import no scripts.
++	c.Header("Content-Security-Policy", "default-src 'none'; script-src 'none'; connect-src 'self'")
++	if c.Request.Method == http.MethodHead {
++		c.Header("Content-Type", "text/javascript; charset=UTF-8")
++		c.Status(http.StatusOK)
++		return
++	}
++	c.Data(http.StatusOK, "text/javascript; charset=UTF-8", []byte(script))
++}
+diff --git a/internal/server/plugins_pwa_worker_test.go b/internal/server/plugins_pwa_worker_test.go
+new file mode 100644
+index 0000000..e28200e
+--- /dev/null
++++ b/internal/server/plugins_pwa_worker_test.go
+@@ -0,0 +1,40 @@
++package server
++
++import (
++	"net/http"
++	"net/http/httptest"
++	"strings"
++	"testing"
++
++	"github.com/gin-gonic/gin"
++	"wpgo/internal/plugins"
++)
++
++func TestPluginPWAWorkerRetirementIsSameURLAndNotCached(t *testing.T) {
++	t.Setenv("PURSAE_OFFLINE_WORKER_PLUGIN", "missing")
++	s := &Server{}
++	router := gin.New()
++	router.GET(pluginPWAWorkerPath, s.pluginPWAWorker)
++	router.HEAD(pluginPWAWorkerPath, s.pluginPWAWorker)
++	for _, method := range []string{http.MethodGet, http.MethodHead} {
++		w := httptest.NewRecorder()
++		router.ServeHTTP(w, httptest.NewRequest(method, pluginPWAWorkerPath+"?script=untrusted", nil))
++		if w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("Content-Type") != "text/javascript; charset=UTF-8" || w.Header().Get("Service-Worker-Allowed") != "" {
++			t.Fatalf("%s: %d %v", method, w.Code, w.Header())
++		}
++		if method == http.MethodHead && w.Body.Len() != 0 || method == http.MethodGet && w.Body.String() != pluginPWARetire {
++			t.Fatalf("%s: unexpected source", method)
++		}
++	}
++}
++
++func TestPluginPWAOfflineIsExplicitAndDoesNotUseCacheStorage(t *testing.T) {
++	if !plugins.PermPWAOffline.Valid() || !plugins.PermPWAOffline.Dangerous() {
++		t.Fatal("worker permission must be explicitly granted")
++	}
++	for _, source := range []string{pluginPWARetire, pluginPWAOffline} {
++		if strings.Contains(source, "caches.") || strings.Contains(source, "importScripts(") {
++			t.Fatal("unexpected cache or script import")
++		}
++	}
++}
+diff --git a/internal/server/server.go b/internal/server/server.go
+index 611250e..ed9fc2d 100644
+--- a/internal/server/server.go
++++ b/internal/server/server.go
+@@ -304,6 +304,8 @@ func (s *Server) routes() *gin.Engine {
+ 	r.HEAD("/wp-content/uploads/*filepath", serveUpload)
+ 	r.GET(pluginAssetsPath+"/:slug/assets/*filepath", s.pluginAsset) // plugin package assets (plugins_host.go)
+ 	r.HEAD(pluginAssetsPath+"/:slug/assets/*filepath", s.pluginAsset)
++	r.GET(pluginPWAWorkerPath, s.pluginPWAWorker)
++	r.HEAD(pluginPWAWorkerPath, s.pluginPWAWorker)
+ 	s.registerGontact(r) // Gontact Form front-end assets
+ 	s.registerWebBuilder(r)
+ 	s.registerWebBuilderRedirects(r) // old builder admin URLs -> 301 (before the /wp-admin routes: it adds a middleware)

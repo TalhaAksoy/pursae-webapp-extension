@@ -1,0 +1,2 @@
+{"url": "/", "n": 40, "ttfb_ms_median": 0.165, "ttfb_ms_p95": 0.232, "total_ms_median": 0.176, "statuses": {"200/hit": 40}}
+{"url": "/wp-json/pursae-web-app/v1/manifest", "n": 40, "ttfb_ms_median": 4.025, "ttfb_ms_p95": 5.204, "total_ms_median": 4.039, "statuses": {"200/none": 40}}
