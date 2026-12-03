@@ -1,0 +1,121 @@
+{
+  "date": "2026-12-03",
+  "candidate": "0.1.0-rc.1",
+  "pursae": "0.6.6",
+  "commit": "869ab73a0e28bd1f41cf3357fcf4761d766ea4d4",
+  "package": {
+    "file": "dist/pursae-web-app-0.1.0-rc.1.zip",
+    "sha256": "7869c535ee2db29e7a2d0e14ff6ff896affea542a47bbc95a29e80fd6a12a4c0",
+    "size": 2313319,
+    "signature": "OK (test alpha key)",
+    "contentDigest": "c49f6a1d7f7cb24ae0202c49c60b4e07dec377c43bd572c820a355adc8872cda"
+  },
+  "categories": [
+    {
+      "name": "Unit tests",
+      "total": 39,
+      "passed": 39,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "note": "17 Go tests + 11 subtests + 22 Node tests"
+    },
+    {
+      "name": "Integration tests",
+      "total": 33,
+      "passed": 33,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "note": "31 unique HTTP assertions across standard/stale/withdraw/subscriber modes; failed write; stress scenario"
+    },
+    {
+      "name": "Browser tests",
+      "total": 36,
+      "passed": 36,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "note": "17 admin workflows + 8 public installability + 11 live-check real-engine assertions"
+    },
+    {
+      "name": "Manifest tests",
+      "total": 26,
+      "passed": 26,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "note": "23 real HTTPS/Chromium proxy cases + 3 real Pursae Cache cases"
+    },
+    {
+      "name": "Cache tests",
+      "total": 7,
+      "passed": 7,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "note": "stale HTML/endpoint, proxy A\u2192B, withdrawal before/after purge, stock cache warm/purge; commercial CDN not tested"
+    },
+    {
+      "name": "Security tests",
+      "total": 9,
+      "passed": 9,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "note": "7 package tamper/signature cases, min-version rejection, govulncheck clean"
+    },
+    {
+      "name": "Accessibility tests",
+      "total": 7,
+      "passed": 6,
+      "failed": 0,
+      "blocked": 1,
+      "skipped": 0,
+      "note": "6 automated axe page audits; real screen-reader audit blocked"
+    },
+    {
+      "name": "Upgrade tests",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "note": "alpha.5\u2192rc.1, rc.1\u2192alpha.5 rollback, alpha.5\u2192rc.1 reinstall; byte-identical state/manifest"
+    },
+    {
+      "name": "Recovery tests",
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "note": "failed DB write, failed second icon variant, timeout/oversize, staleness/withdrawal recovery"
+    },
+    {
+      "name": "Packaging tests",
+      "total": 9,
+      "passed": 9,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "note": "official verify, 6 tamper/corruption, reproducible byte-identical rebuild, supported-version rejection"
+    }
+  ],
+  "executions": [
+    "make verify-beta (multiple final runs)",
+    "tests/live.py standard \u00d7 fresh fixtures",
+    "tests/admin-browser.mjs 17 checks",
+    "tests/browser.mjs 8 checks",
+    "tests/release/live_matrix.mjs 23 checks",
+    "tests/release/axe.mjs 6 pages",
+    "tests/release/performance.py 40 samples/URL",
+    "stress: 100 saves / 75 publishes / 25 unpublish+publish cycles / 270 concurrent reads"
+  ],
+  "blockedExternal": [
+    "Physical Android device",
+    "iOS/iPadOS Safari physical",
+    "Distribution signing / Hub review",
+    "Real commercial CDN"
+  ]
+}
