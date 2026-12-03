@@ -1,0 +1,19 @@
+{
+ "console": [
+  {
+   "text": "Loading the script 'http://localhost:18871/wp-content/plugins/pursae-web-app/assets/js/studio-probe.js?id=static-no-nonce' violates the following Content Security Policy directive: \"script-src 'nonce-REDACTED' 'strict-dynamic'",
+   "type": "error"
+  },
+  {
+   "text": "Executing inline script violates the following Content Security Policy directive 'script-src 'nonce-REDACTED' 'strict-dynamic' 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-BWXnlUdx4M6hDeCI6mOh879QRP9bFTNjMv9NkY",
+   "type": "error"
+  }
+ ],
+ "csp": "default-src 'self'; img-src 'self' data: https:; media-src 'self' https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'nonce-REDACTED' 'strict-dynamic' 'self'; frame-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; report-uri /wpgo-csp-report",
+ "inline_no_nonce_ran": null,
+ "nonce_found": true,
+ "probe_log": [
+  "static-nonce",
+  "dynamic-from-nonced"
+ ]
+}

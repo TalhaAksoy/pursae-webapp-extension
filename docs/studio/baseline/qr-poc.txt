@@ -1,0 +1,12 @@
+# QR encoder proof of concept (Phase 0, ran OUTSIDE the repo)
+# Candidate: rsc.io/qr v0.2.0 (BSD-3-Clause, Copyright (c) 2009 The Go Authors)
+#   module deps: none; imports: fmt, strconv, errors, image, image/color only
+#   non-test Go LOC: 1321 (qr.go, coding/qr.go, coding/gen.go, gf256/gf256.go)
+#   png.go (400 lines) is NOT needed: SVG is built by us from Code.Black(x,y)
+# Built for the plugin target: GOOS=wasip1 GOARCH=wasm go build ./qrpoc -> 2618500 bytes (whole main, stdlib included)
+# SVG emitted as one <rect> background + one <path> of horizontal runs (border 4, scale 8), no user markup:
+#   modules=25 svg_bytes=2374
+#   modules=33 svg_bytes=4073
+# Independent decode (SVG -> PNG with magick -background white, then zbarimg --quiet --raw):
+https://example.test/app/
+# zbarimg exit: 0

@@ -1,0 +1,8 @@
+# RC.2 public frontend, HTTP level. Fixture: disposable local PostgreSQL + Pursae 0.6.6 (signed rc.2 ZIP), py 3.14, 2026-12-03T13:36:28Z
+# command: python3 docs/studio/baseline/http_timing.py $PWA_TEST_URL 21
+{"path": "/", "n": 20, "ttfb_ms_median": 0.06, "ttfb_ms_p95": 0.158, "total_ms_median": 0.064, "body_bytes_median": 7633.0, "states": {"200/hit": 21}}
+{"path": "/plain-page/", "n": 20, "ttfb_ms_median": 0.078, "ttfb_ms_p95": 0.178, "total_ms_median": 0.091, "body_bytes_median": 17026.0, "states": {"200/miss": 1, "200/hit": 20}}
+{"path": "/wp-json/pursae-web-app/v1/manifest", "n": 20, "ttfb_ms_median": 3.051, "ttfb_ms_p95": 3.54, "total_ms_median": 3.054, "body_bytes_median": 915.0, "states": {"200/none": 21}}
+# uncached render (never-cached URL, defeats the page cache): 15 samples each, median
+/?uncached-probe=N n=15 ttfb_ms_median=5.26 total_ms_median=5.271 body_bytes_median=7805 cache_state=bypass
+/plain-page/?uncached-probe=N n=15 ttfb_ms_median=3.266 total_ms_median=3.281 body_bytes_median=17207 cache_state=bypass

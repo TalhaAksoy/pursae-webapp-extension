@@ -1,0 +1,17 @@
+{
+ "note": "POST /wp-json/wp/v2/pages from the plugin admin page (admin cookie + X-WP-Nonce) on a disposable fixture.",
+ "result": {
+  "nonce": "98f\u2026redacted",
+  "with_nonce": {
+   "code": null,
+   "id": 10,
+   "link": "http://localhost:18871/studio-probe-page/",
+   "status": 201,
+   "status_field": "publish"
+  },
+  "without_nonce": {
+   "code": "rest_cannot_create",
+   "status": 401
+  }
+ }
+}

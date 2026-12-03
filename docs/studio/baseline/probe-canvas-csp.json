@@ -1,0 +1,93 @@
+{
+ "admin": {
+  "checks": {
+   "blobImage": {
+    "h": 64,
+    "ok": true,
+    "src": "blob:",
+    "w": 64
+   },
+   "blobRoundTrip": {
+    "dataURLBytes": 1710,
+    "ok": true,
+    "size": 1265
+   },
+   "createImageBitmap": {
+    "h": 64,
+    "ok": true,
+    "w": 64
+   },
+   "dataSVGImage": {
+    "h": 64,
+    "ok": true,
+    "w": 64
+   },
+   "inlineStyle": {
+    "ok": true
+   },
+   "svgToPNG": {
+    "bytes": 442,
+    "ok": true
+   },
+   "toBlob": {
+    "ok": true,
+    "size": 1265,
+    "type": "image/png"
+   }
+  },
+  "console": [
+   {
+    "text": "JQMIGRATE: Migrate is installed, version 3.4.1",
+    "type": "log"
+   },
+   {
+    "text": "JQMIGRATE: Migrate is installed, version 3.4.1",
+    "type": "log"
+   }
+  ],
+  "csp": "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'nonce-qbIOHAQDC0KNSJfle5UWZA' 'strict-dynamic' 'self' 'unsafe-eval' 'sha256-ehBD9wGNfnN0flaZIjbVClW1//FJFsATigcdVB4VdMQ='; worker-src 'self' blob:; connect-src 'self'; frame-src 'self' https: blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; report-uri /wpgo-csp-report",
+  "status": 200,
+  "url": "http://localhost:18871/wp-admin/admin?page=pursae-web-app"
+ },
+ "public": {
+  "checks": {
+   "blobImage": {
+    "h": null,
+    "ok": false,
+    "src": "blob:",
+    "w": null
+   },
+   "createImageBitmap": {
+    "h": 64,
+    "ok": true,
+    "w": 64
+   },
+   "dataSVGImage": {
+    "h": 64,
+    "ok": true,
+    "w": 64
+   },
+   "inlineStyle": {
+    "ok": true
+   },
+   "svgToPNG": {
+    "bytes": 442,
+    "ok": true
+   },
+   "toBlob": {
+    "ok": true,
+    "size": 1265,
+    "type": "image/png"
+   }
+  },
+  "console": [
+   {
+    "text": "Loading the image 'blob:http://localhost:18871/41067a41-16c1-4f9d-bf57-fe920e960597' violates the following Content Security Policy directive: \"img-src 'self' data: https:\". The action has been blocked.",
+    "type": "error"
+   }
+  ],
+  "csp": "default-src 'self'; img-src 'self' data: https:; media-src 'self' https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'nonce-_3KCxkcaYHQ67eP0x20TwQ' 'strict-dynamic' 'self'; frame-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; report-uri /wpgo-csp-report",
+  "status": 200,
+  "url": "http://localhost:18871/"
+ }
+}

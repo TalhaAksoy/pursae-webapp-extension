@@ -1,0 +1,13 @@
+# Probe: internal/config/config.go Decode() behaviour against a config that carries future sections.
+# Ran OUTSIDE the repo (scratch copy of internal/config/config.go, module 'scratch'), Go 1.27.4:
+#   cd /tmp/studio-scratch && GOWORK=off GOFLAGS=-mod=mod go run .
+decode err: <nil>
+decoded draft name: N
+resaved JSON: {"schema":1,"draft":{"id":"/","name":"N","short_name":"S","start_url":"/","scope":"/","display":"standalone","orientation":"any","theme_color":"#181818","background_color":"#ffffff","lang":"en","dir":"auto","Icon192":{"src":"","width":192,"height":192},"Icon512":{"src":"","width":512,"height":512},"Apple":{"src":"","width":0,"height":0}}}
+any new section survived a resave: false
+schema 2 decode err: unsupported schema
+oversize decode err: invalid configuration size len: 97039
+normalize errors: []
+state JSON bytes (draft+live, all maxima): 10335
+state JSON bytes with draft only: 5140
+wrapped bytes: 10345

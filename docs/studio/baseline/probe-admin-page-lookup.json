@@ -1,0 +1,25 @@
+{
+ "note": "GET /wp-json/wp/v2/pages from the plugin admin page with the admin cookie + X-WP-Nonce (disposable fixture, nonce redacted); used to validate/pick the landing page without a posts:read permission for the plugin.",
+ "result": {
+  "byslug": [
+   [
+    8,
+    "http://localhost:18871/plain-page/"
+   ]
+  ],
+  "missing_slug_matches": 0,
+  "nonce": "69f\u2026redacted",
+  "pages": [
+   [
+    8,
+    "http://localhost:18871/plain-page/",
+    "publish"
+   ],
+   [
+    2,
+    "http://localhost:18871/sample-page/",
+    "publish"
+   ]
+  ]
+ }
+}

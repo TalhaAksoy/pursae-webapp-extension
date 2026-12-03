@@ -1,0 +1,94 @@
+{
+ "admin_status": 200,
+ "admin_url": "http://localhost:18871/wp-admin/admin?page=pursae-web-app",
+ "cache_control": "no-store, private",
+ "console": [
+  {
+   "text": "JQMIGRATE: Migrate is installed, version 3.4.1",
+   "type": "log"
+  },
+  {
+   "text": "JQMIGRATE: Migrate is installed, version 3.4.1",
+   "type": "log"
+  },
+  {
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+   "type": "error"
+  },
+  {
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+   "type": "error"
+  }
+ ],
+ "console_after": [
+  {
+   "text": "JQMIGRATE: Migrate is installed, version 3.4.1",
+   "type": "log"
+  },
+  {
+   "text": "JQMIGRATE: Migrate is installed, version 3.4.1",
+   "type": "log"
+  },
+  {
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+   "type": "error"
+  },
+  {
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+   "type": "error"
+  }
+ ],
+ "csp_header": "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'nonce-oQKbA7o5i7taAwoNKOZ3VQ' 'strict-dynamic' 'self' 'unsafe-eval' 'sha256-ehBD9wGNfnN0flaZIjbVClW1//FJFsATigcdVB4VdMQ='; worker-src 'self' blob:; connect-src 'self'; frame-src 'self' https: blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; report-uri /wpgo-csp-report",
+ "csp_report_only": null,
+ "html_bytes": 28898,
+ "note": "Disposable local fixture; the REST nonce is redacted. The uploaded file name/id are from the throwaway site.",
+ "probe": {
+  "blob": {
+   "size": 908,
+   "type": "image/png"
+  },
+  "globals": {
+   "apiFetchNonce": null,
+   "cfg": null,
+   "wp": "object",
+   "wpApiSettings": "undefined"
+  },
+  "restNonce": "5e4\u2026redacted",
+  "restNonceStatus": 200,
+  "uploads": [
+   {
+    "code": null,
+    "id": 9,
+    "label": "with-nonce",
+    "message": null,
+    "mime": "image/png",
+    "sizes": [
+     "full"
+    ],
+    "source_url": "http://localhost:18871/wp-content/uploads/2026/12/studio-probe-with-nonce.png",
+    "source_url_redacted": true,
+    "status": 201
+   },
+   {
+    "code": "rest_cannot_create",
+    "id": null,
+    "label": "no-nonce",
+    "message": "Sorry, you are not allowed to upload media on this site.",
+    "mime": null,
+    "sizes": null,
+    "source_url": null,
+    "status": 403
+   },
+   {
+    "code": "rest_cookie_invalid_nonce",
+    "id": null,
+    "label": "bad-nonce",
+    "message": "Cookie check failed",
+    "mime": null,
+    "sizes": null,
+    "source_url": null,
+    "status": 403
+   }
+  ]
+ }
+}
