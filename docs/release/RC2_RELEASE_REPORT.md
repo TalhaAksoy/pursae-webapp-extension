@@ -168,7 +168,14 @@ The repository has exactly six commits and two annotated tags. There is **no ear
 
 The build-input set is explicit in `provenance.json` (`build_inputs_files`): the three root `.go` files, `internal/config/config.go`, `main.go`, the seven `assets/` files, `plugin.json`, `readme.md` and `go.mod` — 15 files. Docs, evidence, scripts, tests, `plugin.wasm` and `go.work` are deliberately excluded, with the reason recorded in `build_inputs_note`.
 
-**Repository state at the time of writing (disclosed, not tidied).** Commit `e0a7f20` is the tagged candidate, but the *records* of the final verification were written after it was created and are therefore uncommitted: `docs/release/rc2/provenance.json` (regenerated from the clean tagged clone), `docs/release/rc2/test-results.json` and its `report-tests`/`verify-reproducibility` evidence sidecars, `docs/release/rc2/wasm-provenance.md`, `docs/release/rc2/build-environment.md`, `CHANGELOG.md`, `docs/release/known-limitations.md` and `docs/release/upgrade-and-rollback.md` (cross-reference fixes), plus this new report. The committed copy of `provenance.json` is the pre-tag, dirty-tree version (commit `1538d16`, `dirty: true`) and must be superseded by the file on disk, which is the version this report cites. `release/rc.2/` (the preserved candidate, key and `SHA256SUMS`) is untracked and must be committed with it. Nothing was committed here; committing is the reviewer's step.
+**Repository state at the time of writing (disclosed, not tidied).** Two commits matter and they must not be confused:
+
+| Commit | Tag | Role |
+| --- | --- | --- |
+| `e0a7f20b467ca456ba878f14698f24e082084cd3` | **`v0.1.0-rc.2`** (annotated) | the **candidate**: the source state the artifact was built from |
+| `b7270e2c766e1ff41cd9475801c0ab75a9be9a30` | none | the **record**: this report, the regenerated `provenance.json`/`test-results.json`, the re-run `verify-reproducibility` evidence and `release/rc.2/` (preserved package, key, `SHA256SUMS`) |
+
+The second commit changes **none** of the 15 build inputs recorded in `provenance.json` (`git diff --name-only e0a7f20 b7270e2 -- <build_inputs_files>` is empty), so `provenance.json`'s `plugin.commit = e0a7f20…` still describes the artifact exactly, and `build_inputs_sha256 = 5fe2cab6…a396` is unchanged between the two commits. The earlier, superseded provenance record (commit `1538d16`, `dirty: true`, 96 dirty entries) was replaced by the clean-tagged one in `b7270e2`; nothing in this repository still carries the dirty-tree record.
 
 ---
 
