@@ -1,0 +1,14 @@
+{
+  "name": "upgrade-rc1-draft",
+  "command": "python3 tests/live.py --stale",
+  "started_utc": "2026-12-03T09:41:40Z",
+  "finished_utc": "2026-12-03T09:41:41Z",
+  "exit": 0,
+  "log": "upgrade-rc1-draft.log",
+  "note": "upgrade baseline: live.py --stale leaves a saved draft that differs from the published configuration while rc.1 is active",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

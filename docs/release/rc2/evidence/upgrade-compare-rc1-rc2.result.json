@@ -1,0 +1,14 @@
+{
+  "name": "upgrade-compare-rc1-rc2",
+  "command": "python3 tests/release/upgrade_rollback.py compare /tmp/state-rc1.json /tmp/state-rc2.json",
+  "started_utc": "2026-12-03T09:42:28Z",
+  "finished_utc": "2026-12-03T09:42:28Z",
+  "exit": 0,
+  "log": "upgrade-compare-rc1-rc2.log",
+  "note": "byte comparison of state option/manifest/identity/draft/media: rc.1 -> rc.2 (upgrade)",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

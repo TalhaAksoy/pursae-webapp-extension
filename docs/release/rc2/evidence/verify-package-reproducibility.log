@@ -1,0 +1,7 @@
+package-reproducibility: candidate 0.1.0-rc.2, signing key rc2-test-signing.key
+package-reproducibility: building in /home/alha/Projects/denemelik/pursae-extension/.build/repro/package/a
+package-reproducibility:   a: wasm 68f0abaa9d4b2822780e7fa9d1478bf58ecef0793f24863a3513842fc5ba931d  zip b1db5dc444006eeff075e00171b5c7bc66950f02cb9072980f5e2af5b9f70ab3  (2316407 bytes)
+package-reproducibility: building in /home/alha/Projects/denemelik/pursae-extension/.build/repro/package/b
+package-reproducibility:   b: wasm 68f0abaa9d4b2822780e7fa9d1478bf58ecef0793f24863a3513842fc5ba931d  zip b1db5dc444006eeff075e00171b5c7bc66950f02cb9072980f5e2af5b9f70ab3  (2316407 bytes)
+package-reproducibility: in-tree package: b1db5dc444006eeff075e00171b5c7bc66950f02cb9072980f5e2af5b9f70ab3
+package-reproducibility: PASS: two independent builds are byte-identical (wasm 68f0abaa9d4b2822780e7fa9d1478bf58ecef0793f24863a3513842fc5ba931d, zip b1db5dc444006eeff075e00171b5c7bc66950f02cb9072980f5e2af5b9f70ab3)

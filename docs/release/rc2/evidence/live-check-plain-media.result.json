@@ -1,0 +1,14 @@
+{
+  "name": "live-check-plain-media",
+  "command": "node tests/live-check-browser.mjs",
+  "started_utc": "2026-12-03T09:43:30Z",
+  "finished_utc": "2026-12-03T09:43:31Z",
+  "exit": 0,
+  "log": "live-check-plain-media.log",
+  "note": "re-run of the updated live-check harness on a second rc.2 fixture whose media URLs have no ?v= query (regression check for the harness change)",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

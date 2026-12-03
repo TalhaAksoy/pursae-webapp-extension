@@ -1,0 +1,14 @@
+{
+  "name": "stress",
+  "command": "python3 tests/release/stress.py",
+  "started_utc": "2026-12-03T09:39:33Z",
+  "finished_utc": "2026-12-03T09:39:43Z",
+  "exit": 0,
+  "log": "stress.log",
+  "note": "bounded stress on the shared rc.2 fixture: 100 draft saves, 75 separate draft edits + publications, 25 withdraw/republish cycles, 270 concurrent public reads after a core cache flush",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

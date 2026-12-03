@@ -1,0 +1,14 @@
+{
+  "name": "live-standard",
+  "command": "python3 tests/live.py",
+  "started_utc": "2026-12-03T09:36:42Z",
+  "finished_utc": "2026-12-03T09:36:42Z",
+  "exit": 0,
+  "log": "live-standard.log",
+  "note": "rc.2 candidate on a fresh stock fixture; standard publish flow",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

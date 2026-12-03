@@ -1,0 +1,5 @@
+python3 scripts/report_tests.py
+report-tests: wrote docs/release/rc2/test-results.json
+report-tests: go 75/75 passed, node 31/31 passed, 34 harness runs (202 passed, 0 failed)
+report-tests: total 308 passed, 0 failed, 0 skipped
+report-tests: waived (recorded, not counted as passing): tls-matrix-precondition-no-flush

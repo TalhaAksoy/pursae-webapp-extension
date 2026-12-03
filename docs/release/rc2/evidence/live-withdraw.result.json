@@ -1,0 +1,14 @@
+{
+  "name": "live-withdraw",
+  "command": "python3 tests/live.py --withdraw-only",
+  "started_utc": "2026-12-03T09:39:50Z",
+  "finished_utc": "2026-12-03T09:39:50Z",
+  "exit": 0,
+  "log": "live-withdraw.log",
+  "note": "live.py --withdraw-only on the shared rc.2 fixture: publish/withdraw confirmation flow",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

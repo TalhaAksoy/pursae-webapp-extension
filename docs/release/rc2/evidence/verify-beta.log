@@ -1,0 +1,68 @@
+/home/alha/.local/opt/go1.27.4/bin/go test ./...
+ok  	example.org/pursae-web-app	(cached)
+ok  	example.org/pursae-web-app/internal/config	(cached)
+node --test tests/*.test.mjs
+✔ insecure contexts and duplicate manifests get no controller (5.112043ms)
+✔ standalone and appinstalled hide the button (0.935913ms)
+✔ only the user action requests prompt, which cannot be reused (0.731975ms)
+✔ a matching published site passes and every request is anonymous, uncached by credentials and redirect-free (24.699293ms)
+✔ manifest links are found by rel token and resolved against an HTML base (0.594292ms)
+✔ a foreign base or a different, duplicate or broken link is reported distinctly (6.148803ms)
+✔ a published page without the manifest link is a failure while the endpoint is still checked (1.579845ms)
+✔ redirects are not followed and the manifest is still requested (1.54631ms)
+✔ published fields are compared structurally, including screenshot labels (1.698208ms)
+✔ structural comparison ignores missing versus empty arrays and cannot collide on delimiters (0.777714ms)
+✔ images are verified from the published snapshot, never from live JSON (1.527847ms)
+✔ a snapshot image outside the site uploads is rejected without a request (1.247073ms)
+✔ lookalike MIME types do not pass as manifest JSON (1.102178ms)
+✔ image count is capped and skipped images are reported (3.211107ms)
+✔ real image bytes, content type and header dimensions decide the image result (5.549036ms)
+✔ a withdrawn app with a clean page and a 404 endpoint reports no errors or warnings (0.978254ms)
+✔ only the exact withdrawn URL counts as a stale link; another manifest is ignored (1.654117ms)
+✔ an oversized page is not parsed and the endpoint is still checked (2.457113ms)
+✔ plain HTTP is refused off loopback and runs only as a loopback diagnostic (2.009718ms)
+✔ a blocked admin-page request is reported as an admin-page limitation (1.409848ms)
+✔ a snapshot on another origin is refused before any request (0.546073ms)
+✔ the Publish tab control starts the check and stays keyboard-usable (5.558365ms)
+✔ classification (a): normal and fresh both match the publication (1.665848ms)
+✔ classification (b): a stale normal response with a fresh match points at the browser cache (1.45302ms)
+✔ classification (c): two stale responses point at a server-side cache only as a possibility (1.442351ms)
+✔ classification (d): an answering endpoint with no manifest link in either pass is reported separately (1.389811ms)
+✔ classification (e): an unreadable fresh response cannot be turned into a cache verdict (1.384592ms)
+✔ classification (f): normal ok but fresh stale is reported as inconsistent, not as both stale (1.426665ms)
+✔ the fresh pass revalidates the snapshot URLs and adds no query string (1.412446ms)
+✔ cache headers are shown as escaped text and never as markup (1.674594ms)
+✔ a Media Library file version is accepted on image URLs and nothing more is (8.511421ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 131.854148
+bash -n tests/release/fixture.sh
+/home/alha/.local/opt/go1.27.4/bin/go vet ./...
+/home/alha/.local/opt/go1.27.4/bin/go test -race ./...
+ok  	example.org/pursae-web-app	(cached)
+ok  	example.org/pursae-web-app/internal/config	(cached)
+make package verify
+make[1]: Entering directory '/home/alha/Projects/denemelik/pursae-extension'
+GOFLAGS= GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 /home/alha/.local/opt/go1.27.4/bin/go build -trimpath -buildvcs=false -buildmode=c-shared -o "/home/alha/Projects/denemelik/pursae-extension/plugin.wasm" .
+/home/alha/Projects/denemelik/pursae-extension/.tools/bin/pursae plugin pack -dir . -wasm "/home/alha/Projects/denemelik/pursae-extension/plugin.wasm" -key "/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.key" -out "/home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.2.zip"
+wrote /home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.2.zip (2316407 bytes, signed=true, assets=6)
+/home/alha/Projects/denemelik/pursae-extension/.tools/bin/pursae plugin verify -pub "/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.pub" "/home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.2.zip"
+pursae-web-app 0.1.0-rc.2 (Pursae Web App): signature OK, digest da170dbd4df1457d59c9b588fbaf98ce0f4ae3fd7ee85ace0e12a632ddd176ba
+  permissions: [admin:pages admin:scripts options:read options:write rest:routes content:filter content:html blocks:register builder:widgets]
+  hooks: [wp_head]
+  shortcodes: [pursae_web_app_install]
+  assets: 6
+make[1]: Leaving directory '/home/alha/Projects/denemelik/pursae-extension'
+python3 tests/release/package_check.py "$(command -v /home/alha/Projects/denemelik/pursae-extension/.tools/bin/pursae)" "/home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.2.zip" "/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.pub"
+{"check": "signed original", "ok": true, "exit": 0, "first_line": "pursae-web-app 0.1.0-rc.2 (Pursae Web App): signature OK, digest da170dbd4df1457d59c9b588fbaf98ce0f4ae3fd7ee85ace0e12a632ddd176ba"}
+{"check": "unrelated public key", "ok": true, "exit": 1, "first_line": "pursae plugin: plugin package signature does not match any trusted key"}
+{"check": "corrupt archive", "ok": true, "exit": 1, "first_line": "pursae plugin: plugin package is not a valid zip archive: zip: not a valid zip file"}
+{"check": "signature flip", "ok": true, "exit": 1, "first_line": "pursae plugin: plugin package signature does not match any trusted key"}
+{"check": "asset tamper", "ok": true, "exit": 1, "first_line": "pursae plugin: plugin package asset \"js/admin.js\" does not match its digest in plugin.json"}
+{"check": "wasm tamper", "ok": true, "exit": 1, "first_line": "pursae plugin: plugin package signature does not match any trusted key"}
+{"check": "missing manifest", "ok": true, "exit": 1, "first_line": "pursae plugin: plugin package has no plugin.json"}

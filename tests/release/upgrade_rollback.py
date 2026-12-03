@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""Capture and compare plugin state across a package upgrade or rollback.
+
+Local disposable Pursae fixture only. The point is byte-level evidence: the
+stored plugin option, the public manifest, the locked identity, the draft and the
+served media are captured exactly as they are, so a deferred or silently rewritten
+state is visible instead of being described by hand.
+
+    python3 tests/release/upgrade_rollback.py capture  /tmp/state-rc1.json
+    python3 tests/release/upgrade_rollback.py compare  /tmp/state-rc1.json /tmp/state-rc2.json
+    python3 tests/release/upgrade_rollback.py replaced-media-publish /tmp/replacement-192.png
+
+`replaced-media-publish` replaces an existing Media Library file (Pursae then
+serves it under `?v=`), selects that URL in the Branding step and publishes it,
+which is the rc.2 feature under test.
+"""
+import argparse
+import hashlib
+import html.parser
+import http.cookiejar
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+
+BASE = os.getenv('PWA_TEST_URL', 'http://localhost:18829').rstrip('/')
+ADMIN = '/wp-admin/admin?page=pursae-web-app'
+MANIFEST = '/wp-json/pursae-web-app/v1/manifest'
+OPTION = 'wasm:pursae-web-app:plugin_pursae_web_app_state'
+
+
+def assert_local():
+    assert urllib.parse.urlsplit(BASE).hostname in ('localhost', '127.0.0.1'), 'local fixture only'
+
+
+class Hidden(html.parser.HTMLParser):
+    def __init__(self, page):
+        super().__init__()
+        self.values = {}
+        self.feed(page)
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == 'input' and a.get('type') == 'hidden' and a.get('name'):
+            self.values[a['name']] = a.get('value', '')
+
+
+class Links(html.parser.HTMLParser):
+    def __init__(self, page):
+        super().__init__()
+        self.hrefs = []
+        self.feed(page)
+
+    def handle_starttag(self, tag, attrs):
+        if tag != 'link':
+            return
+        a = dict(attrs)
+        if 'manifest' in (a.get('rel') or '').lower().split():
+            self.hrefs.append(a.get('href', ''))
+
+
+def opener():
+    return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+
+
+def get(op, path, data=None, timeout=20):
+    try:
+        r = op.open(BASE + path, data, timeout=timeout)
+    except urllib.error.HTTPError as e:
+        r = e
+    with r:
+        return r.status, dict(r.headers), r.read()
+
+
+def login():
+    op = opener()
+    get(op, '/wp-login')
+    get(op, '/wp-login', urllib.parse.urlencode({'log': os.environ['PWA_TEST_USER'], 'pwd': os.environ['PWA_TEST_PASSWORD'],
+                                                 'redirect_to': ADMIN, 'testcookie': 1}).encode())
+    assert 'id="pwa-admin-screen"' in get(op, ADMIN)[2].decode(errors='replace'), 'admin login failed'
+    return op
+
+
+def cli(*argv):
+    pursae = os.environ.get('PURSAE') or '.tools/bin/pursae'
+    result = subprocess.run([pursae, *argv], capture_output=True, text=True)
+    if result.returncode != 0:
+        raise SystemExit('pursae %s failed: %s%s' % (' '.join(argv), result.stdout, result.stderr))
+    return result.stdout
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def capture(path):
+    assert_local()
+    option_raw = cli('option', 'get', OPTION).strip()
+    state = json.loads(option_raw)
+    anon = opener()
+    status, headers, body = get(anon, MANIFEST)
+    page_status, page_headers, page = get(anon, '/')
+    links = Links(page.decode(errors='replace')).hrefs
+    media = []
+    if status == 200:
+        manifest = json.loads(body)
+        for entry in manifest.get('icons', []) + manifest.get('screenshots', []):
+            src = entry['src']
+            m_status, m_headers, m_body = get(anon, src)
+            media.append({'src': src, 'sizes': entry.get('sizes'), 'type': entry.get('type'),
+                          'status': m_status, 'content_type': m_headers.get('Content-Type'),
+                          'cache_control': m_headers.get('Cache-Control'),
+                          'size': len(m_body), 'sha256': sha256(m_body)})
+    else:
+        manifest = {}
+    plugin = cli('plugin', 'get', 'pursae-web-app')
+    version = None
+    for line in plugin.splitlines():
+        if 'version' in line.lower():
+            version = line.strip()
+            break
+    snapshot = {
+        'captured_utc': datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z'),
+        'site_url': BASE,
+        'active_plugin': version,
+        'active_plugin_raw': plugin.strip(),
+        'option_sha256': sha256(option_raw.encode()),
+        'option_raw': option_raw,
+        'identity': {'id': manifest.get('id'), 'start_url': manifest.get('start_url'), 'scope': manifest.get('scope'),
+                     'locked_identity': state.get('identity')},
+        'draft_name': (state.get('draft') or {}).get('name'),
+        'updated': state.get('updated'),
+        'live_name': (state.get('live') or {}).get('name'),
+        'manifest': {'status': status, 'content_type': headers.get('Content-Type'),
+                     'cache_control': headers.get('Cache-Control'), 'sha256': sha256(body),
+                     'body': body.decode(errors='replace')},
+        'public_html': {'status': page_status, 'manifest_links': links, 'manifest_link_count': len(links)},
+        'media': media,
+    }
+    with open(path, 'w') as handle:
+        json.dump(snapshot, handle, indent=2)
+        handle.write('\n')
+    print(json.dumps({'captured': path, 'plugin': version, 'option_sha256': snapshot['option_sha256'],
+                      'manifest_sha256': snapshot['manifest']['sha256'], 'identity': snapshot['identity'],
+                      'manifest_links': links, 'media': [{'src': m['src'], 'sha256': m['sha256'][:16], 'status': m['status']}
+                                                          for m in media]}, indent=2))
+
+
+FIELDS = [
+    ('option bytes (stored plugin state)', lambda s: s['option_sha256']),
+    ('identity', lambda s: json.dumps(s['identity'], sort_keys=True)),
+    ('draft name', lambda s: s['draft_name']),
+    ('state updated timestamp', lambda s: s.get('updated')),
+    ('live name', lambda s: s['live_name']),
+    ('manifest bytes', lambda s: s['manifest']['sha256']),
+    ('manifest status/content type', lambda s: '%s %s' % (s['manifest']['status'], s['manifest']['content_type'])),
+    ('manifest link hrefs', lambda s: json.dumps(s['public_html']['manifest_links'])),
+    ('served media', lambda s: json.dumps([(m['src'], m['sha256'], m['sizes'], m['status'], m['content_type'])
+                                           for m in s['media']], sort_keys=True)),
+]
+
+
+def compare(left_path, right_path):
+    left = json.load(open(left_path))
+    right = json.load(open(right_path))
+    differences = 0
+    print('left : %s (%s)' % (left_path, left['active_plugin']))
+    print('right: %s (%s)' % (right_path, right['active_plugin']))
+    for label, extract in FIELDS:
+        a, b = extract(left), extract(right)
+        same = a == b
+        if not same:
+            differences += 1
+        print('%s %s\n    left : %s\n    right: %s' % ('SAME' if same else 'DIFF', label, a, b))
+    print(json.dumps({'comparison': 'identical' if differences == 0 else 'different',
+                      'differences': differences, 'fields': len(FIELDS)}))
+    return 0 if differences == 0 else 1
+
+
+def replaced_media_publish(replacement):
+    """Replace the 192 px icon file, select the ?v= URL and publish it."""
+    assert_local()
+    op = login()
+    _, _, raw = get(op, '/wp-json/wp/v2/media?per_page=50&_fields=id,source_url,title')
+    items = json.loads(raw)
+    target = next(item for item in items if item['title']['rendered'] == 'icon192')
+    old_url = target['source_url']
+    attachment = target['id']
+
+    _, _, edit = get(op, '/wp-admin/post?post=%d&action=edit' % attachment)
+    match = re.search(r'id="wpgo-replace-form"[^>]*>\s*<input type="hidden" name="_wpnonce" value="([^"]+)"',
+                      edit.decode(errors='replace'))
+    assert match, 'no Replace media form on the attachment screen'
+    boundary = '----pwaupgrade%s' % os.urandom(8).hex()
+    payload = open(replacement, 'rb').read()
+    name = os.path.basename(replacement)
+    body = b''
+    body += ('--%s\r\nContent-Disposition: form-data; name="_wpnonce"\r\n\r\n%s\r\n' % (boundary, match.group(1))).encode()
+    body += ('--%s\r\nContent-Disposition: form-data; name="post_ID"\r\n\r\n%d\r\n' % (boundary, attachment)).encode()
+    body += ('--%s\r\nContent-Disposition: form-data; name="replacement"; filename="%s"\r\n'
+             'Content-Type: image/png\r\n\r\n' % (boundary, name)).encode() + payload + b'\r\n'
+    body += ('--%s--\r\n' % boundary).encode()
+    request = urllib.request.Request(BASE + '/wp-admin/media-replace', data=body, method='POST')
+    request.add_header('Content-Type', 'multipart/form-data; boundary=%s' % boundary)
+    try:
+        with op.open(request) as response:
+            status = response.status
+    except urllib.error.HTTPError as error:
+        status = error.code
+    assert status in (200, 302), 'media replacement failed with %s' % status
+
+    _, _, raw = get(op, '/wp-json/wp/v2/media?per_page=50&_fields=id,source_url,title')
+    items = json.loads(raw)
+    target = next(item for item in items if item['title']['rendered'] == 'icon192')
+    new_url = target['source_url']
+    assert '?v=' in new_url, 'Pursae did not version the replaced file URL: %s' % new_url
+
+    manifest = json.loads(get(opener(), MANIFEST)[2])
+    icon192 = next(i for i in manifest['icons'] if i['sizes'] == '192x192')
+    icon512 = next(i for i in manifest['icons'] if i['sizes'] != '192x192')
+
+    hidden = Hidden(get(op, ADMIN + '&step=2')[2].decode(errors='replace')).values
+    assert '_wpnonce' in hidden, 'branding form nonce missing'
+    form = {'_wpnonce': hidden['_wpnonce'], 'pwa_action': 'save', 'pwa_step': '2', 'pwa_inline_media': '1',
+            'theme': manifest['theme_color'], 'background': manifest['background_color'],
+            'display': manifest['display'], 'orientation': manifest['orientation'],
+            'icon192_src': new_url, 'icon192_w': '192', 'icon192_h': '192',
+            'icon512_src': icon512['src'], 'icon512_w': '512', 'icon512_h': '512'}
+    if 'pwa_revision' in hidden:
+        form['pwa_revision'] = hidden['pwa_revision']
+    status, _, page = get(op, ADMIN, urllib.parse.urlencode(form).encode())
+    saved = 'Draft saved' in page.decode(errors='replace')
+    hidden = Hidden(get(op, ADMIN + '&step=5')[2].decode(errors='replace')).values
+    form = {'_wpnonce': hidden['_wpnonce'], 'pwa_action': 'publish', 'pwa_step': '5'}
+    if 'pwa_revision' in hidden:
+        form['pwa_revision'] = hidden['pwa_revision']
+    status, _, page = get(op, ADMIN, urllib.parse.urlencode(form).encode())
+    published = 'Web App configuration has been published' in page.decode(errors='replace')
+    after = json.loads(get(opener(), MANIFEST)[2])
+    live_icon = next(i for i in after['icons'] if i['sizes'] == '192x192')['src']
+    result = {'attachment': attachment, 'old_url': old_url, 'new_url': new_url, 'draft_saved': saved,
+              'published': published, 'manifest_icon192': live_icon,
+              'version_query_in_manifest': '?v=' in live_icon,
+              'icon512': icon512['src']}
+    print(json.dumps(result, indent=2))
+    assert saved and published and '?v=' in live_icon, 'replaced-media publish did not reach the manifest'
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    sub = parser.add_subparsers(dest='command', required=True)
+    p_capture = sub.add_parser('capture')
+    p_capture.add_argument('path')
+    p_compare = sub.add_parser('compare')
+    p_compare.add_argument('left')
+    p_compare.add_argument('right')
+    p_media = sub.add_parser('replaced-media-publish')
+    p_media.add_argument('replacement')
+    args = parser.parse_args()
+    if args.command == 'capture':
+        return capture(args.path)
+    if args.command == 'compare':
+        return compare(args.left, args.right)
+    return replaced_media_publish(args.replacement)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -1,0 +1,14 @@
+{
+  "name": "report-tests",
+  "command": "make report-tests GO=/home/alha/.local/opt/go1.27.4/bin/go",
+  "started_utc": "2026-12-03T09:52:11Z",
+  "finished_utc": "2026-12-03T09:52:11Z",
+  "exit": 0,
+  "log": "report-tests.log",
+  "note": "make report-tests: go test -json + node --test tap, then every docs/release/rc2/evidence/*.log parsed for counts",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "upgrade-rollback-rc1",
+  "command": "bash /tmp/swap-package.sh   (identical script now tracked as scripts/swap-package.sh)",
+  "started_utc": "2026-12-03T09:43:42Z",
+  "finished_utc": "2026-12-03T09:43:47Z",
+  "exit": 0,
+  "log": "upgrade-rollback-rc1.log",
+  "note": "documented rollback rc.2 -> rc.1 on the same database: deactivate, install the preserved rc.1 zip (--force: older version and the original alpha signer), reactivate with the same grants, restart, flush cache The runner script is tracked as scripts/swap-package.sh; the copy used here was /tmp/swap-package.sh with identical content.",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

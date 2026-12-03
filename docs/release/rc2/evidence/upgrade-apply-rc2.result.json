@@ -1,0 +1,14 @@
+{
+  "name": "upgrade-apply-rc2",
+  "command": "bash /tmp/swap-package.sh   (identical script now tracked as scripts/swap-package.sh)",
+  "started_utc": "2026-12-03T09:42:19Z",
+  "finished_utc": "2026-12-03T09:42:24Z",
+  "exit": 0,
+  "log": "upgrade-apply-rc2.log",
+  "note": "documented upgrade rc.1 -> rc.2 on the disposable fixture: deactivate, install the rc.2 candidate signed by the NEW test key (--force is required because the signer key changed), reactivate with the same explicit grants, restart, flush cache The runner script is tracked as scripts/swap-package.sh; the copy used here was /tmp/swap-package.sh with identical content.",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

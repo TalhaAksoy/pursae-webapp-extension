@@ -1,0 +1,14 @@
+{
+  "name": "stock-cache",
+  "command": "node tests/release/live_matrix.mjs",
+  "started_utc": "2026-12-03T09:47:21Z",
+  "finished_utc": "2026-12-03T09:47:22Z",
+  "exit": 0,
+  "log": "stock-cache.log",
+  "note": "real Pursae Cache variant: a warmed page hides the link, then the core cache flush makes the same URL serve the linked manifest (no cache bypass, no query change)",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

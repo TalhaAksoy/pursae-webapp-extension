@@ -114,7 +114,8 @@ make clean
 `make package` refuses to overwrite an existing **read-only** artifact such as
 `dist/pursae-web-app-0.1.0-rc.1.zip`, so the preserved rc.1 download cannot be
 clobbered by a rebuild that is still carrying the rc.1 version string. The
-version is not bumped in this phase.
+version in `plugin.json` is now `0.1.0-rc.2`, so the build writes
+`dist/pursae-web-app-0.1.0-rc.2.zip` and the preserved rc.1 files stay untouched.
 
 Key generation (outside the repository, via the official CLI only):
 
@@ -127,7 +128,12 @@ mkdir -p -m 700 ~/.config/pursae-web-app/test-signing
 
 The CLI writes the private key with mode 0600. Never commit it and never add it
 to a production trust list. `dist/alpha-signing.pub` remains the rc.1 public key;
-its private key no longer exists.
+its private key no longer exists. The rc.2 candidate is signed with
+`rc2-test-signing.key` (public fingerprint `sha256:c509f3e2…8dde`, recorded in
+`provenance.json`). Because the signer differs from the installed rc.1 package,
+Pursae refuses a plain upgrade and needs `--force` once; this is the same
+`--force` the documented deactivate → replace → reactivate procedure uses, and it
+is not a signature bypass: the new key must still be in the trusted-key list.
 
 ## Clean-environment acceptance run
 

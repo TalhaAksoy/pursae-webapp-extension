@@ -1,0 +1,14 @@
+{
+  "name": "upgrade-capture-rc1",
+  "command": "python3 tests/release/upgrade_rollback.py capture /tmp/state-rc1.json",
+  "started_utc": "2026-12-03T09:41:56Z",
+  "finished_utc": "2026-12-03T09:41:56Z",
+  "exit": 0,
+  "log": "upgrade-capture-rc1.log",
+  "note": "state snapshot with rc.1 active (published + differing draft)",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

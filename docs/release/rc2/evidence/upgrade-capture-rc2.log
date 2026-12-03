@@ -1,0 +1,37 @@
+{
+  "captured": "/tmp/state-rc2.json",
+  "plugin": "| version          | 0.1.0-rc.2                                                                                                                   |",
+  "option_sha256": "d9a86597a2535705c5b2fc5777987b04e9b51f93bdeaf757b174677f2abed1bd",
+  "manifest_sha256": "231453958cff5c057d8330b88ad08160ed0a6d7acb01806c02e1723050871d90",
+  "identity": {
+    "id": "/",
+    "start_url": "/",
+    "scope": "/",
+    "locked_identity": "/"
+  },
+  "manifest_links": [
+    "/wp-json/pursae-web-app/v1/manifest"
+  ],
+  "media": [
+    {
+      "src": "/wp-content/uploads/2026/12/icon192.png",
+      "sha256": "33707a4900f94082",
+      "status": 200
+    },
+    {
+      "src": "/wp-content/uploads/2026/12/icon512.png",
+      "sha256": "3183b3ae6b6fd04b",
+      "status": 200
+    },
+    {
+      "src": "/wp-content/uploads/2026/12/mobile.png",
+      "sha256": "f067dbdb3f4350c4",
+      "status": 200
+    },
+    {
+      "src": "/wp-content/uploads/2026/12/desktop.png",
+      "sha256": "5d33beb2f0325d8d",
+      "status": 200
+    }
+  ]
+}

@@ -106,7 +106,17 @@ try {
   const endpoint = origin + '/wp-json/pursae-web-app/v1/manifest';
   assert.ok(checked.filter(request => request.url === page).length >= 2, 'the page was requested twice (normal and fresh)');
   assert.ok(checked.filter(request => request.url === endpoint).length >= 2, 'the manifest was requested twice (normal and fresh)');
-  assert.ok(!checked.some(request => new URL(request.url).search), 'no cache-buster query is added');
+  const pageAndManifest = checked.filter(request => request.url === page || request.url === endpoint);
+  assert.ok(pageAndManifest.every(request => !new URL(request.url).search), 'neither the page nor the manifest request carries a query string');
+  // A Media Library file replacement is legitimately served under Pursae's own
+  // `?v=<file version>` query, so a query string is only a failure when it is
+  // anything other than that single stored parameter. This keeps the original
+  // "the check never invents a cache buster" assertion while allowing the
+  // versioned media URL that rc.2 accepts.
+  for (const request of checked) {
+    const params = [...new URL(request.url).searchParams.keys()];
+    assert.ok(params.length === 0 || (params.length === 1 && params[0] === 'v'), 'no cache-buster query is added: ' + request.url);
+  }
   for (const request of requests.slice(before)) assert.equal(new URL(request.url).origin, origin, 'every browser request stays on the configured origin');
   for (const request of checked) assert.equal(new URL(request.url).origin, origin, 'every request stays on the configured origin');
   for (const request of checked) {

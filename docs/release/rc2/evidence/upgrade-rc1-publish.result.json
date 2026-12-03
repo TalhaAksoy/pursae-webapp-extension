@@ -1,0 +1,14 @@
+{
+  "name": "upgrade-rc1-publish",
+  "command": "python3 tests/live.py",
+  "started_utc": "2026-12-03T09:41:40Z",
+  "finished_utc": "2026-12-03T09:41:40Z",
+  "exit": 0,
+  "log": "upgrade-rc1-publish.log",
+  "note": "upgrade baseline: live.py standard publish flow on the preserved rc.1 package (alpha key trusted)",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

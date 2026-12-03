@@ -17,6 +17,58 @@ make setup PURSAE_SOURCE=/path/to/pursae-v0.6.6
 make verify-beta PURSAE=/path/to/pursae SIGNING_KEY=/private/path/dev.key PUBLIC_KEY=/path/to/dev.pub
 ```
 
+## Machine-generated rc.2 evidence
+
+Each recorded value is read from a real command, a real file or a real artifact;
+none of the reports below is typed by hand, and each target aborts instead of
+writing a report when its input is missing or does not verify.
+
+```sh
+# docs/release/rc2/provenance.json: plugin commit/tag/dirty flag, upstream SDK
+# ref+commit, git tree id, git-archive and working-tree checksums, wasm and
+# package sha256+size, signature content digest, per-asset sha256, toolchain and
+# build flags, host, UTC time, signing-key fingerprint labelled "test key"
+make provenance PUBLIC_KEY=/path/to/dev.pub
+
+# docs/release/rc2/test-results.json: runs `go test -json ./...` and
+# `node --test --test-reporter=tap tests/*.test.mjs`, parses their output, then
+# parses every docs/release/rc2/evidence/*.log for pass/fail counts
+make report-tests
+```
+
+Harness runs are recorded with `scripts/run-evidence.sh`, which writes
+`docs/release/rc2/evidence/<name>.log` (stdout+stderr, with password values,
+`Cookie`/`Set-Cookie` headers and password/nonce form fields replaced by
+`[redacted]`) and `<name>.result.json` (exact command, UTC start/end, observed
+exit code). The fixture `env` file is never copied into the repository.
+
+```sh
+fixture=$(bash tests/release/fixture.sh start)
+source "$fixture/env"
+bash scripts/run-evidence.sh live-standard python3 tests/live.py
+bash scripts/run-evidence.sh admin-browser node tests/admin-browser.mjs   # fresh fixture
+```
+
+Two further harnesses exist for the rc.2 evidence set:
+
+```sh
+# 100 draft saves, 75 draft edits + publications, 25 withdraw/republish cycles
+# and 270 concurrent public reads, then one core cache flush before the reads
+python3 tests/release/stress.py
+
+# capture/compare the stored option, identity, draft, live manifest and served
+# media across a package swap (used for rc.1 -> rc.2 -> rc.1 -> rc.2)
+python3 tests/release/upgrade_rollback.py capture /tmp/state-a.json
+python3 tests/release/upgrade_rollback.py compare /tmp/state-a.json /tmp/state-b.json
+python3 tests/release/upgrade_rollback.py replaced-media-publish /tmp/replacement-192.png
+```
+
+The upgrade/rollback procedure itself is CLI/package work on a disposable
+fixture, wrapped by `scripts/swap-package.sh` (`FIXTURE`, `RC_TARGET`, `FORCE=1`
+for an older version or a changed signer): `pursae plugin deactivate`, `pursae plugin install <zip>` (`--force` when
+the version goes backwards or the signer key changed), `pursae plugin activate
+--grant=…`, restart the server, then `pursae cache flush`.
+
 ## Isolated real host and browser
 
 Only run these on a disposable database/profile. `tests/release/fixture.sh` creates a private temporary PostgreSQL Unix socket, data, settings and test login. It returns just the fixture directory; `env` contains test credentials and must not be published. It requires absolute or resolvable `PURSAE`, `PG_BIN`, `PACKAGE`, `PUBLIC_KEY`; set distinct `PWA_PORT` and `PWA_PGPORT` for parallel fixtures. Start a fresh Chromium CDP profile without browser security overrides.
@@ -33,7 +85,7 @@ PWA_VISUAL_DIR=/private/test-results node tests/admin-visual.mjs after
 bash tests/release/fixture.sh stop "$fixture"
 ```
 
-The proxy harness is `tests/release/reverse_proxy.py`: keep it and the origin on loopback and provision `https://localhost:18443` with a localhost SAN leaf certified by a local test CA. Trust the test CA in the isolated Chromium profile; never use certificate bypass flags. Configure the disposable Pursae host on `127.0.0.1:18833` with `PURSAE_SITE_URL=https://localhost:18443` (forwarded protocol and host by the proxy), and install the same candidate ZIP and seeded assets. Supply `--mode /private/fixture/mode.json --cert /private/fixture/server.pem --key /private/fixture/server.key` to the proxy. For Chromium set `PWA_CDP_URL` and on the runner set `PWA_TEST_URL`, `PWA_PROXY_MODE`, `PWA_WRONG_ICON` (known 192 px PNG), test account and `node tests/release/live_matrix.mjs`. For the cache-recovery extension the runner explicitly requires `PWA_PROXY_RECOVERY=1`, a disposable socket under `/tmp/pursae-*`, a DB named `pwa_beta_tls`, the private CLI environment, and `PWA_TEST_IMAGES` with `icon512.png`.
+The proxy harness is `tests/release/reverse_proxy.py`: keep it and the origin on loopback and provision `https://localhost:18443` with a localhost SAN leaf certified by a local test CA. Trust the test CA in the isolated Chromium profile; never use certificate bypass flags. Two practical notes from the rc.2 run: the leaf needs `subjectKeyIdentifier` **and** `authorityKeyIdentifier` extensions, otherwise OpenSSL 3 refuses it in `curl`/`urllib` (`Missing Authority Key Identifier`) even though Chromium accepts it; and Chromium's Linux trust store is NSS, so trusting the CA in a disposable `HOME` (`certutil -N -d sql:$HOME/.pki/nssdb --empty-password`, then `certutil -A -n <name> -t C,, -d sql:$HOME/.pki/nssdb -i ca.pem`, `HOME=/tmp/tlshome chromium …`) leaves the real user and system trust stores untouched. Configure the disposable Pursae host on `127.0.0.1:18833` with `PURSAE_SITE_URL=https://localhost:18443` (forwarded protocol and host by the proxy), and install the same candidate ZIP and seeded assets. Supply `--mode /private/fixture/mode.json --cert /private/fixture/server.pem --key /private/fixture/server.key` to the proxy. For Chromium set `PWA_CDP_URL` and on the runner set `PWA_TEST_URL`, `PWA_PROXY_MODE`, `PWA_WRONG_ICON` (known 192 px PNG), test account and `node tests/release/live_matrix.mjs`. For the cache-recovery extension the runner explicitly requires `PWA_PROXY_RECOVERY=1`, a disposable socket under `/tmp/pursae-*`, a DB named `pwa_beta_tls`, the private CLI environment, and `PWA_TEST_IMAGES` with `icon512.png`.
 
 The real Pursae-only cache variant uses the clean fixture’s normal warmed HTML after `tests/live.py`, sets `PWA_STOCK_CACHE_ONLY=1` and `PWA_PROXY_MODE` to a scratch JSON path inside it, and runs the same browser driver. This is the one scenario that uses the actual core `cache flush` command directly. The plugin itself never purges anything.
 

@@ -1,0 +1,14 @@
+{
+  "name": "axe",
+  "command": "node tests/release/axe.mjs",
+  "started_utc": "2026-12-03T09:37:29Z",
+  "finished_utc": "2026-12-03T09:37:31Z",
+  "exit": 0,
+  "log": "axe.log",
+  "note": "axe-core 4.14.1, 6 admin pages (steps 0-5), headless Chromium 158, wcag2a/2aa/21aa/22aa on #pwa-admin-screen",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

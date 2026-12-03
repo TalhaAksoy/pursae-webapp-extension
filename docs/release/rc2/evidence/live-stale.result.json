@@ -1,0 +1,14 @@
+{
+  "name": "live-stale",
+  "command": "python3 tests/live.py --stale",
+  "started_utc": "2026-12-03T09:38:32Z",
+  "finished_utc": "2026-12-03T09:38:32Z",
+  "exit": 0,
+  "log": "live-stale.log",
+  "note": "live.py --stale on the shared rc.2 fixture; stale form must not overwrite the newer draft or the published bytes",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

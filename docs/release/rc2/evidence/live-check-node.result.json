@@ -1,0 +1,14 @@
+{
+  "name": "live-check-node",
+  "command": "node tests/live-check-browser.mjs",
+  "started_utc": "2026-12-03T09:37:24Z",
+  "finished_utc": "2026-12-03T09:37:25Z",
+  "exit": 0,
+  "log": "live-check-node.log",
+  "note": "shipped live-check module executed in headless Chromium 158 against the published rc.2 fixture (normal + fresh pass, one outcome row, cache headers)",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

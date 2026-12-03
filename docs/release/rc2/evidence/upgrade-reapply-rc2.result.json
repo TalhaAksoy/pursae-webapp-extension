@@ -1,0 +1,14 @@
+{
+  "name": "upgrade-reapply-rc2",
+  "command": "bash /tmp/swap-package.sh   (identical script now tracked as scripts/swap-package.sh)",
+  "started_utc": "2026-12-03T09:43:58Z",
+  "finished_utc": "2026-12-03T09:44:03Z",
+  "exit": 0,
+  "log": "upgrade-reapply-rc2.log",
+  "note": "re-upgrade rc.1 -> rc.2 on the same database after the rollback (--force: different publisher key) The runner script is tracked as scripts/swap-package.sh; the copy used here was /tmp/swap-package.sh with identical content.",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

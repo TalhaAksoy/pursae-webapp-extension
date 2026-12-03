@@ -1,0 +1,14 @@
+{
+  "name": "verify-package-reproducibility",
+  "command": "make verify-package-reproducibility SIGNING_KEY=/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.key GO=/home/alha/.local/opt/go1.27.4/bin/go",
+  "started_utc": "2026-12-03T09:51:06Z",
+  "finished_utc": "2026-12-03T09:51:06Z",
+  "exit": 0,
+  "log": "verify-package-reproducibility.log",
+  "note": "final check: two independent builds of the signed candidate from two copies of this working tree are byte-identical and equal to dist/pursae-web-app-0.1.0-rc.2.zip",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

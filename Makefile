@@ -58,7 +58,7 @@ export GO NODE PYTHON PURSAE PURSAE_SOURCE PURSAE_REF PURSAE_COMMIT PURSAE_REPO 
 	PURSAE_IS_DEFAULT ROOT DIST BUILD_ROOT VERSION
 
 .PHONY: help bootstrap setup doctor build lint test package verify verify-beta \
-	verify-reproducibility clean
+	verify-reproducibility verify-package-reproducibility provenance report-tests clean
 
 help: ## List the targets
 	@printf 'Pursae Web App %s\n\n' "$(if $(VERSION),$(VERSION),unknown)"
@@ -85,6 +85,7 @@ lint: ## gofmt check, go vet and node --check
 		if [ -n "$$bad" ]; then echo "gofmt needed for:"; echo "$$bad"; exit 1; fi
 	$(GO) vet ./...
 	@for file in assets/js/*.js tests/*.mjs tests/release/*.mjs; do $(NODE) --check "$$file" || exit 1; done
+	@PYTHONPYCACHEPREFIX="$(BUILD_ROOT)/pycache" $(PYTHON) -m py_compile scripts/*.py tests/release/*.py && echo "python: syntax ok"
 
 test: ## Unit tests (Go and Node)
 	$(GO) test ./...
@@ -108,6 +109,22 @@ verify: ## Verify the signed ZIP against PUBLIC_KEY
 verify-reproducibility: ## Build HEAD twice in different dirs and compare wasm hashes
 	@bash scripts/reproducibility.sh
 
+verify-package-reproducibility: ## Build the signed package twice from this tree and compare zip hashes
+	@test -n "$(SIGNING_KEY)" && test -f "$(SIGNING_KEY)" || { echo "error: SIGNING_KEY=<private key> must point to an existing file" >&2; exit 1; }
+	@bash scripts/package-reproducibility.sh
+
+# Machine-generated evidence. Both targets only record values they measured: a
+# missing artifact, a mismatched version or a failed verification aborts them
+# instead of producing a stale report.
+provenance: ## Write docs/release/rc2/provenance.json from the built package
+	@test -n "$(PUBLIC_KEY)" && test -f "$(PUBLIC_KEY)" || { echo "error: PUBLIC_KEY=<public key> must point to an existing file" >&2; exit 1; }
+	@test -f "$(ZIP)" || { echo "error: $(ZIP) is missing; run 'make package SIGNING_KEY=...' first" >&2; exit 1; }
+	@test -f "$(WASM)" || { echo "error: $(WASM) is missing; run 'make build' first" >&2; exit 1; }
+	$(PYTHON) scripts/provenance.py
+
+report-tests: ## Run the Go/Node suites and write docs/release/rc2/test-results.json
+	$(PYTHON) scripts/report_tests.py
+
 # Host/device release gates are intentionally separate; see docs/release/test-environments.md.
 verify-beta: test ## Full release gate (format, vet, race, package, verification)
 	@test -x "$(GOFMT)" || { echo "error: gofmt not found at $(GOFMT)" >&2; exit 1; }
@@ -116,6 +133,7 @@ verify-beta: test ## Full release gate (format, vet, race, package, verification
 	$(GO) vet ./...
 	$(GO) test -race ./...
 	@for file in assets/js/*.js tests/*.mjs tests/release/*.mjs; do $(NODE) --check "$$file" || exit 1; done
+	@PYTHONPYCACHEPREFIX="$(BUILD_ROOT)/pycache" $(PYTHON) -m py_compile scripts/*.py tests/release/*.py
 	$(MAKE) package verify
 	$(PYTHON) tests/release/package_check.py "$$(command -v $(PURSAE))" "$(ZIP)" "$(PUBLIC_KEY)"
 

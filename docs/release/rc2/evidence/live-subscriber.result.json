@@ -1,0 +1,14 @@
+{
+  "name": "live-subscriber",
+  "command": "python3 tests/live.py --subscriber",
+  "started_utc": "2026-12-03T09:38:35Z",
+  "finished_utc": "2026-12-03T09:38:35Z",
+  "exit": 0,
+  "log": "live-subscriber.log",
+  "note": "live.py --subscriber as a real subscriber role account on the rc.2 fixture; admin setup must be denied",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

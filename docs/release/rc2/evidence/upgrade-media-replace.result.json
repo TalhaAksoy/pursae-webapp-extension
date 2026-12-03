@@ -1,0 +1,14 @@
+{
+  "name": "upgrade-media-replace",
+  "command": "python3 tests/release/upgrade_rollback.py replaced-media-publish /tmp/replacement-192.png",
+  "started_utc": "2026-12-03T09:42:36Z",
+  "finished_utc": "2026-12-03T09:42:37Z",
+  "exit": 0,
+  "log": "upgrade-media-replace.log",
+  "note": "rc.2 feature under test: replace an existing Media Library file, select its ?v= URL in the Branding step and publish",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}
