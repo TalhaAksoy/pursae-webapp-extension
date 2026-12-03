@@ -6,7 +6,7 @@ Reproduced on stock Pursae v0.6.6 with real Pursae Cache: publish succeeded and 
 
 ## Implemented check
 
-The Publish tab renders a snapshot of the **published** configuration only (not the draft): the trusted configured site origin/path, expected manifest URL, uploads prefix, withdrawal state and the exact expected manifest. The browser then performs anonymous same-origin GETs with `credentials:'omit'`, `cache:'default'` and `redirect:'error'` — no new permission, no server-side fetch, no arbitrary URL input.
+The Publish tab renders a snapshot of the **published** configuration only (not the draft): the trusted configured site origin/path, expected manifest URL, uploads prefix, withdrawal state and the exact expected manifest. The browser then performs anonymous same-origin GETs with `credentials:'omit'`, `cache:'default'` and `redirect:'error'` — no new permission, no server-side fetch, no arbitrary URL input. rc.2 adds a second pass over the same page and manifest URLs with `cache:'no-cache'` (revalidation, still no cache-buster query) so a stale browser copy and a stale server-side copy are reported separately; this report describes the rc.1 pass that was measured.
 
 - Public HTML is parsed in an inert detached template, `rel` tokens are split, `<base href>` is honoured, and the link must resolve exactly to the expected manifest URL (including query).
 - The endpoint is fetched separately even when HTML is stale, so "endpoint works" and "visitors are linked" are never conflated.

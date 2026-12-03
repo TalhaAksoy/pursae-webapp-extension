@@ -1,9 +1,12 @@
 // Publish-tab "Check live website". admin_ui.go embeds the published snapshot
 // in data-pwa-live-check, so this module never reads the draft and never takes
 // a URL from a live response: every request uses a URL from that snapshot or a
-// Media Library path inside it. Requests stay on this page's own origin, use
-// the normal HTTP cache with credentials omitted and follow no redirects. The
-// result is public-response evidence only, never installation evidence.
+// Media Library path inside it. Requests stay on this page's own origin, omit
+// credentials and follow no redirects. Each URL is requested twice: once with
+// the normal HTTP cache (what a returning visitor's browser has) and once with
+// cache:'no-cache', which revalidates with the origin and any intermediary. No
+// query-string cache buster is added. The result is public-response evidence
+// only, never installation evidence.
 (() => {
   'use strict';
   const root = document.querySelector('#pwa-admin-screen');
@@ -27,6 +30,17 @@
   const MANIFEST_PATH = '/wp-json/pursae-web-app/v1/manifest';
   const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
   const IMAGE_TYPES = ['image/png', 'image/jpeg'];
+  // The only query an uploads URL may carry: the Media Library's file version
+  // (?v=, internal/config/config.go mediaVersion in the plugin). The same
+  // pattern is enforced here, so the browser check accepts nothing the
+  // published configuration could not contain.
+  const IMAGE_VERSION = /^[A-Za-z0-9._-]{1,40}$/;
+  // Response headers worth showing: the ones this host and Pursae Cache set
+  // (X-WPGo-Cache, Age, ETag; internal/cache/middleware.go) plus the ones a
+  // reverse proxy or CDN may add. Values are only ever displayed as text.
+  const CACHE_HEADERS = [['cache-control', 'Cache-Control'], ['age', 'Age'], ['etag', 'ETag'],
+    ['last-modified', 'Last-Modified'], ['date', 'Date'], ['x-cache', 'X-Cache'],
+    ['cf-cache-status', 'CF-Cache-Status'], ['x-wpgo-cache', 'X-WPGo-Cache']];
   const OWNED_FIELDS = ['id', 'name', 'short_name', 'description', 'start_url', 'scope', 'display', 'orientation',
     'theme_color', 'background_color', 'lang', 'dir', 'icons', 'screenshots', 'prefer_related_applications', 'categories', 'shortcuts'];
   const t = (en, tr) => root.dataset.lang === 'tr' ? tr : en;
@@ -210,12 +224,13 @@
     };
   }
 
-  // One anonymous public GET: normal HTTP cache, no cookies, no redirects.
-  async function request(url, limit, signal) {
+  // One anonymous public GET: no cookies, no redirects, and the cache mode the
+  // caller asks for (the browser's normal cache, or forced revalidation).
+  async function request(url, limit, signal, cache = 'default') {
     const scope = bounded(signal, LIMITS.request);
     try {
       const response = await fetch(url, {
-        method: 'GET', mode: 'same-origin', credentials: 'omit', cache: 'default',
+        method: 'GET', mode: 'same-origin', credentials: 'omit', cache,
         redirect: 'error', referrerPolicy: 'no-referrer', signal: scope.signal,
       });
       if (!response.ok) {
@@ -241,6 +256,16 @@
     try { url = new URL(value); } catch { return null; }
     if (url.origin !== location.origin || url.username || url.password || url.search || url.hash) return null;
     return url;
+  }
+
+  // A Media Library file version is the only query an image URL may carry:
+  // exactly one v parameter, raw (never percent-decoded here), with the same
+  // strict value the published configuration passed. Anything else — a second
+  // parameter, a token, a signature — is refused before a request is made.
+  function imageQuery(search) {
+    if (!search) return true;
+    const match = /^\?v=([^?&#]*)$/.exec(search);
+    return Boolean(match) && IMAGE_VERSION.test(match[1]);
   }
 
   const pill = kind => ({ok: t('Passed', 'Geçti'), warn: t('Attention', 'Dikkat'), error: t('Failed', 'Başarısız'), info: t('Info', 'Bilgi')})[kind];
@@ -274,6 +299,7 @@
 
   let counts = {errors: 0, warnings: 0};
   let rows = {shown: 0, hidden: 0};
+  let verdict = '';
   const published = snapshot.published === true;
 
   function row(kind, title, detail, action) {
@@ -374,7 +400,7 @@
       const step = resource.role === 'icon' ? 2 : 3;
       let url = null;
       try { url = new URL(resource.src, manifest); } catch { url = null; }
-      if (!url || url.origin !== manifest.origin || url.search || url.hash || !url.pathname.startsWith(uploads)) {
+      if (!url || url.origin !== manifest.origin || !imageQuery(url.search) || url.hash || !url.pathname.startsWith(uploads)) {
         row('error', t('A published image is outside this site’s uploads', 'Yayımlanan bir görsel bu sitenin yüklemeleri dışında'), label + ' · ' + t('Publish the image from this site’s Media Library so only upload paths are requested.', 'Yalnızca yükleme yollarının istenmesi için görseli bu sitenin Medya Kitaplığı’ndan yayımlayın.'), review(step));
         continue;
       }
@@ -457,6 +483,145 @@
   // as a stale or duplicate reference to this Web App.
   const owns = (link, manifest) => Boolean(link.url) && link.url.href === manifest.href;
 
+  // The cache-relevant response headers of one response, as display text. A
+  // header value is never used as a URL or parsed as HTML: it is only put in a
+  // row, which renders text with textContent. Control characters are dropped
+  // and the whole line is capped so a hostile proxy cannot flood the report.
+  function cacheHeaders(response) {
+    if (!response || !response.headers || typeof response.headers.get !== 'function') return '';
+    const parts = [];
+    for (const [name, label] of CACHE_HEADERS) {
+      let value = '';
+      try { value = String(response.headers.get(name) == null ? '' : response.headers.get(name)); } catch { value = ''; }
+      value = value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+      if (!value) continue;
+      parts.push(label + ': ' + (value.length > 120 ? value.slice(0, 120) + '…' : value));
+    }
+    return parts.join(' · ').slice(0, 400);
+  }
+
+  // What one pass proved about the public HTML: the manifest link this plugin
+  // published, present exactly once ('ok'), missing or different ('stale'), or
+  // a response this check could not read ('unknown'). Withdrawal flips the
+  // expectation, because then the link must be gone.
+  function pageEvidence(scanned, manifest, published) {
+    const links = Array.isArray(scanned && scanned.links) ? scanned.links : [];
+    const owned = links.filter(link => owns(link, manifest)).length;
+    if (!published) return {state: owned ? 'stale' : 'ok', noLink: !links.length};
+    return {state: links.length === 1 && owned === 1 ? 'ok' : 'stale', noLink: !links.length};
+  }
+
+  // What one pass proved about the manifest endpoint. A published app is 'ok'
+  // only when the response is the published configuration; an old or broken
+  // manifest is 'stale'. After a withdrawal the 404 is the expected answer.
+  function manifestEvidence(result, expected, published) {
+    if (!result || result.failure) return {state: 'unknown'};
+    if (result.status !== 200) return {state: result.status === 404 ? (published ? 'stale' : 'ok') : 'unknown'};
+    if (!published) {
+      discard(result.response);
+      return {state: 'stale'};
+    }
+    if (!isManifest(result.response)) return {state: 'stale'};
+    let live = null;
+    try { live = JSON.parse(decoder.decode(result.bytes)); } catch { return {state: 'stale'}; }
+    if (manifestProblems(live).length) return {state: 'stale'};
+    if (!expected || typeof expected !== 'object') return {state: 'unknown'};
+    return {state: difference(live, expected).length ? 'stale' : 'ok'};
+  }
+
+  function outcome(normal, fresh, published) {
+    const states = [normal.page.state, normal.manifest.state, fresh.page.state, fresh.manifest.state];
+    if (states.includes('unknown')) return 'unknown';
+    if (published && normal.page.noLink && fresh.page.noLink
+      && normal.manifest.state === 'ok' && fresh.manifest.state === 'ok') return 'nolink';
+    const freshOK = fresh.page.state === 'ok' && fresh.manifest.state === 'ok';
+    const normalOK = normal.page.state === 'ok' && normal.manifest.state === 'ok';
+    if (freshOK && normalOK) return 'ok';
+    if (freshOK) return 'browser';
+    // The passes disagree the other way round: the report cannot call the pair
+    // stale, so it must not claim both requests returned an old copy.
+    if (normalOK) return 'inconsistent';
+    return 'server';
+  }
+
+  // The fresh pass: the same two URLs from the snapshot again, with
+  // cache:'no-cache' so the browser revalidates with the origin and any
+  // intermediary instead of reusing a stored copy. No query-string cache
+  // buster is added, so a reverse proxy or CDN that ignores revalidation is
+  // not bypassed. Images are not re-fetched: the manifest comparison already
+  // covers them, and a second image budget would double the byte limits.
+  async function freshPass(page, manifest, signal, published) {
+    const out = {page: {state: 'unknown', noLink: false}, manifest: {state: 'unknown'}, pageResponse: null, manifestResponse: null};
+    const pageResult = await request(page.href, LIMITS.page, signal, 'no-cache');
+    out.pageResponse = pageResult.response || null;
+    if (!pageResult.failure && pageResult.status === 200 && isHTML(pageResult.response)) {
+      out.page = pageEvidence(manifestLinks(document, decoder.decode(pageResult.bytes), page.href), manifest, published);
+    } else if (pageResult.response) {
+      discard(pageResult.response);
+    }
+    const manifestResult = await request(manifest.href, LIMITS.manifest, signal, 'no-cache');
+    out.manifestResponse = manifestResult.response || null;
+    out.manifest = manifestEvidence(manifestResult, published ? snapshot.expected : null, published);
+    return out;
+  }
+
+  function headerRow(pass, pageResponse, manifestResponse) {
+    const parts = [];
+    const page = cacheHeaders(pageResponse);
+    if (page) parts.push(t('Page', 'Sayfa') + ' — ' + page);
+    const manifest = cacheHeaders(manifestResponse);
+    if (manifest) parts.push(t('Manifest', 'Manifest') + ' — ' + manifest);
+    if (!parts.length) return;
+    row('info', t('Cache headers · ', 'Önbellek başlıkları · ')
+      + (pass === 'fresh' ? t('fresh request', 'taze istek') : t('normal request', 'normal istek')),
+      parts.join(' · ').slice(0, 500), null);
+  }
+
+  // One outcome row for the two passes. It separates the browser's own cache
+  // from everything else without ever naming a server-side layer as certain.
+  // The wording follows the publication state: a withdrawn app is "consistent"
+  // when both passes report the withdrawal.
+  function classify(normal, fresh, published) {
+    switch (verdict = outcome(normal, fresh, published)) {
+      case 'ok':
+        row('ok', published
+          ? t('The live site answers normally, including a fresh request', 'Canlı site taze bir istek dahil normal yanıt veriyor')
+          : t('The withdrawal is consistent, including on a fresh request', 'Yayından kaldırma taze istekte de tutarlı'),
+        published
+          ? t('The normal and the fresh (revalidated) request both returned the published configuration.', 'Hem normal hem de taze (yeniden doğrulanan) istek yayımlanan ayarları döndürdü.')
+          : t('Both the normal and the fresh (revalidated) request report that the Web App is unpublished.', 'Hem normal hem taze (yeniden doğrulanan) istek Web App’in yayımlanmadığını bildirdi.'), null);
+        return;
+      case 'browser':
+        row('warn', t('Your browser’s cache likely held an old copy', 'Tarayıcınızın önbelleği büyük olasılıkla eski bir kopya tutuyordu'),
+          (published
+            ? t('The differences above were seen only in the normal request; a fresh revalidation returned the published configuration.', 'Yukarıdaki farklar yalnızca normal istekte görüldü; taze yeniden doğrulama yayımlanan ayarları döndürdü.')
+            : t('The differences above were seen only in the normal request; a fresh revalidation reported the withdrawal.', 'Yukarıdaki farklar yalnızca normal istekte görüldü; taze yeniden doğrulama yayından kaldırmayı bildirdi.'))
+          + ' ' + t('Your browser’s cache likely held an old copy of the page or manifest. Reload the public page in a new tab or clear the browser cache, then check again. If it persists, a server-side cache may be involved as well.', 'Tarayıcınızın önbelleği büyük olasılıkla sayfanın veya manifestin eski bir kopyasını tutuyordu. Herkese açık sayfayı yeni bir sekmede yenileyin veya tarayıcı önbelleğini temizleyip yeniden kontrol edin. Sürerse sunucu tarafında bir önbellek de devrede olabilir.'), retry());
+        return;
+      case 'server':
+        row('error', t('A server-side cache may still hold an old page', 'Sunucu tarafındaki bir önbellek hâlâ eski bir sayfa tutuyor olabilir'),
+          (published
+            ? t('Both the normal and the fresh request returned an outdated or different response.', 'Hem normal hem taze istek eski veya farklı bir yanıt döndürdü.')
+            : t('Both the normal and the fresh request still serve the withdrawn page or manifest.', 'Hem normal hem taze istek yayından kaldırılan sayfayı veya manifesti hâlâ sunuyor.'))
+          + ' ' + t('A server-side cache (Pursae Cache, a reverse proxy or a CDN) may still hold an old copy; purge it and check again. If it persists, another component may be overriding the page or the manifest endpoint.', 'Sunucu tarafındaki bir önbellek (Pursae Cache, ters proxy veya CDN) hâlâ eski bir kopya tutuyor olabilir; temizleyip yeniden kontrol edin. Sürerse başka bir bileşen sayfanın veya manifest uç noktasının yerini alıyor olabilir.'), retry());
+        return;
+      case 'nolink':
+        row('warn', t('The manifest endpoint answers but the public HTML links no manifest', 'Manifest uç noktası yanıt veriyor ama herkese açık HTML hiçbir manifeste bağlanmıyor'),
+          t('The manifest endpoint responded in both requests while the public HTML contained no manifest link either time. A cached page (browser, Pursae Cache, a reverse proxy or a CDN) may hide the link; purge the caches and check again.', 'Manifest uç noktası iki istekte de yanıt verdi ama herkese açık HTML iki seferde de manifest bağlantısı içermedi. Önbellekteki bir sayfa (tarayıcı, Pursae Cache, ters proxy veya CDN) bağlantıyı gizliyor olabilir; önbellekleri temizleyip yeniden kontrol edin.'), retry());
+        return;
+      case 'inconsistent':
+        row('info', t('The normal and the fresh request disagree', 'Normal ve taze istek uyuşmuyor'),
+          (published
+            ? t('The normal request matched the published configuration, but the revalidated (fresh) request did not.', 'Normal istek yayımlanan ayarlarla eşleşti ama yeniden doğrulanan (taze) istek eşleşmedi.')
+            : t('The normal request reported the withdrawal, but the revalidated (fresh) request did not.', 'Normal istek yayından kaldırmayı bildirdi ama yeniden doğrulanan (taze) istek bildirmedi.'))
+          + ' ' + t('Different caches or servers may be returning different copies, or the state changed during the check. Purge Pursae Cache and any proxy or CDN cache, then check again; this check cannot determine which copy is current.', 'Farklı önbellekler veya sunucular farklı kopyalar döndürüyor olabilir ya da durum kontrol sırasında değişmiş olabilir. Pursae Cache’i ve varsa proxy veya CDN önbelleğini temizleyip yeniden kontrol edin; bu kontrol hangi kopyanın güncel olduğunu belirleyemez.'), retry());
+        return;
+      default:
+        row('info', t('The cache state could not be determined', 'Önbellek durumu belirlenemedi'),
+          t('A network error, a non-200 page or response, an unusable manifest or a check limit stopped one of the two requests, so this check cannot say whether a cache holds an old copy. Resolve the failed rows above and check again.', 'Ağ hatası, 200 dışı bir sayfa veya yanıt, kullanılamayan bir manifest ya da kontrol sınırı iki istekten birini durdurdu; bu kontrol bir önbelleğin eski kopya tutup tutmadığını söyleyemez. Yukarıdaki başarısız satırları düzeltip yeniden kontrol edin.'), retry());
+    }
+  }
+
   async function check() {
     const overall = new AbortController();
     const signal = overall.signal;
@@ -481,9 +646,14 @@
         return;
       }
 
+      // Evidence for the cache-staleness classification below, filled in as
+      // the rows of the normal pass are produced. It changes no message.
+      const normal = {page: {state: 'unknown', noLink: false}, manifest: {state: 'unknown'}, pageResponse: null, manifestResponse: null};
+
       // Public HTML first: a detached template parse finds manifest links
       // without loading any of the page's subresources.
       const pageResult = await request(page.href, LIMITS.page, signal);
+      normal.pageResponse = pageResult.response || null;
       let links = null;
       if (pageResult.failure) {
         requestFailure(pageResult, violations, t('The public page could not be loaded', 'Herkese açık sayfa yüklenemedi'), '');
@@ -494,6 +664,7 @@
       } else {
         const scanned = manifestLinks(document, decoder.decode(pageResult.bytes), page.href);
         links = scanned.links;
+        normal.page = pageEvidence(scanned, manifest, published);
         if (!published) {
           // Withdrawal diagnostic: report only the exact published URL, so a
           // different manifest is never called this Web App's stale link.
@@ -521,6 +692,8 @@
       // The endpoint is always requested on its own, so stale HTML cannot hide
       // a wrong or withdrawn manifest response.
       const manifestResult = await request(manifest.href, LIMITS.manifest, signal);
+      normal.manifestResponse = manifestResult.response || null;
+      normal.manifest = manifestEvidence(manifestResult, published ? snapshot.expected : null, published);
       if (manifestResult.failure) {
         requestFailure(manifestResult, violations, t('The manifest endpoint could not be loaded', 'Manifest uç noktası yüklenemedi'), '');
       } else if (!published) {
@@ -561,6 +734,14 @@
           }
         }
       }
+
+      // Fresh pass: the same snapshot URLs, revalidated instead of reused. Only
+      // then can the report say whether an old copy came from the browser's own
+      // cache or from something server-side.
+      const fresh = await freshPass(page, manifest, signal, published);
+      classify(normal, fresh, published);
+      headerRow('normal', normal.pageResponse, normal.manifestResponse);
+      headerRow('fresh', fresh.pageResponse, fresh.manifestResponse);
     } catch {
       row('error', t('The check stopped unexpectedly', 'Kontrol beklenmedik şekilde durdu'), t('Reload this screen and try again. Nothing on the site was changed.', 'Ekranı yenileyip tekrar deneyin. Sitede hiçbir şey değiştirilmedi.'), retry());
     } finally {
@@ -577,6 +758,7 @@
     results.replaceChildren();
     counts = {errors: 0, warnings: 0};
     rows = {shown: 0, hidden: 0};
+    verdict = '';
     summary(t('Checking the public site…', 'Herkese açık site kontrol ediliyor…'));
     button.textContent = t('Checking…', 'Kontrol ediliyor…');
     try {
@@ -592,6 +774,10 @@
         summary(t('The Web App is withdrawn and no live install metadata was served. This is not installation evidence; check the public page manually before relying on the withdrawal.', 'Web App yayından kaldırılmış ve canlı yükleme bilgisi sunulmuyor. Bu yükleme kanıtı değildir; yayından kaldırmaya güvenmeden önce herkese açık sayfayı elle kontrol edin.') + hidden);
       } else if (counts.warnings) {
         summary(t('No blocking errors · warnings: ' + counts.warnings + '. Complete the manual gate below.', 'Engelleyici hata yok · uyarılar: ' + counts.warnings + '. Aşağıdaki elle kontrolü tamamlayın.') + hidden);
+      } else if (verdict === 'inconsistent') {
+        summary(t('The normal and the fresh request disagreed, so this check cannot say which copy is current. Complete the manual gate below and check again on the public address.', 'Normal ve taze istek uyuşmadı; bu kontrol hangi kopyanın güncel olduğunu söyleyemez. Aşağıdaki elle kontrolü tamamlayın ve herkese açık adreste yeniden kontrol edin.') + hidden);
+      } else if (verdict === 'unknown') {
+        summary(t('The public responses could not settle whether a cache holds an old copy. Complete the manual gate below and check again on the public address.', 'Herkese açık yanıtlar bir önbelleğin eski kopya tutup tutmadığını belirleyemedi. Aşağıdaki elle kontrolü tamamlayın ve herkese açık adreste yeniden kontrol edin.') + hidden);
       } else {
         summary(t('Public responses match the published configuration. This is not installation evidence; complete the manual gate below.', 'Herkese açık yanıtlar yayımlanan ayarlarla eşleşiyor. Bu yükleme kanıtı değildir; aşağıdaki elle kontrolü tamamlayın.') + hidden);
       }
@@ -600,7 +786,7 @@
 
   // Exposed for the offline unit test (tests/live-check.test.mjs) and debugging;
   // the control below is the only production entry point.
-  window.pursaeWebAppLiveCheck = {LIMITS, MANIFEST_PATH, run, relTokens, parseSizes, dimensions, manifestLinks, manifestProblems, difference, imageResources};
+  window.pursaeWebAppLiveCheck = {LIMITS, MANIFEST_PATH, run, relTokens, parseSizes, dimensions, manifestLinks, manifestProblems, difference, imageResources, imageQuery, cacheHeaders, pageEvidence, manifestEvidence, outcome};
 
   button.hidden = false;
   button.addEventListener('click', () => run());

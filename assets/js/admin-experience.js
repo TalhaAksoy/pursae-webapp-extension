@@ -95,9 +95,17 @@
       preview.style.setProperty(name==='theme'?'--preview-button-ink':'--preview-ink',ink(hex));
     }
   }
+  // Same rule as the Go validator: no query, or exactly the Media Library's file
+  // version (?v=). The version is kept so a preview shows the current version.
+  const mediaVersion=/^[A-Za-z0-9._-]{1,40}$/;
   function imagePath(src){
     if(!src)return '';
-    try{const u=new URL(src,location.origin);return u.origin===location.origin&&u.pathname.startsWith('/wp-content/uploads/')&&!u.search&&!u.hash?u.pathname:'';}catch{return '';}
+    try{
+      const u=new URL(src,location.origin);
+      if(u.origin!==location.origin||!u.pathname.startsWith('/wp-content/uploads/')||u.hash)return '';
+      if(u.search){const m=/^\?v=([^?&#]*)$/.exec(u.search);if(!m||!mediaVersion.test(m[1]))return '';}
+      return u.pathname+u.search;
+    }catch{return '';}
   }
   function paintMedia(){
     if(context==='2'){

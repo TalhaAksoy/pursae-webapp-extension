@@ -86,21 +86,35 @@ try {
   assert.deepEqual(state.rows.filter(row => /stopped unexpectedly/.test(row.text)), [], 'the module never reports an internal stop');
   assert.ok(state.rows.length > 0, 'the check reported rows');
   assert.ok(['Passed', 'Attention', 'Failed', 'Info'].includes(state.rows[0].pill), 'rows carry an accessible status label');
-  assert.match(state.summary, /(Failed checks: |No blocking errors|Public responses match|withdrawn)/, 'the run reached a terminal summary');
+  assert.match(state.summary, /(Failed checks: |No blocking errors|Public responses match|withdrawn|could not settle)/, 'the run reached a terminal summary');
   assert.doesNotMatch(state.summary, /Checking the public site/, 'the run finished');
   assert.equal(state.live, 'polite', 'the status region stays a polite live region');
   assert.ok(state.manual, 'the manual installation gate remains visible');
+  // Task 7: one outcome row for the normal/fresh pair, and the cache headers of
+  // both responses when the browser can read them.
+  const verdict = /answers normally, including a fresh request|browser’s cache likely held|server-side cache may still hold|endpoint answers but the public HTML links no manifest|normal and the fresh request disagree|state could not be determined/;
+  assert.equal(state.rows.filter(row => verdict.test(row.text)).length, 1, 'exactly one cache outcome row');
+  assert.ok(state.rows.some(row => /Cache headers · normal request/.test(row.text)), 'normal response headers are shown');
+  assert.ok(state.rows.some(row => /Cache headers · fresh request/.test(row.text)), 'fresh response headers are shown');
 
   const checked = requests.slice(before).filter(request => request.url.startsWith(origin));
   assert.ok(checked.length >= 2, 'the page and the manifest were requested');
   assert.ok(checked.some(request => request.url.endsWith('/wp-json/pursae-web-app/v1/manifest')), 'the manifest endpoint was requested separately');
+  // The normal pass and the fresh (revalidated) pass use the same URLs: the page
+  // and the endpoint each appear twice, and no query-string cache buster exists.
+  const page = new URL(origin + '/').href;
+  const endpoint = origin + '/wp-json/pursae-web-app/v1/manifest';
+  assert.ok(checked.filter(request => request.url === page).length >= 2, 'the page was requested twice (normal and fresh)');
+  assert.ok(checked.filter(request => request.url === endpoint).length >= 2, 'the manifest was requested twice (normal and fresh)');
+  assert.ok(!checked.some(request => new URL(request.url).search), 'no cache-buster query is added');
+  for (const request of requests.slice(before)) assert.equal(new URL(request.url).origin, origin, 'every browser request stays on the configured origin');
   for (const request of checked) assert.equal(new URL(request.url).origin, origin, 'every request stays on the configured origin');
   for (const request of checked) {
     const headers = extraHeaders.get(request.id);
     if (!headers) continue;
     assert.ok(!Object.keys(headers).some(name => name.toLowerCase() === 'cookie'), 'no cookies were sent to ' + request.url);
   }
-  console.log(`Passed live-check engine checks: ${state.rows.length} rows, ${checked.length} same-origin requests, no internal stop, no cookies.`);
+  console.log(`Passed live-check engine checks: ${state.rows.length} rows, ${checked.length} same-origin requests, normal and fresh pass, no internal stop, no cookies.`);
   console.log('Summary: ' + state.summary);
 } finally {
   socket.close();

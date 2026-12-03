@@ -60,6 +60,14 @@ type State struct {
 }
 
 var color = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+// mediaVersion is the value pattern of the only query parameter an uploads URL
+// may carry. Pursae's Media Library appends ?v=<file version> when a file was
+// replaced under the same name (internal/server/media.go uploadURL), and the
+// version is a base-36 millisecond timestamp (internal/server/media_replace.go
+// newMediaVersion). The pattern is deliberately wider than base 36 but still
+// narrow: letters, digits, dot, underscore and dash only, never empty.
+var mediaVersion = regexp.MustCompile(`^[A-Za-z0-9._-]{1,40}$`)
 var language = regexp.MustCompile(`^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8}){0,4}$`)
 var segment = regexp.MustCompile(`^[\pL\pN._~@ -]+$`)
 var category = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
@@ -99,9 +107,28 @@ func Internal(s string) bool {
 	}
 	return !strings.Contains(s, "//")
 }
+
+// uploadQuery accepts no query at all, or exactly one media version parameter
+// (v) with a strict value. It works on the raw query, so an encoded parameter
+// name or value is rejected instead of being decoded into something valid.
+func uploadQuery(u *url.URL) (string, bool) {
+	if u.RawQuery == "" {
+		return "", !u.ForceQuery
+	}
+	key, value, found := strings.Cut(u.RawQuery, "=")
+	if !found || key != "v" || !mediaVersion.MatchString(value) {
+		return "", false
+	}
+	return "v=" + value, true
+}
+
 func Upload(raw, home string) (string, error) {
 	u, err := url.Parse(raw)
-	if err != nil || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.HasPrefix(raw, "//") {
+	if err != nil || u.User != nil || u.Fragment != "" || strings.HasPrefix(raw, "//") {
+		return "", errors.New("invalid_image_url")
+	}
+	query, ok := uploadQuery(u)
+	if !ok {
 		return "", errors.New("invalid_image_url")
 	}
 	root, err := url.Parse(home)
@@ -114,9 +141,18 @@ func Upload(raw, home string) (string, error) {
 	if !Internal(u.Path) || !strings.HasPrefix(u.Path, strings.TrimRight(root.Path, "/")+"/wp-content/uploads/") || MIME(u.Path) == "" || strings.Contains(strings.ToLower(u.EscapedPath()), "%2f") {
 		return "", errors.New("invalid_image_url")
 	}
-	return (&url.URL{Path: u.Path}).EscapedPath(), nil
+	// The file version is kept: dropping it would point at a different version
+	// of the file, and a signed or unknown parameter is never forwarded.
+	out := &url.URL{Path: u.Path}
+	if query == "" {
+		return out.EscapedPath(), nil
+	}
+	return out.EscapedPath() + "?" + query, nil
 }
 func MIME(src string) string {
+	if i := strings.IndexAny(src, "?#"); i >= 0 {
+		src = src[:i] // a media version query is not part of the extension
+	}
 	switch strings.ToLower(path.Ext(src)) {
 	case ".png":
 		return "image/png"

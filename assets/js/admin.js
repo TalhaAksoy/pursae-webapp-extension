@@ -44,11 +44,26 @@
     return [];
   }
 
+  // The Media Library builds every attachment URL with its file version when the
+  // file was replaced (?v=<base 36>): that one parameter names a specific
+  // version and is kept, never stripped. Nothing else is accepted, matching the
+  // published-configuration validator (internal/config/config.go mediaVersion).
+  const mediaVersion = /^[A-Za-z0-9._-]{1,40}$/;
+  const mediaPath = url => {
+    if (url.hash) return '';
+    if (url.search) {
+      const match = /^\?v=([^?&#]*)$/.exec(url.search);
+      if (!match || !mediaVersion.test(match[1])) return '';
+    }
+    return url.pathname + url.search;
+  };
   const safeMediaURL = src => {
     if (typeof src !== 'string' || !src) throw Error('url');
     const url = new URL(src, location.origin);
-    if (url.origin !== location.origin || !url.pathname.startsWith('/wp-content/uploads/') || url.search || url.hash) throw Error('url');
-    return url.pathname;
+    if (url.origin !== location.origin || !url.pathname.startsWith('/wp-content/uploads/')) throw Error('url');
+    const kept = mediaPath(url);
+    if (!kept) throw Error('url');
+    return kept;
   };
   const fits = (icon, width, height, mime) => Number.isInteger(width) && Number.isInteger(height) && (icon
     ? mime === 'image/png' && width === icon && height === icon

@@ -183,16 +183,23 @@ test('a matching published site passes and every request is anonymous, uncached 
   await h.api.run();
   assert.equal(failed(h).length, 0, summary(h));
   assert.match(summary(h), /Public responses match/);
-  assert.deepEqual(h.calls.map(call => call.url), [PAGE, MANIFEST, ...imageCalls(h).map(call => call.url)]);
-  assert.equal(h.calls.length, 5);
+  // The normal pass is unchanged: page, endpoint, then the snapshot images.
+  const normal = h.calls.filter(call => call.options.cache === 'default');
+  assert.deepEqual(normal.map(call => call.url), [PAGE, MANIFEST, ...imageCalls(h).map(call => call.url)]);
+  assert.equal(normal.length, 5);
+  // The fresh pass revalidates the two decisive URLs only: same URLs, no query
+  // cache buster and no second image byte budget.
+  const fresh = h.calls.filter(call => call.options.cache !== 'default');
+  assert.deepEqual(fresh.map(call => call.url), [PAGE, MANIFEST]);
   for (const call of h.calls) {
     assert.equal(call.options.credentials, 'omit');
     assert.equal(call.options.redirect, 'error');
-    assert.equal(call.options.cache, 'default');
     assert.equal(call.options.mode, 'same-origin');
     assert.equal(call.options.referrerPolicy, 'no-referrer');
     assert.ok(call.options.signal, 'request is bounded by an abort signal');
   }
+  for (const call of normal) assert.equal(call.options.cache, 'default');
+  for (const call of fresh) assert.equal(call.options.cache, 'no-cache');
   assert.ok(rows(h).some(row => row.pill === 'Passed' && /links the published manifest/.test(row.text)));
   assert.ok(rows(h).some(row => /3 images loaded with the declared sizes/.test(row.text)));
 });
@@ -333,7 +340,9 @@ test('a withdrawn app with a clean page and a 404 endpoint reports no errors or 
   assert.equal(rows(h).filter(row => row.pill === 'Attention').length, 0);
   assert.ok(rows(h).some(row => row.pill === 'Passed' && /withdrawn/.test(row.text)));
   assert.match(summary(h), /withdrawn/);
-  assert.deepEqual(h.calls.map(call => call.url), [PAGE, MANIFEST]);
+  // The normal pass and the fresh pass each request the page and the endpoint.
+  assert.deepEqual(h.calls.filter(call => call.options.cache === 'default').map(call => call.url), [PAGE, MANIFEST]);
+  assert.deepEqual(h.calls.filter(call => call.options.cache === 'no-cache').map(call => call.url), [PAGE, MANIFEST]);
 });
 
 test('only the exact withdrawn URL counts as a stale link; another manifest is ignored', async () => {
@@ -402,4 +411,187 @@ test('the Publish tab control starts the check and stays keyboard-usable', async
   assert.match(h.button.textContent, /Check again/);
   assert.match(summary(h), /Public responses match/);
   assert.equal(h.panel.getAttribute('aria-busy'), null);
+});
+
+// --- Normal versus fresh request: one outcome row per classification --------
+
+const VERDICTS = /answers normally, including a fresh request|browser’s cache likely held|server-side cache may still hold|endpoint answers but the public HTML links no manifest|normal and the fresh request disagree|state could not be determined/;
+const verdictRows = harness => rows(harness).filter(row => VERDICTS.test(row.text));
+
+test('classification (a): normal and fresh both match the publication', async () => {
+  const h = setup({routes: {[PAGE]: () => pageWith(`<link rel="manifest" href="${MANIFEST}">`), [MANIFEST]: () => json(manifest()), ...imageRoutes()}});
+  await h.api.run();
+  const verdict = verdictRows(h);
+  assert.equal(verdict.length, 1, 'exactly one outcome row');
+  assert.equal(verdict[0].pill, 'Passed');
+  assert.match(verdict[0].text, /both returned the published configuration/);
+  assert.match(summary(h), /Public responses match/);
+});
+
+test('classification (b): a stale normal response with a fresh match points at the browser cache', async () => {
+  const h = setup({routes: {
+    [PAGE]: options => options.cache === 'no-cache' ? pageWith(`<link rel="manifest" href="${MANIFEST}">`) : pageWith(''),
+    [MANIFEST]: options => options.cache === 'no-cache' ? json(manifest()) : json(manifest({name: 'Old name'})),
+    ...imageRoutes(),
+  }});
+  await h.api.run();
+  const verdict = verdictRows(h);
+  assert.equal(verdict.length, 1, 'exactly one outcome row');
+  assert.equal(verdict[0].pill, 'Attention');
+  assert.match(verdict[0].text, /browser’s cache likely held an old copy/);
+  assert.match(verdict[0].text, /seen only in the normal request/);
+  assert.match(verdict[0].text, /server-side cache may be involved as well/);
+  assert.ok(verdict[0].action, 'the outcome row offers to check again');
+  assert.doesNotMatch(verdict[0].text, /is holding an old copy/);
+});
+
+test('classification (c): two stale responses point at a server-side cache only as a possibility', async () => {
+  // The route remembers which pass asked, so the test proves both passes really
+  // received the stale copy instead of assuming it.
+  const served = [];
+  const h = setup({routes: {
+    [PAGE]: options => { served.push('page:' + options.cache); return pageWith(''); },
+    [MANIFEST]: options => { served.push('manifest:' + options.cache); return json(manifest({name: 'Old name'})); },
+    ...imageRoutes(),
+  }});
+  await h.api.run();
+  assert.deepEqual(served, ['page:default', 'manifest:default', 'page:no-cache', 'manifest:no-cache'], 'both passes were served the stale copy');
+  const verdict = verdictRows(h);
+  assert.equal(verdict.length, 1, 'exactly one outcome row');
+  assert.equal(verdict[0].pill, 'Failed');
+  assert.match(verdict[0].text, /server-side cache may still hold an old page/);
+  assert.match(verdict[0].text, /may still hold an old copy/);
+  assert.match(verdict[0].text, /Pursae Cache, a reverse proxy or a CDN/);
+});
+
+test('classification (d): an answering endpoint with no manifest link in either pass is reported separately', async () => {
+  const h = setup({routes: {[PAGE]: () => pageWith(''), [MANIFEST]: () => json(manifest()), ...imageRoutes()}});
+  await h.api.run();
+  const verdict = verdictRows(h);
+  assert.equal(verdict.length, 1, 'exactly one outcome row');
+  assert.equal(verdict[0].pill, 'Attention');
+  assert.match(verdict[0].text, /endpoint answers but the public HTML links no manifest/);
+  assert.match(verdict[0].text, /contains no manifest link either time|no manifest link either time|no manifest link/);
+});
+
+test('classification (e): an unreadable fresh response cannot be turned into a cache verdict', async () => {
+  const h = setup({routes: {
+    [PAGE]: () => pageWith(`<link rel="manifest" href="${MANIFEST}">`),
+    [MANIFEST]: options => { if (options.cache === 'no-cache') throw new TypeError('Failed to fetch'); return json(manifest()); },
+    ...imageRoutes(),
+  }});
+  await h.api.run();
+  const verdict = verdictRows(h);
+  assert.equal(verdict.length, 1, 'exactly one outcome row');
+  assert.equal(verdict[0].pill, 'Info');
+  assert.match(verdict[0].text, /cache state could not be determined/);
+  assert.match(summary(h), /could not settle whether a cache holds an old copy/);
+});
+
+test('classification (f): normal ok but fresh stale is reported as inconsistent, not as both stale', async () => {
+  // A proxy, CDN or load balancer can answer the two passes differently, or the
+  // publication can change between them. The pair must not be called stale.
+  const h = setup({routes: {
+    [PAGE]: options => options.cache === 'no-cache' ? pageWith('') : pageWith(`<link rel="manifest" href="${MANIFEST}">`),
+    [MANIFEST]: () => json(manifest()),
+    ...imageRoutes(),
+  }});
+  await h.api.run();
+  const verdict = verdictRows(h);
+  assert.equal(verdict.length, 1, 'exactly one outcome row');
+  assert.equal(verdict[0].pill, 'Info');
+  assert.match(verdict[0].text, /normal and the fresh request disagree/);
+  assert.match(verdict[0].text, /normal request matched the published configuration, but the revalidated \(fresh\) request did not/);
+  assert.match(verdict[0].text, /different caches or servers may be returning different copies/i);
+  assert.match(verdict[0].text, /cannot determine which copy is current/);
+  assert.doesNotMatch(verdict[0].text, /Both the normal and the fresh request returned an outdated/);
+  assert.doesNotMatch(verdict[0].text, /server-side cache may still hold/);
+  assert.ok(verdict[0].action, 'the outcome row offers to check again');
+  assert.match(summary(h), /^The normal and the fresh request disagreed/);
+  assert.doesNotMatch(summary(h), /Public responses match/);
+});
+
+test('the fresh pass revalidates the snapshot URLs and adds no query string', async () => {
+  const h = setup({routes: {[PAGE]: () => pageWith(`<link rel="manifest" href="${MANIFEST}">`), [MANIFEST]: () => json(manifest()), ...imageRoutes()}});
+  await h.api.run();
+  const fresh = h.calls.filter(call => call.options.cache === 'no-cache');
+  assert.deepEqual(fresh.map(call => call.url), [PAGE, MANIFEST]);
+  for (const call of fresh) {
+    assert.equal(call.options.method, 'GET');
+    assert.equal(call.options.mode, 'same-origin');
+    assert.equal(call.options.credentials, 'omit');
+    assert.equal(call.options.redirect, 'error');
+    assert.equal(call.options.referrerPolicy, 'no-referrer');
+    assert.ok(call.options.signal, 'the fresh request is bounded too');
+  }
+  for (const call of h.calls) assert.equal(new URL(call.url).search, '', 'no cache-buster query is added');
+});
+
+test('cache headers are shown as escaped text and never as markup', async () => {
+  const injected = '<img src=x onerror="alert(1)">';
+  const h = setup({routes: {
+    [PAGE]: () => new Response('<!doctype html><html><head><link rel="manifest" href="' + MANIFEST + '"></head></html>', {headers: {
+      'content-type': 'text/html', 'cache-control': injected, 'age': '12', 'x-wpgo-cache': 'hit',
+      'cf-cache-status': 'HIT', 'etag': '"abc"', 'last-modified': 'Wed, 01 Jan 2026 00:00:00 GMT', 'date': 'Wed, 01 Jan 2026 00:00:10 GMT',
+    }}),
+    [MANIFEST]: () => new Response(JSON.stringify(manifest()), {headers: {'content-type': 'application/json', 'x-cache': 'HIT from proxy'}}),
+    ...imageRoutes(),
+  }});
+  await h.api.run();
+  const shown = rows(h).find(row => /Cache headers · normal request/.test(row.text));
+  assert.ok(shown, 'the normal pass headers are shown');
+  assert.match(shown.text, /Cache-Control: <img src=x onerror="alert\(1\)">/);
+  assert.match(shown.text, /X-WPGo-Cache: hit/);
+  assert.match(shown.text, /CF-Cache-Status: HIT/);
+  assert.match(shown.text, /Age: 12/);
+  assert.match(shown.text, /X-Cache: HIT from proxy/);
+  assert.ok(rows(h).some(row => /Cache headers · fresh request/.test(row.text)), 'the fresh pass headers are shown');
+  const tags = [];
+  const walk = node => { if (node.tagName) tags.push(node.tagName); for (const child of node.children || []) walk(child); };
+  walk(h.results);
+  assert.ok(!tags.includes('IMG') && !tags.includes('SCRIPT'), 'header text never becomes an element');
+  assert.equal(h.api.cacheHeaders({headers: {get: name => name === 'cache-control' ? 'a\u0000b\nc' : null}}), 'Cache-Control: a b c');
+  assert.equal(h.api.cacheHeaders({headers: {get: name => name === 'cache-control' ? 'x'.repeat(500) : null}}), 'Cache-Control: ' + 'x'.repeat(120) + '…');
+  assert.equal(h.api.cacheHeaders(null), '');
+  assert.equal(h.api.cacheHeaders({headers: {get: name => name === 'x-wpgo-cache' ? '' : null}}), '');
+});
+
+// --- Media Library file versions (?v=) on image URLs ------------------------
+
+test('a Media Library file version is accepted on image URLs and nothing more is', async () => {
+  const h = setup();
+  for (const search of ['', '?v=123', '?v=m9x2k4ab', '?v=A0._-z', '?v=' + 'a'.repeat(40)]) {
+    assert.equal(h.api.imageQuery(search), true, search);
+  }
+  for (const search of ['?v=', '?v=1&v=2', '?v=1&x=2', '?x=2&v=1', '?token=abc', '?auth=token',
+    '?X-Amz-Signature=abc', '?V=1', '?v=%31', '?v=a%20b', '?v=a b', '?v=1#x', '?v=' + 'a'.repeat(41)]) {
+    assert.equal(h.api.imageQuery(search), false, search);
+  }
+
+  const versioned = manifest({
+    icons: [{src: UPLOADS + 'icon192.png?v=m9x2k4ab', sizes: '192x192', type: 'image/png'}, {src: UPLOADS + 'icon512.png', sizes: '512x512', type: 'image/png'}],
+    screenshots: [{src: UPLOADS + 'shot.png?v=abc.1-2_3', sizes: '720x1280', type: 'image/png', form_factor: 'narrow', label: 'Home'}],
+  });
+  const ok = setup({data: snapshot({expected: versioned}), routes: {
+    [PAGE]: () => pageWith(`<link rel="manifest" href="${MANIFEST}">`),
+    [MANIFEST]: () => json(versioned),
+    [ORIGIN + UPLOADS + 'icon192.png?v=m9x2k4ab']: () => file(png(192, 192), 'image/png'),
+    [ORIGIN + UPLOADS + 'icon512.png']: () => file(png(512, 512), 'image/png'),
+    [ORIGIN + UPLOADS + 'shot.png?v=abc.1-2_3']: () => file(png(720, 1280), 'image/png'),
+  }});
+  await ok.api.run();
+  assert.equal(failed(ok).length, 0, summary(ok));
+  assert.ok(!rows(ok).some(row => /outside this site’s uploads/.test(row.text)));
+  assert.ok(ok.calls.some(call => call.url === ORIGIN + UPLOADS + 'icon192.png?v=m9x2k4ab'), 'the version is kept, never stripped');
+  assert.ok(rows(ok).some(row => /3 images loaded with the declared sizes/.test(row.text)));
+
+  for (const src of [UPLOADS + 'icon192.png?v=1&x=2', UPLOADS + 'icon192.png?token=abc', UPLOADS + 'icon192.png?v=', UPLOADS + 'icon192.png?V=1', UPLOADS + 'icon192.png?v=%31']) {
+    const expected = manifest({icons: [{src, sizes: '192x192', type: 'image/png'}, icon(512)], screenshots: []});
+    const bad = setup({data: snapshot({expected}), routes: {
+      [PAGE]: () => pageWith(`<link rel="manifest" href="${MANIFEST}">`), [MANIFEST]: () => json(expected), ...imageRoutes(),
+    }});
+    await bad.api.run();
+    assert.ok(rows(bad).some(row => row.pill === 'Failed' && /outside this site’s uploads/.test(row.text)), src);
+    assert.ok(!bad.calls.some(call => call.url.startsWith(ORIGIN + UPLOADS + 'icon192.png?')), 'no request for ' + src);
+  }
 });
