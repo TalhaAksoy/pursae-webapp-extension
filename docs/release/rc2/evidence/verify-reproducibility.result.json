@@ -1,11 +1,11 @@
 {
   "name": "verify-reproducibility",
   "command": "make verify-reproducibility GO=/home/alha/.local/opt/go1.27.4/bin/go",
-  "started_utc": "2026-12-03T10:23:38Z",
-  "finished_utc": "2026-12-03T10:23:39Z",
+  "started_utc": "2026-12-03T11:04:49Z",
+  "finished_utc": "2026-12-03T11:04:50Z",
   "exit": 0,
   "log": "verify-reproducibility.log",
-  "note": "make verify-reproducibility: the committed base (HEAD 1538d16) builds to the same wasm from two git-archive copies in different directories",
+  "note": "make verify-reproducibility at the tagged release commit: git archive of e0a7f20 built twice in different directories",
   "scrubbed": [
     "password/secret values",
     "Cookie and Set-Cookie headers",

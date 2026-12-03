@@ -30,13 +30,13 @@ though the stored option is byte-identical. Nothing is lost and no data is
 corrupted; the fix is the one an administrator can perform in the rc.1 UI:
 open **Branding**, re-select the icon files (the Media Library still serves the
 replaced file under its plain URL), save and publish. That restores a 200
-manifest (`evidence/upgrade-rollback-recovery.log`) and the subsequent
+manifest (`rc2/evidence/upgrade-rollback-recovery.log`) and the subsequent
 rc.1 → rc.2 re-upgrade is byte-identical again. Recreating the versioned state
 *from* rc.1 is impossible by design, because rc.1 cannot save such a URL.
 
 Consequence for operators: rolling back to rc.1 after having used a replaced
 Media Library file requires that extra re-save+publish step. See
-[known-limitations](known-limitations.md) item 13.
+[known-limitations](known-limitations.md) item 12.
 
 ## Same-site upgrade (rc.1 baseline)
 

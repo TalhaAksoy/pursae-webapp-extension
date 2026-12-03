@@ -150,7 +150,21 @@ Pursae refuses a plain upgrade and needs `--force` once; this is the same
 `--force` the documented deactivate → replace → reactivate procedure uses, and it
 is not a signature bypass: the new key must still be in the trusted-key list.
 
-## Clean-environment acceptance run
+## Final rc.2 clean build (after the phase-D fixes)
+
+The released artifact was built and recorded from a **clean, tagged** checkout,
+not from a working tree:
+
+| Item | Value | Source |
+| --- | --- | --- |
+| source | tag `v0.1.0-rc.2` = `e0a7f20b467ca456ba878f14698f24e082084cd3`, `dirty: false` | `provenance.json` `plugin.commit` / `plugin.tag` / `plugin.dirty` |
+| toolchain | Go 1.27.4, Node v24.22.1, Python 3.14.10, Pursae CLI 0.6.6 | `provenance.json` `toolchain` |
+| wasm | `32334593…61cf`, 7,818,462 bytes | `provenance.json` `artifact.wasm` |
+| package | `b8529643…947b`, 2,320,289 bytes, signature OK | `provenance.json` `artifact.package`, `release/rc.2/SHA256SUMS` |
+| clean rebuild | the reviewer cloned `--branch v0.1.0-rc.2` into a separate directory, ran the build in a clean `env -i` shell and obtained the **same** ZIP `b8529643…947b` | reviewer verification (no log is stored in this repository) |
+| in-repo reproducibility | two independent builds of the tagged working tree in different directories produce identical wasm and ZIP, equal to `dist/` | `evidence/verify-package-reproducibility.log` |
+
+## Clean-environment acceptance run (phase B/C, historical)
 
 A throwaway clone was made into a different directory, at plugin `HEAD`
 `2adf4d5`, with no `go.work` and no `dist/`. Only the uncommitted release tooling
@@ -166,7 +180,8 @@ env -i HOME=$HOME PATH=/usr/bin:/bin \
   [SIGNING_KEY=… PUBLIC_KEY=…] make <target>
 ```
 
-Results:
+These results predate the phase-D changes: the hashes below (`68f0abaa…`,
+`c4059d81…`) are **not** the rc.2 artifact and must not be quoted as such.
 
 | Step | Result |
 | --- | --- |

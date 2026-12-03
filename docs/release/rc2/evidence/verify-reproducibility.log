@@ -1,10 +1,10 @@
 sdk-check: SDK ../pursae at v0.6.6 (869ab73a0e28bd1f41cf3357fcf4761d766ea4d4), clean, used by go.work
-reproducibility: note: the working tree has uncommitted changes; this target builds HEAD (1538d1680e59426d0fb185125c4fd0bd0b4577dd) via git archive and ignores them
-reproducibility: HEAD 1538d1680e59426d0fb185125c4fd0bd0b4577dd
+reproducibility: note: the working tree has uncommitted changes; this target builds HEAD (e0a7f20b467ca456ba878f14698f24e082084cd3) via git archive and ignores them
+reproducibility: HEAD e0a7f20b467ca456ba878f14698f24e082084cd3
 reproducibility: toolchain go1.27.4 (recommended go1.27.4, go.mod minimum go1.27.1)
 reproducibility: flags GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 GOFLAGS= go build -trimpath -buildvcs=false -buildmode=c-shared
 reproducibility: building in /home/alha/Projects/denemelik/pursae-extension/.build/repro/a
-reproducibility:   a: sha256 68f0abaa9d4b2822780e7fa9d1478bf58ecef0793f24863a3513842fc5ba931d (7812697 bytes)
+reproducibility:   a: sha256 32334593810e3e8bd2b5af58bd194938abba0c60a25199022c6464da3e3561cf (7818462 bytes)
 reproducibility: building in /home/alha/Projects/denemelik/pursae-extension/.build/repro/b
-reproducibility:   b: sha256 68f0abaa9d4b2822780e7fa9d1478bf58ecef0793f24863a3513842fc5ba931d (7812697 bytes)
-reproducibility: PASS: both builds are byte-identical (sha256 68f0abaa9d4b2822780e7fa9d1478bf58ecef0793f24863a3513842fc5ba931d, 7812697 bytes)
+reproducibility:   b: sha256 32334593810e3e8bd2b5af58bd194938abba0c60a25199022c6464da3e3561cf (7818462 bytes)
+reproducibility: PASS: both builds are byte-identical (sha256 32334593810e3e8bd2b5af58bd194938abba0c60a25199022c6464da3e3561cf, 7818462 bytes)

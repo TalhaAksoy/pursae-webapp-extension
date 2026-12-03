@@ -24,7 +24,8 @@ the new hash is the one to record for the RC.2 package.
 | rc.1 **byte-identical reproduction** | tag content overlaid at the original plugin path, upstream `/tmp/pursae-webapp-upstream` | `-buildvcs=false -overlay=… -buildmode=c-shared` | `76a51380…732a` | 7,827,424 |
 | rc.1 source at a **different path** | same tag content | no `-trimpath`, no `-buildvcs` | `cea4b42b30edd6254ccf61cbeae3c4110ff695a53d230ebadd81662d8b8279c4` | 7,827,556 |
 | rc.1 source **with VCS stamping** | same tag content at the original path | no `-trimpath`, VCS on | `2eaa202e0626e78da51e6182559e1f333c48827492970e9c7cc9b2364f2d85be` | 7,827,593 |
-| **RC build** (HEAD `2adf4d5`) | `git archive HEAD`, two different directories | `-trimpath -buildvcs=false -buildmode=c-shared` | `68f0abaa9d4b2822780e7fa9d1478bf58ecef0793f24863a3513842fc5ba931d` | 7,812,697 |
+| **rc.2 final** (`dist/pursae-web-app-0.1.0-rc.2.zip`, tag `v0.1.0-rc.2` = `e0a7f20`) | `git archive HEAD` of the tag, two different directories | `-trimpath -buildvcs=false -buildmode=c-shared` | `32334593810e3e8bd2b5af58bd194938abba0c60a25199022c6464da3e3561cf` | 7,818,462 |
+| intermediate RC build (HEAD `2adf4d5`, phase B/C only — **superseded** by the phase-D fixes) | `git archive HEAD`, two different directories | `-trimpath -buildvcs=false -buildmode=c-shared` | `68f0abaa9d4b2822780e7fa9d1478bf58ecef0793f24863a3513842fc5ba931d` | 7,812,697 |
 
 ## 1. The published rc.1 artifact
 
@@ -184,7 +185,20 @@ export PATH="$HOME/.local/opt/go1.27.4/bin:$PATH"
 make verify-reproducibility
 ```
 
-Actual output at HEAD `2adf4d5f265da501ba438f9b984568da52c2a8bb`:
+Actual output at the release commit `e0a7f20b467ca456ba878f14698f24e082084cd3`
+(tag `v0.1.0-rc.2`; `docs/release/rc2/evidence/verify-reproducibility.log`):
+
+```
+reproducibility: HEAD e0a7f20b467ca456ba878f14698f24e082084cd3
+reproducibility: toolchain go1.27.4 (recommended go1.27.4, go.mod minimum go1.27.1)
+reproducibility: flags GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 GOFLAGS= go build -trimpath -buildvcs=false -buildmode=c-shared
+reproducibility:   a: sha256 32334593810e3e8bd2b5af58bd194938abba0c60a25199022c6464da3e3561cf (7818462 bytes)
+reproducibility:   b: sha256 32334593810e3e8bd2b5af58bd194938abba0c60a25199022c6464da3e3561cf (7818462 bytes)
+reproducibility: PASS: both builds are byte-identical (sha256 32334593…61cf, 7818462 bytes)
+```
+
+Earlier, at the intermediate HEAD `2adf4d5f265da501ba438f9b984568da52c2a8bb`
+(before the phase-D fixes):
 
 ```
 reproducibility: HEAD 2adf4d5f265da501ba438f9b984568da52c2a8bb
@@ -219,9 +233,16 @@ which confirms path independence beyond the two archive copies.
 - **rc.1 provenance: confirmed byte-for-byte.** The published wasm is the tag
   content built with Go 1.27.4 by the CLI's command at the original paths, with
   no `-trimpath` and no VCS stamping.
-- **RC build: deterministic.** `-trimpath -buildvcs=false` yields
-  `68f0abaa…931d` (7,812,697 bytes) from independent directories, independent
-  SDK clones and the official CLI with `GOFLAGS` set.
+- **rc.2 build: deterministic.** `-trimpath -buildvcs=false` yields
+  `32334593…61cf` (7,818,462 bytes) from independent directories
+  (`evidence/verify-reproducibility.log`), from two independent copies of the
+  tagged working tree including the signed package
+  (`evidence/verify-package-reproducibility.log`: wasm and ZIP identical, equal
+  to the shipped `dist/` file), and from the reviewer's fresh `git clone --branch
+  v0.1.0-rc.2` build in a clean `env -i` shell, which produced the byte-identical
+  ZIP `b8529643…947b`.
 - **Not byte-identical to rc.1, and not expected to be.** The new flags change
-  embedded paths/Git metadata. The RC.2 release record must carry
-  `68f0abaa…931d` (and a new ZIP hash after signing) rather than the rc.1 hash.
+  embedded paths/Git metadata, and the rc.2 source changed (live-check fresh
+  pass, shared media validator, server-rendered site layout, publish notice). The
+  rc.2 release record carries wasm `32334593…61cf` and ZIP `b8529643…947b`, not the
+  rc.1 hashes.

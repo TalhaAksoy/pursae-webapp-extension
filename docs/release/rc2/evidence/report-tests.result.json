@@ -1,8 +1,8 @@
 {
   "name": "report-tests",
   "command": "make report-tests GO=/home/alha/.local/opt/go1.27.4/bin/go",
-  "started_utc": "2026-12-03T10:27:55Z",
-  "finished_utc": "2026-12-03T10:27:55Z",
+  "started_utc": "2026-12-03T11:04:56Z",
+  "finished_utc": "2026-12-03T11:04:57Z",
   "exit": 0,
   "log": "report-tests.log",
   "note": "make report-tests: go test -json + node --test tap, then every docs/release/rc2/evidence/*.log parsed for counts; the one waived run is explained in docs/release/rc2/waivers.json",
