@@ -1,0 +1,8 @@
+$ make package FORCE=1 SIGNING_KEY=/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.key PURSAE=/home/alha/Projects/denemelik/pursae-extension/.tools/bin/pursae PURSAE_SOURCE=/tmp/sdkfix/sdk GO=/home/alha/.local/opt/go1.27.4/bin/go
+
+sdk-check: SDK /tmp/sdkfix/sdk at v0.6.6 (869ab73a0e28bd1f41cf3357fcf4761d766ea4d4), clean, used by go.work
+GOFLAGS= GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 /home/alha/.local/opt/go1.27.4/bin/go build -trimpath -buildvcs=false -buildmode=c-shared -o "/tmp/plugtest/plugin.wasm" .
+wrote /tmp/plugtest/.build/repro/dist/pursae-web-app-0.1.0-rc.2.zip (2320301 bytes, signed=true, assets=7)
+package: replaced /tmp/plugtest/dist/pursae-web-app-0.1.0-rc.2.zip (FORCE=1): b8529643d0ae0d1b4dcd19aa89d69820d08112fed853ed2449928953f090947b -> b56ec3d3732310d7a53d97a40777b8e9f227efdb2ef3c67c5f70fae1fa55e084 (2320301 bytes)
+
+[make exit 0]

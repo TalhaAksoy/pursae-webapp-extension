@@ -1,0 +1,419 @@
+{
+  "schema": 1,
+  "description": [
+    "One vector set for the Media Library URL rule, executed by BOTH implementations:",
+    "internal/config.Upload (internal/config/media_urls_test.go) and the admin UI",
+    "validator assets/js/media-url.js (tests/media-url.test.mjs).",
+    "home/uploads/rest describe the site layout; uploads and rest are the values the",
+    "server must render into the admin page for that home. accept/normalized/error are",
+    "the exact results of the Go validator, so a JavaScript case that disagrees fails",
+    "the suite instead of drifting."
+  ],
+  "cases": [
+    {
+      "name": "plain root-relative PNG",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.png",
+      "accept": true,
+      "normalized": "/wp-content/uploads/icon.png"
+    },
+    {
+      "name": "absolute same-origin PNG",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "https://example.test/wp-content/uploads/icon.png",
+      "accept": true,
+      "normalized": "/wp-content/uploads/icon.png"
+    },
+    {
+      "name": "Media Library file version is kept",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.png?v=mx7d98xu",
+      "accept": true,
+      "normalized": "/wp-content/uploads/icon.png?v=mx7d98xu"
+    },
+    {
+      "name": "nested uploads path with JPEG",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "https://example.test/wp-content/uploads/2026/12/icon.jpg?v=1",
+      "accept": true,
+      "normalized": "/wp-content/uploads/2026/12/icon.jpg?v=1"
+    },
+    {
+      "name": "uppercase extension",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.JPEG",
+      "accept": true,
+      "normalized": "/wp-content/uploads/icon.JPEG"
+    },
+    {
+      "name": "40-character version boundary",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.png?v=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "accept": true,
+      "normalized": "/wp-content/uploads/icon.png?v=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "allowed filename characters",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/a.b_c-d~e@f.png",
+      "accept": true,
+      "normalized": "/wp-content/uploads/a.b_c-d~e@f.png"
+    },
+    {
+      "name": "percent-encoded UTF-8 filename",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/%C3%A7ay.png",
+      "accept": true,
+      "normalized": "/wp-content/uploads/%C3%A7ay.png"
+    },
+    {
+      "name": "subdirectory: root-relative under /sub",
+      "home": "https://example.test/sub",
+      "uploads": "/sub/wp-content/uploads/",
+      "rest": "/sub/wp-json/wp/v2/media",
+      "input": "/sub/wp-content/uploads/icon.png",
+      "accept": true,
+      "normalized": "/sub/wp-content/uploads/icon.png"
+    },
+    {
+      "name": "subdirectory: absolute with version",
+      "home": "https://example.test/sub",
+      "uploads": "/sub/wp-content/uploads/",
+      "rest": "/sub/wp-json/wp/v2/media",
+      "input": "https://example.test/sub/wp-content/uploads/icon.png?v=ab",
+      "accept": true,
+      "normalized": "/sub/wp-content/uploads/icon.png?v=ab"
+    },
+    {
+      "name": "http home (loopback development)",
+      "home": "http://localhost:18829",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.png",
+      "accept": true,
+      "normalized": "/wp-content/uploads/icon.png"
+    },
+    {
+      "name": "bare trailing question mark",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.png?",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "unknown query parameter",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.png?auth=token",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "duplicated version parameter",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.png?v=a&v=b",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "extra query parameter next to v",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.png?v=1&x=2",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "uppercase V parameter",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.png?V=1",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "empty version value",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.png?v=",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "41-character version",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.png?v=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "fragment",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.png#frag",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "protocol-relative URL",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "//evil.test/wp-content/uploads/icon.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "other origin",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "https://other.test/wp-content/uploads/icon.png",
+      "accept": false,
+      "error": "invalid_image_origin"
+    },
+    {
+      "name": "encoded slash %2f",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/%2f.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "encoded slash %2F",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/a%2Fb.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "encoded NUL %00",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/a%00.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "semicolon in filename",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon;x.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "double slash in path",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads//icon.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "dot-dot traversal",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/../../etc/x.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "encoded dot-dot traversal",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/%2e%2e/etc/x.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "single dot segment",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/./icon.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "encoded space %20",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon%20192.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "raw space in filename",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon 192.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "encoded tab %09",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon%09tab.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "raw newline",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.png\n",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "encoded hash %23",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon%23x.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "encoded question mark %3F",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon%3Fx.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "backslash separator",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads\\icon.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "non-image extension .gif",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.gif",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "non-image extension .webp",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.webp",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "no extension",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "uploads directory without a file",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "manifest endpoint is not an image",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-json/pursae-web-app/v1/manifest",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "subdirectory home, root-relative uploads path",
+      "home": "https://example.test/sub",
+      "uploads": "/sub/wp-content/uploads/",
+      "rest": "/sub/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/icon.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "root home, subdirectory uploads path",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/sub/wp-content/uploads/icon.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "empty input",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "",
+      "accept": false,
+      "error": "invalid_image_url"
+    },
+    {
+      "name": "control character %01",
+      "home": "https://example.test",
+      "uploads": "/wp-content/uploads/",
+      "rest": "/wp-json/wp/v2/media",
+      "input": "/wp-content/uploads/a%01.png",
+      "accept": false,
+      "error": "invalid_image_url"
+    }
+  ]
+}

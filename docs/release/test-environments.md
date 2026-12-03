@@ -1,6 +1,6 @@
 # Reproducing the release checks
 
-Tested on 2026-12-03: official Linux amd64 Pursae v0.6.6 (verified release checksum), PostgreSQL 17, Go 1.27.4, Node 24.22.1, Python 3.14, Chromium 158.0.8127.88. The project directory has no Git metadata. Check out upstream SDK `v0.6.6` / `869ab73a0e28bd1f41cf3357fcf4761d766ea4d4` for builds. The signed v0.6.5 binary rejected rc.1 because the manifest declares its v0.6.6 minimum; the v0.6.6 build is the supported environment verified here, not evidence of compatibility with arbitrary newer versions.
+Tested on 2026-12-03: official Linux amd64 Pursae v0.6.6 (verified release checksum), PostgreSQL 17, Go 1.27.4, Node 24.22.1, Python 3.14, Chromium 158.0.8127.88. This run used the plugin Git repository at commit `1538d16` as its base plus the rc.2 changes under review (the commit/tag/dirty fields in `docs/release/rc2/provenance.json` are authoritative for any artifact). Check out upstream SDK `v0.6.6` / `869ab73a0e28bd1f41cf3357fcf4761d766ea4d4` for builds. The signed v0.6.5 binary rejected rc.1 because the manifest declares its v0.6.6 minimum; the v0.6.6 build is the supported environment verified here, not evidence of compatibility with arbitrary newer versions.
 
 | Environment | Provisioned variant | Evidence |
 | --- | --- | --- |
@@ -36,6 +36,16 @@ make provenance PUBLIC_KEY=/path/to/dev.pub
 make report-tests
 ```
 
+`test-results.json` separates three kinds of number, because they are not
+interchangeable: `harness_checks` (assertions, pages, scenarios and fields parsed
+from a log), `harness_exit_code_only_runs` (harnesses that print no countable
+result — their only evidence is the process exit code) and `waived`. A run is
+waived **only** by naming it in `docs/release/rc2/waivers.json` with a reason; a
+sidecar cannot waive itself, an extra key in a sidecar is a hard error, and a
+waiver that names no recorded run is a hard error too. Waived runs stay visible
+but never count as passing. Any other failing run makes `make report-tests` exit
+non-zero.
+
 Harness runs are recorded with `scripts/run-evidence.sh`, which writes
 `docs/release/rc2/evidence/<name>.log` (stdout+stderr, with password values,
 `Cookie`/`Set-Cookie` headers and password/nonce form fields replaced by
@@ -65,9 +75,22 @@ python3 tests/release/upgrade_rollback.py replaced-media-publish /tmp/replacemen
 
 The upgrade/rollback procedure itself is CLI/package work on a disposable
 fixture, wrapped by `scripts/swap-package.sh` (`FIXTURE`, `RC_TARGET`, `FORCE=1`
-for an older version or a changed signer): `pursae plugin deactivate`, `pursae plugin install <zip>` (`--force` when
-the version goes backwards or the signer key changed), `pursae plugin activate
---grant=…`, restart the server, then `pursae cache flush`.
+for an older version or a changed signer): it prints the plugin's `status` and
+`version` **before** deactivating (the plugin must already be active), then
+`pursae plugin deactivate`, `pursae plugin install <zip>`, `pursae plugin
+activate --grant=…`, restart the server and `pursae cache flush`.
+
+Deliberate negative runs are kept out of the parsed evidence: the SDK guard
+(wrong commit, dirty checkout, missing directory, wrong `go.work`) is in
+`docs/release/rc2/evidence/sdk-guard/`, the package-overwrite guard in
+`docs/release/rc2/evidence/package-guard/`, each with a `README.md` and one log
+per case. The subdirectory probe is a normal recorded run:
+
+```sh
+# points the fixture's home option at /sub, requests the public page, the admin
+# page and uploads under that prefix, then restores the previous home
+bash tests/release/subdirectory_probe.sh
+```
 
 ## Isolated real host and browser
 

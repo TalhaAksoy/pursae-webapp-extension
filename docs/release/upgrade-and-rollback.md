@@ -1,6 +1,44 @@
 # Upgrade, signed update and rollback
 
-## Same-site upgrade
+## rc.1 -> rc.2 -> rc.1 -> rc.2 (measured, 2026-12-03)
+
+Executed on one disposable fixture with the plugin **active** before every
+deactivation (`scripts/swap-package.sh`, which prints `status`/`version` before
+deactivating): deactivate → `pursae plugin install [--force]` → activate with the
+same explicit grants → server restart → `pursae cache flush`. Every step is
+captured and compared with `tests/release/upgrade_rollback.py`; the logs are in
+`docs/release/rc2/evidence/upgrade-*`.
+
+| Step | Stored option | Live manifest | Result |
+| --- | --- | --- | --- |
+| rc.1 baseline (published + differing draft) | `d175dedac81c604a…` | `231453958cff5c05…` | — |
+| rc.1 → rc.2 | `d175dedac81c604a…` | `231453958cff5c05…` | **identical**, 9/9 compared fields |
+| rc.2: Media Library file replaced, `?v=` URL published | `812ea0e1016688af…` | `5b698e58b10769f5…` | the rc.2 feature under test, manifest 200 |
+| rc.2 → rc.1 rollback | `812ea0e1016688af…` (unchanged) | `5390ed022676d79b…`, **503 `web_app_invalid`** | **the state survives but rc.1 refuses to serve it** — see below |
+| rc.1: images re-saved without the version (normal admin forms) | `ba0025f59a670449…` | `45faea2f60ed0208…`, 200, no `?v=` | recovery works |
+| rc.1 → rc.2 re-upgrade | `ba0025f59a670449…` (unchanged) | `45faea2f60ed0208…` (unchanged) | **identical**, 9/9 compared fields |
+
+`--force` is required in both directions: the publisher key changed (rc.1 is
+signed by the lost alpha key, rc.2 by the new test key) and the rollback is also
+an older version. `--force` does not bypass signature verification; the new key
+must still be trusted.
+
+**Downgrade limitation (new finding).** rc.1's URL validator rejects *every*
+query string, so a publication that carries Pursae's `?v=` file-version URL makes
+rc.1's `manifest` endpoint answer `503 web_app_invalid` after a rollback, even
+though the stored option is byte-identical. Nothing is lost and no data is
+corrupted; the fix is the one an administrator can perform in the rc.1 UI:
+open **Branding**, re-select the icon files (the Media Library still serves the
+replaced file under its plain URL), save and publish. That restores a 200
+manifest (`evidence/upgrade-rollback-recovery.log`) and the subsequent
+rc.1 → rc.2 re-upgrade is byte-identical again. Recreating the versioned state
+*from* rc.1 is impossible by design, because rc.1 cannot save such a URL.
+
+Consequence for operators: rolling back to rc.1 after having used a replaced
+Media Library file requires that extra re-save+publish step. See
+[known-limitations](known-limitations.md) item 13.
+
+## Same-site upgrade (rc.1 baseline)
 
 Baseline: signed alpha.5 with a published app and separately saved draft. Recorded the entire plugin option and the public manifest, then deactivated → installed rc.1 → reactivated with the same explicit grants → restarted → cache flush.
 

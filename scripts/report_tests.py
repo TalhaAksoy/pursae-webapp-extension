@@ -10,9 +10,18 @@ Two kinds of evidence go into the file:
    its pass/fail counts are counted from the log text; the sidecar only supplies
    the command and the observed exit code. Nothing is typed by hand.
 
-A harness whose log shows failures, or whose exit code is non-zero, is reported
-as failing. The file is written even then (so a failure is visible evidence),
-and the script exits non-zero so `make report-tests` fails too.
+Sidecars are accepted only with exactly the keys `scripts/run-evidence.sh` writes;
+a hand-added key (such as a hand-written waiver) is a hard error.
+
+A run whose log shows failures, or whose exit code is non-zero, fails the report
+and `make report-tests` exits non-zero. The only way to record a known-failing run
+without failing the report is `docs/release/rc2/waivers.json`, which names the run
+and states a reviewer-visible reason. Waived runs stay in the file, are counted
+separately and never count as passing.
+
+Results derived only from a process exit code (a harness that prints no countable
+assertions) are reported as `unit: "run"` and totalled in their own bucket, so
+they are never presented as passing assertions.
 
 Usage:
     make report-tests
@@ -133,6 +142,15 @@ SELF_NAMES = {"report-tests"}  # the reporter's own log is not test evidence
 
 def classify(lines: list[str]) -> dict:
     """Count pass/fail from a harness log using a few explicit formats."""
+    whole = "\n".join(lines).strip()
+    if whole.startswith("{"):
+        try:
+            parsed = json.loads(whole)
+        except ValueError:
+            parsed = None
+        if isinstance(parsed, dict):
+            # One machine-readable record (capture/compare/media-replace runs).
+            return {"unit": "record", "passed": 1, "failed": 0, "reported": {"json_keys": sorted(parsed)}}
     ok_lines = [l for l in lines if OK_LINE.match(l)]
     bad_lines = [l for l in lines if l.startswith("not ok ")]
     same_lines = [l for l in lines if l.startswith("SAME ")]
@@ -183,10 +201,33 @@ def classify(lines: list[str]) -> dict:
     return {"unit": "run", "passed": 1, "failed": 0, "reported": reported}
 
 
-def harness_runs(evidence: Path) -> list[dict]:
+SIDECAR_KEYS = {"name", "command", "started_utc", "finished_utc", "exit", "log", "note", "scrubbed"}
+
+
+def load_waivers(path: Path) -> dict:
+    """Waivers are explicit, tracked and reviewer-visible, or they do not exist."""
+    if not path.is_file():
+        return {}
+    document = json.loads(path.read_text())
+    waivers = {}
+    for entry in document.get("waivers", []):
+        run = entry.get("run")
+        reason = (entry.get("reason") or "").strip()
+        if not run or not reason:
+            raise SystemExit(f"report-tests: {path.name}: every waiver needs a run name and a reason")
+        waivers[run] = reason
+    return waivers
+
+
+def harness_runs(evidence: Path, waivers: dict) -> list[dict]:
     runs = []
     for sidecar in sorted(evidence.glob("*.result.json")):
         meta = json.loads(sidecar.read_text())
+        unknown = set(meta) - SIDECAR_KEYS
+        if unknown:
+            raise SystemExit(
+                f"report-tests: {sidecar.name} has keys {sorted(unknown)} that scripts/run-evidence.sh never writes; "
+                "sidecars must be exactly what the runner produced (waivers belong in docs/release/rc2/waivers.json)")
         if meta.get("name") in SELF_NAMES:
             continue
         log_path = evidence / meta.get("log", sidecar.stem + ".log")
@@ -194,9 +235,10 @@ def harness_runs(evidence: Path) -> list[dict]:
         counts = classify(lines)
         failed_by_log = counts["failed"] > 0
         failed_by_exit = meta.get("exit") != 0
+        name = meta.get("name", sidecar.stem)
         runs.append(
             {
-                "name": meta.get("name", sidecar.stem),
+                "name": name,
                 "command": meta.get("command"),
                 "started_utc": meta.get("started_utc"),
                 "finished_utc": meta.get("finished_utc"),
@@ -208,7 +250,8 @@ def harness_runs(evidence: Path) -> list[dict]:
                 "failed_by_exit": failed_by_exit,
                 "failed_by_log": failed_by_log,
                 "ok": not (failed_by_exit or failed_by_log),
-                "waived": meta.get("waived"),
+                "waived": name in waivers,
+                "waiver_reason": waivers.get(name),
                 "reported": counts["reported"],
                 "note": meta.get("note", ""),
             }
@@ -220,12 +263,14 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--evidence", default=str(ROOT / "docs/release/rc2/evidence"))
     parser.add_argument("--out", default=str(ROOT / "docs/release/rc2/test-results.json"))
+    parser.add_argument("--waivers", default=str(ROOT / "docs/release/rc2/waivers.json"))
     parser.add_argument("--skip-suites", action="store_true", help="only re-parse existing evidence")
     args = parser.parse_args()
 
     evidence = Path(args.evidence)
+    waivers = load_waivers(Path(args.waivers))
     data = {
-        "schema": 1,
+        "schema": 2,
         "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "generated_by": "scripts/report_tests.py (make report-tests)",
         "note": "counts are parsed from real command output; nothing here is typed by hand",
@@ -233,6 +278,7 @@ def main() -> int:
         "suites": {},
         "totals": {},
         "harnesses": [],
+        "waivers_file": str(Path(args.waivers).relative_to(ROOT)) if Path(args.waivers).is_relative_to(ROOT) else str(args.waivers),
         "evidence_directory": str(evidence.relative_to(ROOT)) if evidence.is_relative_to(ROOT) else str(evidence),
     }
     if args.skip_suites and Path(args.out).is_file():
@@ -242,15 +288,26 @@ def main() -> int:
         data["suites"]["go"] = go_suites(ROOT)
         data["suites"]["node"] = node_suites(ROOT)
 
-    data["harnesses"] = harness_runs(evidence) if evidence.is_dir() else []
+    data["harnesses"] = harness_runs(evidence, waivers) if evidence.is_dir() else []
 
     go = data["suites"].get("go", {})
     node = data["suites"].get("node", {})
     node_counts = node.get("counters", {})
-    live_runs = [r for r in data["harnesses"] if not r["waived"]]
-    waived_runs = [r for r in data["harnesses"] if r["waived"]]
-    harness_passed = sum(r["passed"] for r in live_runs)
-    harness_failed = sum(r["failed"] for r in live_runs)
+
+    def bucket(runs):
+        checks = [r for r in runs if r["unit"] != "run"]
+        exit_only = [r for r in runs if r["unit"] == "run"]
+        return {
+            "runs": len(runs),
+            "checks_passed": sum(r["passed"] for r in checks),
+            "checks_failed": sum(r["failed"] for r in checks),
+            "exit_code_only_ok": sum(1 for r in exit_only if r["ok"]),
+            "exit_code_only_failed": sum(1 for r in exit_only if not r["ok"]),
+            "ok": all(r["ok"] for r in runs),
+        }
+
+    counted = bucket([r for r in data["harnesses"] if not r["waived"]])
+    waived = bucket([r for r in data["harnesses"] if r["waived"]])
     data["totals"] = {
         "go": {
             "total": go.get("top_level", {}).get("total", 0) + go.get("subtests", {}).get("total", 0),
@@ -264,22 +321,36 @@ def main() -> int:
             "failed": node_counts.get("fail") or 0,
             "skipped": node_counts.get("skipped") or 0,
         },
-        "harnesses": {
-            "runs": len(live_runs),
-            "passed": harness_passed,
-            "failed": harness_failed,
-            "ok": all(r["ok"] for r in live_runs),
-            "waived_runs": len(waived_runs),
-            "waived_passed": sum(r["passed"] for r in waived_runs),
-            "waived_failed": sum(r["failed"] for r in waived_runs),
+        "harness_checks": {
+            "passed": counted["checks_passed"],
+            "failed": counted["checks_failed"],
+            "note": "assertions/pages/scenarios/fields/records parsed from harness logs",
         },
+        "harness_exit_code_only_runs": {
+            "total": counted["exit_code_only_ok"] + counted["exit_code_only_failed"],
+            "ok": counted["exit_code_only_ok"],
+            "failed": counted["exit_code_only_failed"],
+            "note": "harnesses that printed no countable results; pass/fail is the process exit code only",
+        },
+        "waived": {
+            "runs": waived["runs"],
+            "checks_passed": waived["checks_passed"],
+            "checks_failed": waived["checks_failed"],
+            "exit_code_only_ok": waived["exit_code_only_ok"],
+            "exit_code_only_failed": waived["exit_code_only_failed"],
+            "reasons": [{"run": r["name"], "reason": r["waiver_reason"]} for r in data["harnesses"] if r["waived"]],
+            "note": "recorded but never counted as passing",
+        },
+        "ok": counted["ok"] and not go.get("exit") and not node.get("exit"),
     }
     totals = data["totals"]
-    data["totals"]["all"] = {
-        "total": totals["go"]["total"] + totals["node"]["total"] + harness_passed + harness_failed,
-        "passed": totals["go"]["passed"] + totals["node"]["passed"] + harness_passed,
-        "failed": totals["go"]["failed"] + totals["node"]["failed"] + harness_failed,
+    totals["all"] = {
+        "checks_passed": totals["go"]["passed"] + totals["node"]["passed"] + counted["checks_passed"],
+        "checks_failed": totals["go"]["failed"] + totals["node"]["failed"] + counted["checks_failed"],
         "skipped": totals["go"]["skipped"] + totals["node"]["skipped"],
+        "exit_code_only_runs_ok": counted["exit_code_only_ok"],
+        "exit_code_only_runs_failed": counted["exit_code_only_failed"],
+        "waived_runs": waived["runs"],
     }
     # The package identity is copied from provenance.json when it exists, so the
     # two machine-generated files cannot disagree.
@@ -302,26 +373,26 @@ def main() -> int:
     out.write_text(json.dumps(data, indent=2) + "\n")
 
     total = data["totals"]["all"]
-    print(f"report-tests: wrote {out.relative_to(ROOT)}")
+    print(f"report-tests: wrote {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}")
     print(
-        "report-tests: go %d/%d passed, node %d/%d passed, %d harness runs (%d passed, %d failed)"
+        "report-tests: go %d/%d, node %d/%d, harness checks %d passed / %d failed, "
+        "exit-code-only runs %d ok / %d failed"
         % (
-            totals["go"]["passed"],
-            totals["go"]["total"],
-            totals["node"]["passed"],
-            totals["node"]["total"],
-            totals["harnesses"]["runs"],
-            totals["harnesses"]["passed"],
-            totals["harnesses"]["failed"],
+            totals["go"]["passed"], totals["go"]["total"], totals["node"]["passed"], totals["node"]["total"],
+            totals["harness_checks"]["passed"], totals["harness_checks"]["failed"],
+            counted["exit_code_only_ok"], counted["exit_code_only_failed"],
         )
     )
-    print(f"report-tests: total {total['passed']} passed, {total['failed']} failed, {total['skipped']} skipped")
-    failures = [r["name"] for r in live_runs if not r["ok"]]
-    if data["harnesses"]:
-        waived = [r["name"] for r in waived_runs]
-        if waived:
-            print("report-tests: waived (recorded, not counted as passing): " + ", ".join(waived))
-    if go.get("exit") or node.get("exit") or failures:
+    if waived["runs"]:
+        print("report-tests: waived (recorded, never counted as passing): "
+              + ", ".join(r["name"] + " — " + str(r["waiver_reason"]) for r in data["harnesses"] if r["waived"]))
+    failures = [r["name"] for r in data["harnesses"] if not r["waived"] and not r["ok"]]
+    unknown_waivers = sorted(set(waivers) - {r["name"] for r in data["harnesses"]})
+    if unknown_waivers:
+        print("report-tests: FAILED (waivers.json names runs with no evidence: " + ", ".join(unknown_waivers) + ")",
+              file=sys.stderr)
+        return 1
+    if not totals["ok"]:
         print(
             "report-tests: FAILED (go exit %s, node exit %s, failing harnesses: %s)"
             % (go.get("exit"), node.get("exit"), ", ".join(failures) or "none"),

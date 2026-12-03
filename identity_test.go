@@ -212,3 +212,52 @@ func TestIdentityHelpExplainsDomainChange(t *testing.T) {
 		}
 	}
 }
+
+// TestRepublishWithoutChangesIsAnExplicitNoOp: publishing a draft identical to
+// the live configuration must not look like a silent failure. It writes nothing
+// and returns one bilingual info notice.
+func TestRepublishWithoutChangesIsAnExplicitNoOp(t *testing.T) {
+	for _, tc := range []struct{ lang, want, banner string }{
+		{"en", "Already published; nothing changed.", "Your Web App configuration has been published"},
+		{"tr", "Zaten yayımlandı; değişiklik yok.", "Web App yapılandırmanız yayımlandı"},
+	} {
+		t.Run(tc.lang, func(t *testing.T) {
+			draft := config.Config{ID: "/", Name: "Published name", ShortName: "Published", Start: "/", Scope: "/",
+				Display: "standalone", Orientation: "any", Theme: "#222222", Background: "#ffffff", Lang: "en", Dir: "auto",
+				Icon192: config.Image{Src: "/wp-content/uploads/icon192.png"},
+				Icon512: config.Image{Src: "/wp-content/uploads/icon512.png"}}
+			raw, err := json.Marshal(config.State{Schema: config.Schema, InlineMedia: true, Draft: draft})
+			if err != nil {
+				t.Fatal(err)
+			}
+			h := wpgotest.New(t)
+			h.SetOption("home", "https://example.test")
+			h.SetOption("WPLANG", tc.lang)
+			h.SetOption(settingsKey, json.RawMessage(raw))
+
+			// The first publication really changes state, so it is the baseline
+			// for the no-op below.
+			first := admin(wpgo.Context{}, wpgo.AdminRequest{User: identityUser(), Method: "POST",
+				Form: map[string]string{"pwa_revision": identityRevision(t), "pwa_step": "5", "pwa_action": "publish"}})
+			if len(first.Notices) != 0 || !strings.Contains(first.HTML, tc.banner) {
+				t.Fatalf("first publish did not happen: notices=%+v", first.Notices)
+			}
+			published := identityState(t)
+			if published.Live == nil {
+				t.Fatal("first publish stored no live configuration")
+			}
+
+			second := admin(wpgo.Context{}, wpgo.AdminRequest{User: identityUser(), Method: "POST",
+				Form: map[string]string{"pwa_revision": identityRevision(t), "pwa_step": "5", "pwa_action": "publish"}})
+			if len(second.Notices) != 1 || second.Notices[0].Type != "info" || second.Notices[0].Message != tc.want {
+				t.Fatalf("%s notice: %+v", tc.lang, second.Notices)
+			}
+			if strings.Contains(second.HTML, tc.banner) {
+				t.Fatal("an unchanged publish rendered the success banner")
+			}
+			if after := identityState(t); !reflect.DeepEqual(after, published) {
+				t.Fatalf("an unchanged publish modified the stored state: %+v -> %+v", published, after)
+			}
+		})
+	}
+}

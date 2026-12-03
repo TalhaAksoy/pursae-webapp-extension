@@ -1,5 +1,5 @@
 python3 scripts/provenance.py
 provenance: wrote docs/release/rc2/provenance.json
-provenance: plugin commit 5b97179 dirty=True
-provenance: wasm 68f0abaa9d4b2822 (7812697 bytes), package b1db5dc444006eef (2316407 bytes), digest da170dbd4df1457d59c9b588fbaf98ce0f4ae3fd7ee85ace0e12a632ddd176ba
+provenance: plugin commit 1538d16 dirty=True
+provenance: wasm 32334593810e3e8b (7818462 bytes), package b8529643d0ae0d1b (2320289 bytes), digest 9e582d584f7ee94ec8c360c55c5c9c29690dc6d83688d3792d50bb8b57d95389
 provenance: upstream v0.6.6 869ab73, go go1.27.4 linux/amd64, node v24.22.1, signing key sha256:c509f3e2b5b4f867…

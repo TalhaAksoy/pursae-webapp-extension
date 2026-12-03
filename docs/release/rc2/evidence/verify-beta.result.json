@@ -1,11 +1,11 @@
 {
   "name": "verify-beta",
   "command": "make verify-beta SIGNING_KEY=/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.key PUBLIC_KEY=/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.pub GO=/home/alha/.local/opt/go1.27.4/bin/go",
-  "started_utc": "2026-12-03T09:48:43Z",
-  "finished_utc": "2026-12-03T09:48:44Z",
+  "started_utc": "2026-12-03T10:24:29Z",
+  "finished_utc": "2026-12-03T10:24:31Z",
   "exit": 0,
   "log": "verify-beta.log",
-  "note": "full release gate: gofmt, bash -n, go vet, go test -race, node --check, python compile, package, verify, package_check.py (7 tamper/signature scenarios)",
+  "note": "full release gate after the reviewer fixes: gofmt, bash -n for every shell script, go vet, go test -race, node --check, python compile, package through scripts/pack.sh (unchanged bytes kept), verify, package_check.py (7 tamper/signature scenarios)",
   "scrubbed": [
     "password/secret values",
     "Cookie and Set-Cookie headers",

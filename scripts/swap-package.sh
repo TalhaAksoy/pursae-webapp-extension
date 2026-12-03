@@ -14,8 +14,8 @@ GRANTS=admin:pages,admin:scripts,options:read,options:write,rest:routes,content:
 force=()
 [ "${FORCE:-0}" = 1 ] && force=(--force)
 
-echo "== before =="
-"$PURSAE" plugin get pursae-web-app | grep -E '\| (version|active|slug) ' || true
+echo "== before (the plugin must already be active) =="
+"$PURSAE" plugin get pursae-web-app | grep -E '\| (status|version|slug) ' || true
 echo "== deactivate =="
 "$PURSAE" plugin deactivate pursae-web-app
 echo "== install $RC_TARGET ${force[*]:-} =="
@@ -25,14 +25,18 @@ echo "== activate =="
 echo "== restart server =="
 kill "$(cat "$FIXTURE/pursae.pid")" 2>/dev/null || true
 sleep 1
-( cd "$FIXTURE" && setsid "$PURSAE" serve >serve-restart.log 2>&1 < /dev/null & echo $! >pursae.pid )
+# Start the server from inside the fixture so its log and pid file stay there, and
+# never in the caller's working directory. Same pattern as tests/release/fixture.sh.
+( cd "$FIXTURE" || exit 1
+  nohup "$PURSAE" serve >serve-restart.log 2>&1 </dev/null &
+  echo $! >pursae.pid )
 for _ in $(seq 1 60); do
 	if curl -fsS "$PWA_TEST_URL/healthz" >/dev/null 2>&1; then break; fi
 	sleep 0.25
 done
 curl -fsS "$PWA_TEST_URL/healthz" >/dev/null
 echo "server healthy"
-echo "== after =="
-"$PURSAE" plugin get pursae-web-app | grep -E '\| (version|active|slug) ' || true
+echo "== after (must be active again) =="
+"$PURSAE" plugin get pursae-web-app | grep -E '\| (status|version|slug) ' || true
 echo "== cache flush =="
 "$PURSAE" cache flush

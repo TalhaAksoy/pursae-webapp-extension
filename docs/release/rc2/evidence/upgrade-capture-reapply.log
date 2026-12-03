@@ -1,8 +1,8 @@
 {
   "captured": "/tmp/state-rc2c.json",
   "plugin": "| version          | 0.1.0-rc.2                                                                                                                   |",
-  "option_sha256": "9a0b0c37535b71829ddfad6aecf62a0e16293d8f1b484b353f22cb6dc79d5fc8",
-  "manifest_sha256": "6ee7289a844db371bf5db7e2fd6c2e9317154b3a0ceff4da7a1182076d3ebd47",
+  "option_sha256": "ba0025f59a67044949d83c6a491c69362a4b3eff458905197b1ef9e13af6fbcb",
+  "manifest_sha256": "45faea2f60ed0208929a574716cf04da460289ef6691dadf56f6978afb77068e",
   "identity": {
     "id": "/",
     "start_url": "/",
@@ -14,23 +14,23 @@
   ],
   "media": [
     {
-      "src": "/wp-content/uploads/2026/12/icon192.png?v=mx7d98xu",
-      "sha256": "f52ebfa3737cbaac",
+      "src": "/wp-content/uploads/2026/12/icon192.png",
+      "sha256": "a1f5c1898f33ae5c",
       "status": 200
     },
     {
       "src": "/wp-content/uploads/2026/12/icon512.png",
-      "sha256": "3183b3ae6b6fd04b",
+      "sha256": "c76ac2f604bc7f57",
       "status": 200
     },
     {
       "src": "/wp-content/uploads/2026/12/mobile.png",
-      "sha256": "f067dbdb3f4350c4",
+      "sha256": "4d7a4a660b1474b2",
       "status": 200
     },
     {
       "src": "/wp-content/uploads/2026/12/desktop.png",
-      "sha256": "5d33beb2f0325d8d",
+      "sha256": "d5392879b7f9f0c1",
       "status": 200
     }
   ]

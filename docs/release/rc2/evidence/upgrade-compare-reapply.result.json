@@ -1,11 +1,11 @@
 {
   "name": "upgrade-compare-reapply",
-  "command": "python3 tests/release/upgrade_rollback.py compare /tmp/state-rc1b.json /tmp/state-rc2c.json",
-  "started_utc": "2026-12-03T09:44:07Z",
-  "finished_utc": "2026-12-03T09:44:07Z",
+  "command": "python3 tests/release/upgrade_rollback.py compare /tmp/state-rc1r.json /tmp/state-rc2c.json",
+  "started_utc": "2026-12-03T10:27:07Z",
+  "finished_utc": "2026-12-03T10:27:07Z",
   "exit": 0,
   "log": "upgrade-compare-reapply.log",
-  "note": "byte comparison: rc.1 (after rollback) -> rc.2 re-upgrade",
+  "note": "byte comparison: rc.1 after recovery -> rc.2 re-upgrade",
   "scrubbed": [
     "password/secret values",
     "Cookie and Set-Cookie headers",

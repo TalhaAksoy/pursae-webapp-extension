@@ -1,0 +1,8 @@
+$ make build PURSAE_SOURCE=/tmp/sdkfix/sdk GO=/home/alha/.local/opt/go1.27.4/bin/go
+
+sdk-check: error: SDK checkout /tmp/sdkfix/sdk has uncommitted or untracked changes; a release build must use a clean checkout:
+       ?? dirty-untracked.txt
+       Fix: commit, stash or revert them, or remove /tmp/sdkfix/sdk and run 'make bootstrap'
+make: *** [Makefile:80: sdk-check] Error 1
+
+[make exit 2]

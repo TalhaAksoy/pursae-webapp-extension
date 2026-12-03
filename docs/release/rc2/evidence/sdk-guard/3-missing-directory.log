@@ -1,0 +1,7 @@
+$ make package PURSAE_SOURCE=/tmp/does-not-exist SIGNING_KEY=/tmp/none.key GO=/home/alha/.local/opt/go1.27.4/bin/go
+
+sdk-check: error: SDK checkout /tmp/does-not-exist is missing.
+       Fix: run 'make bootstrap' (clones v0.6.6 at 869ab73a0e28bd1f41cf3357fcf4761d766ea4d4), or pass PURSAE_SOURCE=/path/to/pursae
+make: *** [Makefile:80: sdk-check] Error 1
+
+[make exit 2]

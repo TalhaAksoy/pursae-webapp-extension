@@ -7,6 +7,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const code = fs.readFileSync(new URL('../assets/js/admin-live-check.js', import.meta.url), 'utf8');
+// The live check delegates the Media Library URL rule to the shared validator.
+const mediaCode = fs.readFileSync(new URL('../assets/js/media-url.js', import.meta.url), 'utf8');
 const ORIGIN = 'https://example.test';
 const PAGE = ORIGIN + '/';
 const MANIFEST = ORIGIN + '/wp-json/pursae-web-app/v1/manifest';
@@ -166,6 +168,7 @@ function setup({protocol = 'https:', hostname = 'example.test', data = snapshot(
     window: {}, document, location, fetch, URL, URLSearchParams, AbortController, TextDecoder, Blob, Response,
     createImageBitmap: bitmap === null ? undefined : bitmap, setTimeout, clearTimeout, console,
   };
+  vm.runInNewContext(mediaCode, sandbox);
   vm.runInNewContext(code, sandbox);
   return {api: sandbox.window.pursaeWebAppLiveCheck, document, button, status, results, panel, calls, violation, tabs};
 }

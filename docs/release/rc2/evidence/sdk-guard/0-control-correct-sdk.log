@@ -1,0 +1,6 @@
+$ make build PURSAE_SOURCE=/tmp/sdkfix/sdk GO=/home/alha/.local/opt/go1.27.4/bin/go
+
+sdk-check: SDK /tmp/sdkfix/sdk at v0.6.6 (869ab73a0e28bd1f41cf3357fcf4761d766ea4d4), clean, used by go.work
+GOFLAGS= GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 /home/alha/.local/opt/go1.27.4/bin/go build -trimpath -buildvcs=false -buildmode=c-shared -o "/tmp/plugtest/plugin.wasm" .
+
+[make exit 0]

@@ -114,6 +114,10 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 				break
 			}
 			if s.Live != nil && equalPublication(*s.Live, app) {
+				// Publishing an unchanged draft is a no-op, but it must not look
+				// like a silent failure: the administrator gets an explicit notice
+				// and nothing is written.
+				notices = append(notices, wpgo.PageNotice{Type: "info", Message: l("Already published; nothing changed.", "Zaten yayımlandı; değişiklik yok.")})
 				break
 			}
 			s.Live = &app

@@ -41,6 +41,7 @@ Go version semantics used here:
 | `PURSAE_SOURCE` | `../pursae` | SDK checkout; cloned there when missing |
 | `PURSAE_REF` | `v0.6.6` | tag cloned when the checkout is missing |
 | `PURSAE_COMMIT` | `869ab73a0e28bd1f41cf3357fcf4761d766ea4d4` | required `HEAD` of the SDK checkout |
+| `FORCE` | empty | `FORCE=1` lets `make package` replace an existing candidate with different bytes (identical bytes are kept automatically) |
 | `SIGNING_KEY` | empty | private key for `make package` (never commit it) |
 | `PUBLIC_KEY` | empty | public key for `make verify` / `verify-beta` |
 
@@ -48,6 +49,20 @@ Go version semantics used here:
 `../pursae`), so the generated file stays relative to this repository. `go.work`
 and `.tools/` are gitignored; no developer-specific absolute path is stored in a
 tracked file.
+
+## Guards that stop a wrong build
+
+| Target | Guard |
+| --- | --- |
+| `make build` (and therefore `package`, `verify-beta`) | `scripts/check-sdk.sh`: the SDK directory must exist, be a Pursae git checkout, be **exactly** `PURSAE_COMMIT`, have a **clean** working tree, and `go.work` must exist, be active and list that checkout. Each failure prints the fix (`make bootstrap`). |
+| `make verify-reproducibility`, `make verify-package-reproducibility` | the same guard, then two independent builds |
+| `make lint`, `make test`, `make verify-beta` | abort with `run 'make bootstrap' first` when `go.work` is missing |
+| `make package` | builds into `.build/repro/dist/` first: identical bytes keep the existing `dist/` file, different bytes abort (use `FORCE=1` deliberately), a read-only artifact is always refused |
+| `make provenance` | abort unless the package verifies, its `plugin.wasm` equals the local `plugin.wasm`, its assets match their `plugin.json` digests and its version equals `plugin.json` |
+
+Negative evidence for the SDK guard (wrong commit, dirty checkout, missing
+directory, `go.work` pointing elsewhere) is captured under
+`docs/release/rc2/evidence/sdk-guard/`.
 
 ## First-time setup (no prior knowledge of this machine)
 
@@ -160,11 +175,11 @@ Results:
 | `make build` | exit 0; `plugin.wasm` sha256 `68f0abaa9d4b2822780e7fa9d1478bf58ecef0793f24863a3513842fc5ba931d`, 7,812,697 bytes |
 | `make lint` | exit 0 |
 | `make test` | Go `ok` for both packages; Node `31` tests, `31` pass, `0` fail |
-| `make package verify` | signed ZIP `c4059d81f626169b59d8a447d69ad34497430629ba7a775c23355748fe5d437a`; `signature OK, digest b91940239d48b66ebb5a3ac35c23ab8f1290b7978d1afeb3f06aa60e7b1a4b9a` |
+| `make package verify` | signed ZIP `c4059d81f626169b59d8a447d69ad34497430629ba7a775c23355748fe5d437a`; `signature OK, digest b91940239d48b66ebb5a3ac35c23ab8f1290b7978d1afeb3f06aa60e7b1a4b9a` — **from a throwaway key generated only for that run**, so this hash is not the rc.2 candidate and is not comparable with it; the rc.2 numbers are in `provenance.json` |
 | `make verify-reproducibility` | both archive copies produced `68f0abaa…931d` (7,812,697 bytes): PASS |
 | `make verify-beta` | exit 0; all seven `package_check.py` scenarios (`signed original`, `unrelated public key`, `corrupt archive`, `signature flip`, `asset tamper`, `wasm tamper`, `missing manifest`) behaved as required |
 | `make clean` | removed `plugin.wasm` and `.build`; `dist/` kept the package |
-| rebuild package | same ZIP sha256 `c4059d81…437a` (Ed25519 is deterministic; zip timestamps are fixed) |
+| rebuild package | same ZIP sha256 `c4059d81…437a` (Ed25519 is deterministic; zip timestamps are fixed). That determinism property is re-checked for the real candidate by `make verify-package-reproducibility` |
 
 The same wasm hash was produced from three different absolute directories
 (original checkout, `.build/repro/a`, `.build/repro/b`) and from the separate

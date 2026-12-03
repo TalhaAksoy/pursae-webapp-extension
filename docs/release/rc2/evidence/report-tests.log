@@ -1,5 +1,4 @@
 python3 scripts/report_tests.py
 report-tests: wrote docs/release/rc2/test-results.json
-report-tests: go 75/75 passed, node 31/31 passed, 34 harness runs (202 passed, 0 failed)
-report-tests: total 308 passed, 0 failed, 0 skipped
-report-tests: waived (recorded, not counted as passing): tls-matrix-precondition-no-flush
+report-tests: go 131/131, node 80/80, harness checks 187 passed / 0 failed, exit-code-only runs 9 ok / 0 failed
+report-tests: waived (recorded, never counted as passing): upgrade-compare-rollback — This comparison is EXPECTED to differ. It compares the state rc.2 published with a Media Library ?v= icon URL against the same database after rolling back to rc.1: the stored option is byte-identical (SAME) but rc.1's validator rejects every query, so its manifest answers 503. That difference is the documented downgrade limitation (docs/release/upgrade-and-rollback.md, known-limitations item 12), and evidence/upgrade-rollback-recovery.log shows the recovery. The comparison tool exits 1 because it found real differences; waiving keeps them visible without claiming they passed.

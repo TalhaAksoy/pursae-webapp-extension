@@ -1,0 +1,8 @@
+$ make build PURSAE_SOURCE=/tmp/sdkfix/sdk GO=/home/alha/.local/opt/go1.27.4/bin/go
+
+sdk-check: error: SDK checkout /tmp/sdkfix/sdk is at 5cff808e9b93bb0fc9619fb4a259375383d75efe, expected v0.6.6 (869ab73a0e28bd1f41cf3357fcf4761d766ea4d4).
+       Fix: git -C /tmp/sdkfix/sdk fetch --tags origin && git -C /tmp/sdkfix/sdk checkout 869ab73a0e28bd1f41cf3357fcf4761d766ea4d4
+       or remove /tmp/sdkfix/sdk and run 'make bootstrap'
+make: *** [Makefile:80: sdk-check] Error 1
+
+[make exit 2]

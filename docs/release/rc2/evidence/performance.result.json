@@ -1,8 +1,8 @@
 {
   "name": "performance",
   "command": "python3 tests/release/performance.py http://localhost:18829/",
-  "started_utc": "2026-12-03T09:39:47Z",
-  "finished_utc": "2026-12-03T09:39:47Z",
+  "started_utc": "2026-12-03T10:19:32Z",
+  "finished_utc": "2026-12-03T10:19:32Z",
   "exit": 0,
   "log": "performance.log",
   "note": "40 warm-cache samples per URL (performance.py) on the rc.2 fixture, loopback HTTP",

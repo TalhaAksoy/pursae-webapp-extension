@@ -1,0 +1,17 @@
+{
+  "manifest_status_before": 503,
+  "manifest_error_before": "web_app_invalid",
+  "icons_resaved_without_version": true,
+  "screenshots_resaved_without_version": false,
+  "published": true,
+  "manifest_status_after": 200,
+  "published_icon_srcs": [
+    "/wp-content/uploads/2026/12/icon192.png",
+    "/wp-content/uploads/2026/12/icon512.png"
+  ],
+  "published_screenshot_srcs": [
+    "/wp-content/uploads/2026/12/mobile.png",
+    "/wp-content/uploads/2026/12/desktop.png"
+  ],
+  "any_version_query_left": false
+}

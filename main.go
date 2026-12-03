@@ -76,9 +76,12 @@ func mediaName(group string, i int) string { return fmt.Sprintf("%s_%d", group, 
 func init() {
 	wpgo.RegisterAdminPage(wpgo.AdminPage{PageTitle: "Pursae Web App", MenuTitle: "Web App", Icon: "dashicons-smartphone", Capability: "manage_options", Render: admin})
 	wpgo.EnqueueStyle(wpgo.Style{Handle: "admin", Src: "css/admin.css", Where: wpgo.Admin})
-	wpgo.EnqueueScript(wpgo.Script{Handle: "admin", Src: "js/admin.js", Where: wpgo.Admin, InFooter: true})
-	wpgo.EnqueueScript(wpgo.Script{Handle: "admin-experience", Src: "js/admin-experience.js", Where: wpgo.Admin, InFooter: true, Deps: []string{"admin"}})
-	wpgo.EnqueueScript(wpgo.Script{Handle: "admin-live-check", Src: "js/admin-live-check.js", Where: wpgo.Admin, InFooter: true})
+	// media-url.js is the shared Media Library URL validator; every admin script
+	// that touches a media URL depends on it so they cannot drift apart.
+	wpgo.EnqueueScript(wpgo.Script{Handle: "admin-media-url", Src: "js/media-url.js", Where: wpgo.Admin, InFooter: true})
+	wpgo.EnqueueScript(wpgo.Script{Handle: "admin", Src: "js/admin.js", Where: wpgo.Admin, InFooter: true, Deps: []string{"admin-media-url"}})
+	wpgo.EnqueueScript(wpgo.Script{Handle: "admin-experience", Src: "js/admin-experience.js", Where: wpgo.Admin, InFooter: true, Deps: []string{"admin", "admin-media-url"}})
+	wpgo.EnqueueScript(wpgo.Script{Handle: "admin-live-check", Src: "js/admin-live-check.js", Where: wpgo.Admin, InFooter: true, Deps: []string{"admin-media-url"}})
 	wpgo.AddFilter("wp_head", 10, head)
 	wpgo.RegisterRestRoute(slug+"/v1", "/manifest", nil, manifest)
 	wpgo.EnqueueScript(wpgo.Script{Handle: "install", Src: "js/install.js", Where: wpgo.Front, Strategy: "defer"})

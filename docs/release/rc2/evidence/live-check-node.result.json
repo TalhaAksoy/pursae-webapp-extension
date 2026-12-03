@@ -1,11 +1,11 @@
 {
   "name": "live-check-node",
   "command": "node tests/live-check-browser.mjs",
-  "started_utc": "2026-12-03T09:37:24Z",
-  "finished_utc": "2026-12-03T09:37:25Z",
+  "started_utc": "2026-12-03T10:19:21Z",
+  "finished_utc": "2026-12-03T10:19:22Z",
   "exit": 0,
   "log": "live-check-node.log",
-  "note": "shipped live-check module executed in headless Chromium 158 against the published rc.2 fixture (normal + fresh pass, one outcome row, cache headers)",
+  "note": "shipped live-check module executed in headless Chromium 158 (normal + fresh pass, one outcome row, cache headers); PWA_TEST_URL has no trailing slash",
   "scrubbed": [
     "password/secret values",
     "Cookie and Set-Cookie headers",

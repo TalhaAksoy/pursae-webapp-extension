@@ -182,6 +182,78 @@ def compare(left_path, right_path):
     return 0 if differences == 0 else 1
 
 
+def strip_version_publish():
+    """Recovery for a rollback to a build that refuses `?v=` upload URLs.
+
+    A package newer than rc.1 can publish an icon whose Media Library URL carries
+    Pursae's file-version query. rc.1's validator rejects every query, so after a
+    rollback the public manifest answers 503 until the administrator re-saves the
+    images without the version. This does that through the same admin forms a
+    human would use (the unversioned URL is still served by the Media Library, so
+    no file is lost), then publishes and reports the before/after manifest status.
+    """
+    assert_local()
+    op = login()
+    before_status, _, before_body = get(opener(), MANIFEST)
+    draft = json.loads(cli('option', 'get', OPTION).strip())['draft']
+
+    def strip(src):
+        return str(src).split('?', 1)[0]
+
+    hidden = Hidden(get(op, ADMIN + '&step=2')[2].decode(errors='replace')).values
+    assert '_wpnonce' in hidden, 'branding form nonce missing'
+    form = {'_wpnonce': hidden['_wpnonce'], 'pwa_action': 'save', 'pwa_step': '2', 'pwa_inline_media': '1',
+            'theme': draft['theme_color'], 'background': draft['background_color'],
+            'display': draft['display'], 'orientation': draft['orientation']}
+    for key in ('Icon192', 'Icon512', 'Apple'):
+        image = draft.get(key) or {}
+        field = key.lower()
+        form[field + '_src'] = strip(image.get('src', ''))
+        form[field + '_w'] = str(image.get('width', 0))
+        form[field + '_h'] = str(image.get('height', 0))
+    if 'pwa_revision' in hidden:
+        form['pwa_revision'] = hidden['pwa_revision']
+    icons_saved = 'Draft saved' in get(op, ADMIN, urllib.parse.urlencode(form).encode())[2].decode(errors='replace')
+
+    hidden = Hidden(get(op, ADMIN + '&step=3')[2].decode(errors='replace')).values
+    assert '_wpnonce' in hidden, 'screenshots form nonce missing'
+    form = {'_wpnonce': hidden['_wpnonce'], 'pwa_action': 'save', 'pwa_step': '3'}
+    for group in ('mobile', 'desktop'):
+        for index, image in enumerate(draft.get(group) or [], start=1):
+            form[group + '_%d_src' % index] = strip(image.get('src', ''))
+            form[group + '_%d_w' % index] = str(image.get('width', 0))
+            form[group + '_%d_h' % index] = str(image.get('height', 0))
+            form[group + '_%d_label' % index] = image.get('label', '')
+    if 'pwa_revision' in hidden:
+        form['pwa_revision'] = hidden['pwa_revision']
+    # A step whose fields did not change is a no-op and shows no notice, which is
+    # expected; only the final manifest proves the recovery.
+    screenshots_saved = 'Draft saved' in get(op, ADMIN, urllib.parse.urlencode(form).encode())[2].decode(errors='replace')
+
+    hidden = Hidden(get(op, ADMIN + '&step=5')[2].decode(errors='replace')).values
+    form = {'_wpnonce': hidden['_wpnonce'], 'pwa_action': 'publish', 'pwa_step': '5'}
+    if 'pwa_revision' in hidden:
+        form['pwa_revision'] = hidden['pwa_revision']
+    published = 'Web App configuration has been published' in get(op, ADMIN, urllib.parse.urlencode(form).encode())[2].decode(errors='replace')
+    after_status, _, after_body = get(opener(), MANIFEST)
+    after = json.loads(after_body) if after_status == 200 else {}
+    result = {
+        'manifest_status_before': before_status,
+        'manifest_error_before': (json.loads(before_body).get('code') if before_status != 200 else None),
+        'icons_resaved_without_version': icons_saved,
+        'screenshots_resaved_without_version': screenshots_saved,
+        'published': published,
+        'manifest_status_after': after_status,
+        'published_icon_srcs': [i['src'] for i in after.get('icons', [])],
+        'published_screenshot_srcs': [i['src'] for i in after.get('screenshots', [])],
+        'any_version_query_left': any('?v=' in i['src'] for i in after.get('icons', []) + after.get('screenshots', [])),
+    }
+    print(json.dumps(result, indent=2))
+    assert published and after_status == 200 and not result['any_version_query_left'], \
+        'recovery from a versioned publication did not reach a plain, servable manifest'
+    return 0
+
+
 def replaced_media_publish(replacement):
     """Replace the 192 px icon file, select the ?v= URL and publish it."""
     assert_local()
@@ -262,11 +334,14 @@ def main():
     p_compare.add_argument('right')
     p_media = sub.add_parser('replaced-media-publish')
     p_media.add_argument('replacement')
+    sub.add_parser('strip-version-publish')
     args = parser.parse_args()
     if args.command == 'capture':
         return capture(args.path)
     if args.command == 'compare':
         return compare(args.left, args.right)
+    if args.command == 'strip-version-publish':
+        return strip_version_publish()
     return replaced_media_publish(args.replacement)
 
 

@@ -2,6 +2,14 @@
   'use strict';
   const root = document.querySelector('#pwa-admin-screen');
   if (!root || new URLSearchParams(location.search).get('page') !== 'pursae-web-app') return;
+  // The Media Library validator is shared with the preview and the live check
+  // (assets/js/media-url.js) and is bound to this site's layout, which
+  // admin_ui.go renders: a subdirectory install serves uploads and REST under
+  // its own prefix, so nothing here may assume the site root.
+  const media = globalThis.pursaeMediaURL?.create({
+    home: root.dataset.pwaHome, uploads: root.dataset.pwaUploads, rest: root.dataset.pwaRest,
+  });
+  if (!media || !media.rest) return;
   root.classList.add('pwa-enhanced');
   const form = root.closest('form');
   const t = (en, tr) => root.dataset.lang === 'tr' ? tr : en;
@@ -13,7 +21,7 @@
   });
 
   let token;
-  const nonce = () => token ||= fetch('/wp-admin/admin-ajax?action=rest-nonce', {
+  const nonce = () => token ||= fetch(media.adminAjax('rest-nonce'), {
     credentials: 'same-origin', cache: 'no-store', redirect: 'error',
   }).then(async response => {
     const text = (await response.text()).trim();
@@ -48,20 +56,10 @@
   // file was replaced (?v=<base 36>): that one parameter names a specific
   // version and is kept, never stripped. Nothing else is accepted, matching the
   // published-configuration validator (internal/config/config.go mediaVersion).
-  const mediaVersion = /^[A-Za-z0-9._-]{1,40}$/;
-  const mediaPath = url => {
-    if (url.hash) return '';
-    if (url.search) {
-      const match = /^\?v=([^?&#]*)$/.exec(url.search);
-      if (!match || !mediaVersion.test(match[1])) return '';
-    }
-    return url.pathname + url.search;
-  };
+  // The rule itself lives in assets/js/media-url.js so the picker, the preview
+  // and the live check all enforce the same set as the Go validator.
   const safeMediaURL = src => {
-    if (typeof src !== 'string' || !src) throw Error('url');
-    const url = new URL(src, location.origin);
-    if (url.origin !== location.origin || !url.pathname.startsWith('/wp-content/uploads/')) throw Error('url');
-    const kept = mediaPath(url);
+    const kept = media.upload(src);
     if (!kept) throw Error('url');
     return kept;
   };
@@ -119,7 +117,7 @@
         _fields:'id,title,mime_type,media_details,source_url'});
       try {
         // Only public attachments can be referenced by the public manifest.
-        const res = await fetch('/wp-json/wp/v2/media?' + params, {credentials:'omit', redirect:'error', signal:request.signal});
+        const res = await fetch(media.rest + '?' + params, {credentials:'omit', redirect:'error', signal:request.signal});
         if (!res.ok) throw Error('media');
         const rows = await res.json();
         if (request.signal.aborted) return;
@@ -221,7 +219,7 @@
   async function sendFile(file, width, height, mime) {
     const body = new FormData();
     body.append('file', file, file.name);
-    const response = await fetch('/wp-json/wp/v2/media', {
+    const response = await fetch(media.rest, {
       method:'POST', credentials:'same-origin', redirect:'error', headers:{'X-WP-Nonce':await nonce()}, body,
     });
     if (response.status === 401 || response.status === 403) { token = undefined; throw Error('nonce'); }

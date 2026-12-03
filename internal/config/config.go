@@ -141,6 +141,14 @@ func Upload(raw, home string) (string, error) {
 	if !Internal(u.Path) || !strings.HasPrefix(u.Path, strings.TrimRight(root.Path, "/")+"/wp-content/uploads/") || MIME(u.Path) == "" || strings.Contains(strings.ToLower(u.EscapedPath()), "%2f") {
 		return "", errors.New("invalid_image_url")
 	}
+	// A Media Library filename never needs whitespace or a control character:
+	// Pursae's importer replaces them, and a browser parser would silently strip
+	// a raw tab or newline. Rejecting the decoded path here means the JavaScript
+	// validator (assets/js/media-url.js) can agree exactly and nothing is
+	// normalized behind the administrator's back.
+	if strings.ContainsFunc(u.Path, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {
+		return "", errors.New("invalid_image_url")
+	}
 	// The file version is kept: dropping it would point at a different version
 	// of the file, and a signed or unknown parameter is never forwarded.
 	out := &url.URL{Path: u.Path}

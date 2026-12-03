@@ -1,0 +1,14 @@
+{
+  "name": "upgrade-capture-recovered",
+  "command": "python3 tests/release/upgrade_rollback.py capture /tmp/state-rc1r.json",
+  "started_utc": "2026-12-03T10:26:59Z",
+  "finished_utc": "2026-12-03T10:26:59Z",
+  "exit": 0,
+  "log": "upgrade-capture-recovered.log",
+  "note": "state snapshot after the rc.1 recovery (manifest serving again, no version query)",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

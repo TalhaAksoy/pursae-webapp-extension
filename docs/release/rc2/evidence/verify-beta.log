@@ -1,46 +1,96 @@
+sdk-check: SDK ../pursae at v0.6.6 (869ab73a0e28bd1f41cf3357fcf4761d766ea4d4), clean, used by go.work
 /home/alha/.local/opt/go1.27.4/bin/go test ./...
 ok  	example.org/pursae-web-app	(cached)
 ok  	example.org/pursae-web-app/internal/config	(cached)
 node --test tests/*.test.mjs
-✔ insecure contexts and duplicate manifests get no controller (5.112043ms)
-✔ standalone and appinstalled hide the button (0.935913ms)
-✔ only the user action requests prompt, which cannot be reused (0.731975ms)
-✔ a matching published site passes and every request is anonymous, uncached by credentials and redirect-free (24.699293ms)
-✔ manifest links are found by rel token and resolved against an HTML base (0.594292ms)
-✔ a foreign base or a different, duplicate or broken link is reported distinctly (6.148803ms)
-✔ a published page without the manifest link is a failure while the endpoint is still checked (1.579845ms)
-✔ redirects are not followed and the manifest is still requested (1.54631ms)
-✔ published fields are compared structurally, including screenshot labels (1.698208ms)
-✔ structural comparison ignores missing versus empty arrays and cannot collide on delimiters (0.777714ms)
-✔ images are verified from the published snapshot, never from live JSON (1.527847ms)
-✔ a snapshot image outside the site uploads is rejected without a request (1.247073ms)
-✔ lookalike MIME types do not pass as manifest JSON (1.102178ms)
-✔ image count is capped and skipped images are reported (3.211107ms)
-✔ real image bytes, content type and header dimensions decide the image result (5.549036ms)
-✔ a withdrawn app with a clean page and a 404 endpoint reports no errors or warnings (0.978254ms)
-✔ only the exact withdrawn URL counts as a stale link; another manifest is ignored (1.654117ms)
-✔ an oversized page is not parsed and the endpoint is still checked (2.457113ms)
-✔ plain HTTP is refused off loopback and runs only as a loopback diagnostic (2.009718ms)
-✔ a blocked admin-page request is reported as an admin-page limitation (1.409848ms)
-✔ a snapshot on another origin is refused before any request (0.546073ms)
-✔ the Publish tab control starts the check and stays keyboard-usable (5.558365ms)
-✔ classification (a): normal and fresh both match the publication (1.665848ms)
-✔ classification (b): a stale normal response with a fresh match points at the browser cache (1.45302ms)
-✔ classification (c): two stale responses point at a server-side cache only as a possibility (1.442351ms)
-✔ classification (d): an answering endpoint with no manifest link in either pass is reported separately (1.389811ms)
-✔ classification (e): an unreadable fresh response cannot be turned into a cache verdict (1.384592ms)
-✔ classification (f): normal ok but fresh stale is reported as inconsistent, not as both stale (1.426665ms)
-✔ the fresh pass revalidates the snapshot URLs and adds no query string (1.412446ms)
-✔ cache headers are shown as escaped text and never as markup (1.674594ms)
-✔ a Media Library file version is accepted on image URLs and nothing more is (8.511421ms)
-ℹ tests 31
+✔ insecure contexts and duplicate manifests get no controller (1.988437ms)
+✔ standalone and appinstalled hide the button (0.903789ms)
+✔ only the user action requests prompt, which cannot be reused (0.707952ms)
+✔ a matching published site passes and every request is anonymous, uncached by credentials and redirect-free (26.348177ms)
+✔ manifest links are found by rel token and resolved against an HTML base (0.663816ms)
+✔ a foreign base or a different, duplicate or broken link is reported distinctly (6.571358ms)
+✔ a published page without the manifest link is a failure while the endpoint is still checked (1.585564ms)
+✔ redirects are not followed and the manifest is still requested (1.656681ms)
+✔ published fields are compared structurally, including screenshot labels (1.755537ms)
+✔ structural comparison ignores missing versus empty arrays and cannot collide on delimiters (0.818471ms)
+✔ images are verified from the published snapshot, never from live JSON (1.643465ms)
+✔ a snapshot image outside the site uploads is rejected without a request (1.253441ms)
+✔ lookalike MIME types do not pass as manifest JSON (1.10371ms)
+✔ image count is capped and skipped images are reported (3.352843ms)
+✔ real image bytes, content type and header dimensions decide the image result (5.768835ms)
+✔ a withdrawn app with a clean page and a 404 endpoint reports no errors or warnings (0.986819ms)
+✔ only the exact withdrawn URL counts as a stale link; another manifest is ignored (1.727214ms)
+✔ an oversized page is not parsed and the endpoint is still checked (2.553244ms)
+✔ plain HTTP is refused off loopback and runs only as a loopback diagnostic (2.124815ms)
+✔ a blocked admin-page request is reported as an admin-page limitation (1.48895ms)
+✔ a snapshot on another origin is refused before any request (0.553049ms)
+✔ the Publish tab control starts the check and stays keyboard-usable (5.755551ms)
+✔ classification (a): normal and fresh both match the publication (1.766349ms)
+✔ classification (b): a stale normal response with a fresh match points at the browser cache (1.578713ms)
+✔ classification (c): two stale responses point at a server-side cache only as a possibility (1.519506ms)
+✔ classification (d): an answering endpoint with no manifest link in either pass is reported separately (1.577691ms)
+✔ classification (e): an unreadable fresh response cannot be turned into a cache verdict (1.458231ms)
+✔ classification (f): normal ok but fresh stale is reported as inconsistent, not as both stale (1.492284ms)
+✔ the fresh pass revalidates the snapshot URLs and adds no query string (1.523834ms)
+✔ cache headers are shown as escaped text and never as markup (2.752287ms)
+✔ a Media Library file version is accepted on image URLs and nothing more is (8.236549ms)
+✔ the vector file covers the divergent cases the auditor found (0.832518ms)
+✔ shared vector: plain root-relative PNG (0.771519ms)
+✔ shared vector: absolute same-origin PNG (0.150048ms)
+✔ shared vector: Media Library file version is kept (0.752037ms)
+✔ shared vector: nested uploads path with JPEG (0.15137ms)
+✔ shared vector: uppercase extension (0.116168ms)
+✔ shared vector: 40-character version boundary (0.086619ms)
+✔ shared vector: allowed filename characters (0.064506ms)
+✔ shared vector: percent-encoded UTF-8 filename (0.136825ms)
+✔ shared vector: subdirectory: root-relative under /sub (0.155668ms)
+✔ shared vector: subdirectory: absolute with version (0.102008ms)
+✔ shared vector: http home (loopback development) (0.053148ms)
+✔ shared vector: bare trailing question mark (0.028299ms)
+✔ shared vector: unknown query parameter (0.02118ms)
+✔ shared vector: duplicated version parameter (0.02034ms)
+✔ shared vector: extra query parameter next to v (0.019956ms)
+✔ shared vector: uppercase V parameter (0.022511ms)
+✔ shared vector: empty version value (0.02248ms)
+✔ shared vector: 41-character version (0.018054ms)
+✔ shared vector: fragment (0.027869ms)
+✔ shared vector: protocol-relative URL (0.022214ms)
+✔ shared vector: other origin (0.023884ms)
+✔ shared vector: encoded slash %2f (0.017932ms)
+✔ shared vector: encoded slash %2F (0.017199ms)
+✔ shared vector: encoded NUL %00 (0.018287ms)
+✔ shared vector: semicolon in filename (0.019169ms)
+✔ shared vector: double slash in path (0.018954ms)
+✔ shared vector: dot-dot traversal (0.019073ms)
+✔ shared vector: encoded dot-dot traversal (0.017594ms)
+✔ shared vector: single dot segment (0.017813ms)
+✔ shared vector: encoded space %20 (0.026808ms)
+✔ shared vector: raw space in filename (0.016717ms)
+✔ shared vector: encoded tab %09 (0.017401ms)
+✔ shared vector: raw newline (0.022957ms)
+✔ shared vector: encoded hash %23 (0.020928ms)
+✔ shared vector: encoded question mark %3F (0.018652ms)
+✔ shared vector: backslash separator (0.029999ms)
+✔ shared vector: non-image extension .gif (0.023725ms)
+✔ shared vector: non-image extension .webp (0.024731ms)
+✔ shared vector: no extension (0.021953ms)
+✔ shared vector: uploads directory without a file (0.022055ms)
+✔ shared vector: manifest endpoint is not an image (0.024098ms)
+✔ shared vector: subdirectory home, root-relative uploads path (0.022527ms)
+✔ shared vector: root home, subdirectory uploads path (0.037241ms)
+✔ shared vector: empty input (0.039732ms)
+✔ shared vector: control character %01 (0.02843ms)
+✔ a broken site layout disables the validator instead of guessing (0.123569ms)
+✔ the REST nonce endpoint shares the site prefix with uploads (0.133807ms)
+✔ non-string and empty inputs are rejected (0.071079ms)
+ℹ tests 80
 ℹ suites 0
-ℹ pass 31
+ℹ pass 80
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 131.854148
+ℹ duration_ms 134.889019
 bash -n tests/release/fixture.sh
 /home/alha/.local/opt/go1.27.4/bin/go vet ./...
 /home/alha/.local/opt/go1.27.4/bin/go test -race ./...
@@ -48,18 +98,19 @@ ok  	example.org/pursae-web-app	(cached)
 ok  	example.org/pursae-web-app/internal/config	(cached)
 make package verify
 make[1]: Entering directory '/home/alha/Projects/denemelik/pursae-extension'
+sdk-check: SDK ../pursae at v0.6.6 (869ab73a0e28bd1f41cf3357fcf4761d766ea4d4), clean, used by go.work
 GOFLAGS= GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 /home/alha/.local/opt/go1.27.4/bin/go build -trimpath -buildvcs=false -buildmode=c-shared -o "/home/alha/Projects/denemelik/pursae-extension/plugin.wasm" .
-/home/alha/Projects/denemelik/pursae-extension/.tools/bin/pursae plugin pack -dir . -wasm "/home/alha/Projects/denemelik/pursae-extension/plugin.wasm" -key "/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.key" -out "/home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.2.zip"
-wrote /home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.2.zip (2316407 bytes, signed=true, assets=6)
+wrote /home/alha/Projects/denemelik/pursae-extension/.build/repro/dist/pursae-web-app-0.1.0-rc.2.zip (2320289 bytes, signed=true, assets=7)
+package: unchanged: /home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.2.zip is already byte-identical (sha256 b8529643d0ae0d1b4dcd19aa89d69820d08112fed853ed2449928953f090947b, 2320289 bytes)
 /home/alha/Projects/denemelik/pursae-extension/.tools/bin/pursae plugin verify -pub "/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.pub" "/home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.2.zip"
-pursae-web-app 0.1.0-rc.2 (Pursae Web App): signature OK, digest da170dbd4df1457d59c9b588fbaf98ce0f4ae3fd7ee85ace0e12a632ddd176ba
+pursae-web-app 0.1.0-rc.2 (Pursae Web App): signature OK, digest 9e582d584f7ee94ec8c360c55c5c9c29690dc6d83688d3792d50bb8b57d95389
   permissions: [admin:pages admin:scripts options:read options:write rest:routes content:filter content:html blocks:register builder:widgets]
   hooks: [wp_head]
   shortcodes: [pursae_web_app_install]
-  assets: 6
+  assets: 7
 make[1]: Leaving directory '/home/alha/Projects/denemelik/pursae-extension'
 python3 tests/release/package_check.py "$(command -v /home/alha/Projects/denemelik/pursae-extension/.tools/bin/pursae)" "/home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.2.zip" "/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.pub"
-{"check": "signed original", "ok": true, "exit": 0, "first_line": "pursae-web-app 0.1.0-rc.2 (Pursae Web App): signature OK, digest da170dbd4df1457d59c9b588fbaf98ce0f4ae3fd7ee85ace0e12a632ddd176ba"}
+{"check": "signed original", "ok": true, "exit": 0, "first_line": "pursae-web-app 0.1.0-rc.2 (Pursae Web App): signature OK, digest 9e582d584f7ee94ec8c360c55c5c9c29690dc6d83688d3792d50bb8b57d95389"}
 {"check": "unrelated public key", "ok": true, "exit": 1, "first_line": "pursae plugin: plugin package signature does not match any trusted key"}
 {"check": "corrupt archive", "ok": true, "exit": 1, "first_line": "pursae plugin: plugin package is not a valid zip archive: zip: not a valid zip file"}
 {"check": "signature flip", "ok": true, "exit": 1, "first_line": "pursae plugin: plugin package signature does not match any trusted key"}

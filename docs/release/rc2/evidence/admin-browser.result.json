@@ -1,11 +1,11 @@
 {
   "name": "admin-browser",
   "command": "node tests/admin-browser.mjs",
-  "started_utc": "2026-12-03T09:37:58Z",
-  "finished_utc": "2026-12-03T09:38:01Z",
+  "started_utc": "2026-12-03T10:18:30Z",
+  "finished_utc": "2026-12-03T10:18:33Z",
   "exit": 0,
   "log": "admin-browser.log",
-  "note": "fresh fixture, headless Chromium 158 CDP, full admin workflow (17 checks) on the rc.2 candidate",
+  "note": "fresh fixture, headless Chromium 158 CDP, full admin workflow (17 checks) on the rc.2 candidate; picker/upload use the server-rendered site layout",
   "scrubbed": [
     "password/secret values",
     "Cookie and Set-Cookie headers",

@@ -1,2 +1,2 @@
-{"url": "/", "n": 40, "ttfb_ms_median": 0.062, "ttfb_ms_p95": 0.133, "total_ms_median": 0.066, "statuses": {"200/hit": 40}}
-{"url": "/wp-json/pursae-web-app/v1/manifest", "n": 40, "ttfb_ms_median": 3.098, "ttfb_ms_p95": 3.385, "total_ms_median": 3.104, "statuses": {"200/none": 40}}
+{"url": "/", "n": 40, "ttfb_ms_median": 0.058, "ttfb_ms_p95": 0.234, "total_ms_median": 0.062, "statuses": {"200/hit": 40}}
+{"url": "/wp-json/pursae-web-app/v1/manifest", "n": 40, "ttfb_ms_median": 2.978, "ttfb_ms_p95": 4.183, "total_ms_median": 2.98, "statuses": {"200/none": 40}}

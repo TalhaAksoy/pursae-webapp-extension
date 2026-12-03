@@ -1,17 +1,17 @@
 left : /tmp/state-rc1.json (| version          | 0.1.0-rc.1                                                                                                                   |)
 right: /tmp/state-rc2.json (| version          | 0.1.0-rc.2                                                                                                                   |)
 SAME option bytes (stored plugin state)
-    left : d9a86597a2535705c5b2fc5777987b04e9b51f93bdeaf757b174677f2abed1bd
-    right: d9a86597a2535705c5b2fc5777987b04e9b51f93bdeaf757b174677f2abed1bd
+    left : d175dedac81c604ad70447fc89a6256cffac3559966b9e21cee05bd42e145588
+    right: d175dedac81c604ad70447fc89a6256cffac3559966b9e21cee05bd42e145588
 SAME identity
     left : {"id": "/", "locked_identity": "/", "scope": "/", "start_url": "/"}
     right: {"id": "/", "locked_identity": "/", "scope": "/", "start_url": "/"}
 SAME draft name
-    left : Fixture tab A 1796290901055253030
-    right: Fixture tab A 1796290901055253030
+    left : Fixture tab A 1796293515790531021
+    right: Fixture tab A 1796293515790531021
 SAME state updated timestamp
-    left : 2026-12-03T09:41:40Z
-    right: 2026-12-03T09:41:40Z
+    left : 2026-12-03T10:25:15Z
+    right: 2026-12-03T10:25:15Z
 SAME live name
     left : Pursae Test App
     right: Pursae Test App
@@ -25,6 +25,6 @@ SAME manifest link hrefs
     left : ["/wp-json/pursae-web-app/v1/manifest"]
     right: ["/wp-json/pursae-web-app/v1/manifest"]
 SAME served media
-    left : [["/wp-content/uploads/2026/12/icon192.png", "33707a4900f940826057f20f09037764f7ecff1cf8266850d14003e251d3fa14", "192x192", 200, "image/png"], ["/wp-content/uploads/2026/12/icon512.png", "3183b3ae6b6fd04b07a24ef5dd57610289695418ef1709c53e6720b46d0ccea7", "512x512", 200, "image/png"], ["/wp-content/uploads/2026/12/mobile.png", "f067dbdb3f4350c4b2eda15e89d9b0fe94096d21afb37e477be07ff3b3325d8f", "720x1280", 200, "image/png"], ["/wp-content/uploads/2026/12/desktop.png", "5d33beb2f0325d8d92d2af0a578dd5dec5cd1b8f28b203a46c3010b49a41eac8", "1280x720", 200, "image/png"]]
-    right: [["/wp-content/uploads/2026/12/icon192.png", "33707a4900f940826057f20f09037764f7ecff1cf8266850d14003e251d3fa14", "192x192", 200, "image/png"], ["/wp-content/uploads/2026/12/icon512.png", "3183b3ae6b6fd04b07a24ef5dd57610289695418ef1709c53e6720b46d0ccea7", "512x512", 200, "image/png"], ["/wp-content/uploads/2026/12/mobile.png", "f067dbdb3f4350c4b2eda15e89d9b0fe94096d21afb37e477be07ff3b3325d8f", "720x1280", 200, "image/png"], ["/wp-content/uploads/2026/12/desktop.png", "5d33beb2f0325d8d92d2af0a578dd5dec5cd1b8f28b203a46c3010b49a41eac8", "1280x720", 200, "image/png"]]
+    left : [["/wp-content/uploads/2026/12/icon192.png", "c15178c4805372e783baa34a23284423aab1883f7e8832efeda3da31cde7ce00", "192x192", 200, "image/png"], ["/wp-content/uploads/2026/12/icon512.png", "c76ac2f604bc7f57f613eb8d060e6a4a6b353aeb7209d05662a20742640c5594", "512x512", 200, "image/png"], ["/wp-content/uploads/2026/12/mobile.png", "4d7a4a660b1474b2f1a586cc2fbbdc5bbdc66de133a11f7d094c56820bf7cb19", "720x1280", 200, "image/png"], ["/wp-content/uploads/2026/12/desktop.png", "d5392879b7f9f0c1ead29b7f2554c18c915cdafd2988eda0658e36f4279ccbf1", "1280x720", 200, "image/png"]]
+    right: [["/wp-content/uploads/2026/12/icon192.png", "c15178c4805372e783baa34a23284423aab1883f7e8832efeda3da31cde7ce00", "192x192", 200, "image/png"], ["/wp-content/uploads/2026/12/icon512.png", "c76ac2f604bc7f57f613eb8d060e6a4a6b353aeb7209d05662a20742640c5594", "512x512", 200, "image/png"], ["/wp-content/uploads/2026/12/mobile.png", "4d7a4a660b1474b2f1a586cc2fbbdc5bbdc66de133a11f7d094c56820bf7cb19", "720x1280", 200, "image/png"], ["/wp-content/uploads/2026/12/desktop.png", "d5392879b7f9f0c1ead29b7f2554c18c915cdafd2988eda0658e36f4279ccbf1", "1280x720", 200, "image/png"]]
 {"comparison": "identical", "differences": 0, "fields": 9}

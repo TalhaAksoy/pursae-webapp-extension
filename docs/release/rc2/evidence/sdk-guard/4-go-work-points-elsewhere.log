@@ -1,0 +1,7 @@
+$ make build PURSAE_SOURCE=/tmp/sdkfix/sdk GO=/home/alha/.local/opt/go1.27.4/bin/go
+
+sdk-check: error: go.work does not use /tmp/sdkfix/sdk.
+       Fix: run 'make bootstrap' to regenerate it (currently: . /tmp/sdkfix/other)
+make: *** [Makefile:80: sdk-check] Error 1
+
+[make exit 2]

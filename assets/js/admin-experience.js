@@ -2,6 +2,10 @@
   'use strict';
   const root=document.querySelector('#pwa-admin-screen');
   if(!root || new URLSearchParams(location.search).get('page')!=='pursae-web-app')return;
+  // Shared Media Library URL rule (assets/js/media-url.js), bound to this
+  // site's layout so a subdirectory install previews the right URLs.
+  const media=globalThis.pursaeMediaURL?.create({home:root.dataset.pwaHome,uploads:root.dataset.pwaUploads,rest:root.dataset.pwaRest});
+  if(!media)return;
   const q=(selector,node=root)=>node.querySelector(selector);
   const t=(en,tr)=>root.dataset.lang==='tr'?tr:en;
   const form=root.closest('form');
@@ -95,18 +99,10 @@
       preview.style.setProperty(name==='theme'?'--preview-button-ink':'--preview-ink',ink(hex));
     }
   }
-  // Same rule as the Go validator: no query, or exactly the Media Library's file
-  // version (?v=). The version is kept so a preview shows the current version.
-  const mediaVersion=/^[A-Za-z0-9._-]{1,40}$/;
-  function imagePath(src){
-    if(!src)return '';
-    try{
-      const u=new URL(src,location.origin);
-      if(u.origin!==location.origin||!u.pathname.startsWith('/wp-content/uploads/')||u.hash)return '';
-      if(u.search){const m=/^\?v=([^?&#]*)$/.exec(u.search);if(!m||!mediaVersion.test(m[1]))return '';}
-      return u.pathname+u.search;
-    }catch{return '';}
-  }
+  // Same rule as the Go validator (assets/js/media-url.js): no query, or exactly
+  // the Media Library's file version (?v=), which is kept so the preview shows
+  // the current version.
+  const imagePath=src=>media.upload(src)||'';
   function paintMedia(){
     if(context==='2'){
       const image=imagePath(q('[name=icon512_src]')?.value)||imagePath(q('[name=icon192_src]')?.value);

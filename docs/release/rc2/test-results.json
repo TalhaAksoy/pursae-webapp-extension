@@ -1,6 +1,6 @@
 {
-  "schema": 1,
-  "generated_utc": "2026-12-03T09:52:11Z",
+  "schema": 2,
+  "generated_utc": "2026-12-03T10:27:55Z",
   "generated_by": "scripts/report_tests.py (make report-tests)",
   "note": "counts are parsed from real command output; nothing here is typed by hand",
   "candidate_version": "0.1.0-rc.2",
@@ -13,14 +13,14 @@
         "example.org/pursae-web-app/internal/config": "pass"
       },
       "top_level": {
-        "total": 23,
-        "passed": 23,
+        "total": 28,
+        "passed": 28,
         "failed": 0,
         "skipped": 0
       },
       "subtests": {
-        "total": 52,
-        "passed": 52,
+        "total": 103,
+        "passed": 103,
         "failed": 0,
         "skipped": 0
       },
@@ -28,71 +28,91 @@
       "output_tail": []
     },
     "node": {
-      "command": "node --test --test-reporter=tap tests/install.test.mjs tests/live-check.test.mjs",
+      "command": "node --test --test-reporter=tap tests/install.test.mjs tests/live-check.test.mjs tests/media-url.test.mjs",
       "exit": 0,
       "files": [
         "tests/install.test.mjs",
-        "tests/live-check.test.mjs"
+        "tests/live-check.test.mjs",
+        "tests/media-url.test.mjs"
       ],
       "counters": {
-        "tests": 31,
-        "pass": 31,
+        "tests": 80,
+        "pass": 80,
         "fail": 0,
         "skipped": 0
       },
       "failed_tests": [],
       "failed_lines": [],
       "output_tail": [
-        "  duration_ms: 8.979981",
+        "  duration_ms: 0.076758",
         "  type: 'test'",
         "  ...",
-        "1..31",
-        "# tests 31",
+        "1..80",
+        "# tests 80",
         "# suites 0",
-        "# pass 31",
+        "# pass 80",
         "# fail 0",
         "# cancelled 0",
         "# skipped 0",
         "# todo 0",
-        "# duration_ms 130.947936"
+        "# duration_ms 136.520463"
       ]
     }
   },
   "totals": {
     "go": {
-      "total": 75,
-      "passed": 75,
+      "total": 131,
+      "passed": 131,
       "failed": 0,
       "skipped": 0
     },
     "node": {
-      "total": 31,
-      "passed": 31,
+      "total": 80,
+      "passed": 80,
       "failed": 0,
       "skipped": 0
     },
-    "harnesses": {
-      "runs": 34,
-      "passed": 202,
+    "harness_checks": {
+      "passed": 187,
       "failed": 0,
-      "ok": true,
-      "waived_runs": 1,
-      "waived_passed": 1,
-      "waived_failed": 0
+      "note": "assertions/pages/scenarios/fields/records parsed from harness logs"
     },
+    "harness_exit_code_only_runs": {
+      "total": 9,
+      "ok": 9,
+      "failed": 0,
+      "note": "harnesses that printed no countable results; pass/fail is the process exit code only"
+    },
+    "waived": {
+      "runs": 1,
+      "checks_passed": 5,
+      "checks_failed": 4,
+      "exit_code_only_ok": 0,
+      "exit_code_only_failed": 0,
+      "reasons": [
+        {
+          "run": "upgrade-compare-rollback",
+          "reason": "This comparison is EXPECTED to differ. It compares the state rc.2 published with a Media Library ?v= icon URL against the same database after rolling back to rc.1: the stored option is byte-identical (SAME) but rc.1's validator rejects every query, so its manifest answers 503. That difference is the documented downgrade limitation (docs/release/upgrade-and-rollback.md, known-limitations item 12), and evidence/upgrade-rollback-recovery.log shows the recovery. The comparison tool exits 1 because it found real differences; waiving keeps them visible without claiming they passed."
+        }
+      ],
+      "note": "recorded but never counted as passing"
+    },
+    "ok": true,
     "all": {
-      "total": 308,
-      "passed": 308,
-      "failed": 0,
-      "skipped": 0
+      "checks_passed": 398,
+      "checks_failed": 0,
+      "skipped": 0,
+      "exit_code_only_runs_ok": 9,
+      "exit_code_only_runs_failed": 0,
+      "waived_runs": 1
     }
   },
   "harnesses": [
     {
       "name": "admin-browser",
       "command": "node tests/admin-browser.mjs",
-      "started_utc": "2026-12-03T09:37:58Z",
-      "finished_utc": "2026-12-03T09:38:01Z",
+      "started_utc": "2026-12-03T10:18:30Z",
+      "finished_utc": "2026-12-03T10:18:33Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/admin-browser.log",
       "unit": "assertion",
@@ -101,15 +121,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "fresh fixture, headless Chromium 158 CDP, full admin workflow (17 checks) on the rc.2 candidate"
+      "note": "fresh fixture, headless Chromium 158 CDP, full admin workflow (17 checks) on the rc.2 candidate; picker/upload use the server-rendered site layout"
     },
     {
       "name": "axe",
       "command": "node tests/release/axe.mjs",
-      "started_utc": "2026-12-03T09:37:29Z",
-      "finished_utc": "2026-12-03T09:37:31Z",
+      "started_utc": "2026-12-03T10:19:26Z",
+      "finished_utc": "2026-12-03T10:19:28Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/axe.log",
       "unit": "page",
@@ -118,15 +139,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "axe-core 4.14.1, 6 admin pages (steps 0-5), headless Chromium 158, wcag2a/2aa/21aa/22aa on #pwa-admin-screen"
+      "note": "axe-core 4.14.1 (29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c), 6 admin pages (steps 0-5), headless Chromium 158, wcag2a/2aa/21aa/22aa on #pwa-admin-screen"
     },
     {
       "name": "browser",
       "command": "node tests/browser.mjs",
-      "started_utc": "2026-12-03T09:37:20Z",
-      "finished_utc": "2026-12-03T09:37:21Z",
+      "started_utc": "2026-12-03T10:19:02Z",
+      "finished_utc": "2026-12-03T10:19:02Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/browser.log",
       "unit": "check",
@@ -135,7 +157,8 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {
         "checks_reported_by_log": 8
       },
@@ -144,8 +167,8 @@
     {
       "name": "live-check-node",
       "command": "node tests/live-check-browser.mjs",
-      "started_utc": "2026-12-03T09:37:24Z",
-      "finished_utc": "2026-12-03T09:37:25Z",
+      "started_utc": "2026-12-03T10:19:21Z",
+      "finished_utc": "2026-12-03T10:19:22Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/live-check-node.log",
       "unit": "run",
@@ -154,18 +177,19 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {
         "live_check_rows": 7,
         "same_origin_requests": 8
       },
-      "note": "shipped live-check module executed in headless Chromium 158 against the published rc.2 fixture (normal + fresh pass, one outcome row, cache headers)"
+      "note": "shipped live-check module executed in headless Chromium 158 (normal + fresh pass, one outcome row, cache headers); PWA_TEST_URL has no trailing slash"
     },
     {
       "name": "live-check-plain-media",
       "command": "node tests/live-check-browser.mjs",
-      "started_utc": "2026-12-03T09:43:30Z",
-      "finished_utc": "2026-12-03T09:43:31Z",
+      "started_utc": "2026-12-03T10:20:02Z",
+      "finished_utc": "2026-12-03T10:20:03Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/live-check-plain-media.log",
       "unit": "run",
@@ -174,18 +198,19 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {
         "live_check_rows": 7,
         "same_origin_requests": 9
       },
-      "note": "re-run of the updated live-check harness on a second rc.2 fixture whose media URLs have no ?v= query (regression check for the harness change)"
+      "note": "second rc.2 fixture whose media URLs carry no ?v= query: the shared media validator and the live check accept the plain URLs"
     },
     {
       "name": "live-check-versioned-media",
       "command": "node tests/live-check-browser.mjs",
-      "started_utc": "2026-12-03T09:43:25Z",
-      "finished_utc": "2026-12-03T09:43:26Z",
+      "started_utc": "2026-12-03T10:25:35Z",
+      "finished_utc": "2026-12-03T10:25:35Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/live-check-versioned-media.log",
       "unit": "run",
@@ -194,18 +219,19 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {
         "live_check_rows": 7,
         "same_origin_requests": 8
       },
-      "note": "real-engine live check on the rc.2 package with a Media Library ?v= image in the published manifest (harness updated: only Pursae's own single v= parameter is allowed on a fetched media URL)"
+      "note": "real-engine live check on the rc.2 package with a Media Library ?v= image in the published manifest; only Pursae's own single v= parameter may appear on a fetched media URL"
     },
     {
       "name": "live-stale",
       "command": "python3 tests/live.py --stale",
-      "started_utc": "2026-12-03T09:38:32Z",
-      "finished_utc": "2026-12-03T09:38:32Z",
+      "started_utc": "2026-12-03T10:19:32Z",
+      "finished_utc": "2026-12-03T10:19:32Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/live-stale.log",
       "unit": "assertion",
@@ -214,15 +240,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "live.py --stale on the shared rc.2 fixture; stale form must not overwrite the newer draft or the published bytes"
+      "note": "live.py --stale: a stale form must not overwrite the newer draft or the published bytes"
     },
     {
       "name": "live-standard",
       "command": "python3 tests/live.py",
-      "started_utc": "2026-12-03T09:36:42Z",
-      "finished_utc": "2026-12-03T09:36:42Z",
+      "started_utc": "2026-12-03T10:18:58Z",
+      "finished_utc": "2026-12-03T10:18:59Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/live-standard.log",
       "unit": "assertion",
@@ -231,15 +258,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "rc.2 candidate on a fresh stock fixture; standard publish flow"
+      "note": "standard publish flow (19 HTTP assertions) on a fresh stock fixture with the rc.2 candidate"
     },
     {
       "name": "live-subscriber",
       "command": "python3 tests/live.py --subscriber",
-      "started_utc": "2026-12-03T09:38:35Z",
-      "finished_utc": "2026-12-03T09:38:35Z",
+      "started_utc": "2026-12-03T10:19:45Z",
+      "finished_utc": "2026-12-03T10:19:45Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/live-subscriber.log",
       "unit": "assertion",
@@ -248,15 +276,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "live.py --subscriber as a real subscriber role account on the rc.2 fixture; admin setup must be denied"
+      "note": "live.py --subscriber as a real subscriber-role account on the rc.2 fixture; admin setup must be denied"
     },
     {
       "name": "live-withdraw",
       "command": "python3 tests/live.py --withdraw-only",
-      "started_utc": "2026-12-03T09:39:50Z",
-      "finished_utc": "2026-12-03T09:39:50Z",
+      "started_utc": "2026-12-03T10:19:58Z",
+      "finished_utc": "2026-12-03T10:19:58Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/live-withdraw.log",
       "unit": "assertion",
@@ -265,15 +294,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "live.py --withdraw-only on the shared rc.2 fixture: publish/withdraw confirmation flow"
+      "note": "live.py --withdraw-only on the rc.2 fixture: publish/withdraw confirmation flow"
     },
     {
       "name": "performance",
       "command": "python3 tests/release/performance.py http://localhost:18829/",
-      "started_utc": "2026-12-03T09:39:47Z",
-      "finished_utc": "2026-12-03T09:39:47Z",
+      "started_utc": "2026-12-03T10:19:32Z",
+      "finished_utc": "2026-12-03T10:19:32Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/performance.log",
       "unit": "record",
@@ -282,15 +312,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
       "note": "40 warm-cache samples per URL (performance.py) on the rc.2 fixture, loopback HTTP"
     },
     {
       "name": "provenance",
       "command": "make provenance PUBLIC_KEY=/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.pub GO=/home/alha/.local/opt/go1.27.4/bin/go",
-      "started_utc": "2026-12-03T09:52:11Z",
-      "finished_utc": "2026-12-03T09:52:11Z",
+      "started_utc": "2026-12-03T10:27:54Z",
+      "finished_utc": "2026-12-03T10:27:55Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/provenance.log",
       "unit": "run",
@@ -299,15 +330,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "make provenance on the final working tree (whole-tree and build-input checksums)"
+      "note": "make provenance on the final candidate and working tree (whole-tree and build-input checksums, zip timestamps read from the archive)"
     },
     {
       "name": "stock-cache-prepare",
       "command": "python3 tests/live.py",
-      "started_utc": "2026-12-03T09:47:17Z",
-      "finished_utc": "2026-12-03T09:47:17Z",
+      "started_utc": "2026-12-03T10:21:14Z",
+      "finished_utc": "2026-12-03T10:21:15Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/stock-cache-prepare.log",
       "unit": "assertion",
@@ -316,15 +348,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
       "note": "stock-cache fixture: live.py warms the homepage before publishing (precondition for the real Pursae Cache case)"
     },
     {
       "name": "stock-cache",
       "command": "node tests/release/live_matrix.mjs",
-      "started_utc": "2026-12-03T09:47:21Z",
-      "finished_utc": "2026-12-03T09:47:22Z",
+      "started_utc": "2026-12-03T10:21:18Z",
+      "finished_utc": "2026-12-03T10:21:19Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/stock-cache.log",
       "unit": "scenario",
@@ -333,15 +366,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
       "note": "real Pursae Cache variant: a warmed page hides the link, then the core cache flush makes the same URL serve the linked manifest (no cache bypass, no query change)"
     },
     {
       "name": "stress",
       "command": "python3 tests/release/stress.py",
-      "started_utc": "2026-12-03T09:39:33Z",
-      "finished_utc": "2026-12-03T09:39:43Z",
+      "started_utc": "2026-12-03T10:19:45Z",
+      "finished_utc": "2026-12-03T10:19:55Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/stress.log",
       "unit": "record",
@@ -350,32 +384,53 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
-      "reported": {},
-      "note": "bounded stress on the shared rc.2 fixture: 100 draft saves, 75 separate draft edits + publications, 25 withdraw/republish cycles, 270 concurrent public reads after a core cache flush"
+      "waived": false,
+      "waiver_reason": null,
+      "reported": {
+        "json_keys": [
+          "cache_flushed",
+          "failures",
+          "publishes",
+          "reader_requests",
+          "reader_valid_200",
+          "saves",
+          "unpublish_publish_cycles"
+        ]
+      },
+      "note": "bounded stress on the rc.2 fixture: 100 draft saves, 75 separate draft edits + publications, 25 withdraw/republish cycles, 270 concurrent public reads after a core cache flush"
     },
     {
-      "name": "tls-matrix-precondition-no-flush",
-      "command": "node tests/release/live_matrix.mjs",
-      "started_utc": "2026-12-03T09:46:25Z",
-      "finished_utc": "2026-12-03T09:46:26Z",
-      "exit": 1,
-      "log": "docs/release/rc2/evidence/tls-matrix-precondition-no-flush.log",
-      "unit": "run",
+      "name": "subdirectory-probe",
+      "command": "bash tests/release/subdirectory_probe.sh",
+      "started_utc": "2026-12-03T10:22:40Z",
+      "finished_utc": "2026-12-03T10:22:40Z",
+      "exit": 0,
+      "log": "docs/release/rc2/evidence/subdirectory-probe.log",
+      "unit": "record",
       "passed": 1,
       "failed": 0,
-      "failed_by_exit": true,
+      "failed_by_exit": false,
       "failed_by_log": false,
-      "ok": false,
-      "waived": "recorded prerequisite failure: the fixture page cache still held the pre-publish page; the run was repeated after the documented cache flush (see tls-matrix.result.json)",
-      "reported": {},
-      "note": "first attempt, kept as evidence: the disposable fixture page cache still held the page captured by tests/live.py before publishing, so the baseline assertion failed. The live check itself correctly reported \"The public HTML has no manifest link\" and \"The manifest endpoint answers but the public HTML links no manifest\". This is a harness precondition, not a plugin regression; the run was repeated after the documented core cache flush."
+      "ok": true,
+      "waived": false,
+      "waiver_reason": null,
+      "reported": {
+        "json_keys": [
+          "admin_page_under_prefix",
+          "home",
+          "public_page_under_prefix",
+          "subdirectory_admin_check",
+          "subdirectory_home_served",
+          "uploads_under_prefix"
+        ]
+      },
+      "note": "subdirectory-install probe on the disposable fixture: home is switched to /sub, requested, then restored. The rc.2 admin UI takes the uploads prefix and REST base from the server, so /sub is the case that used to break the picker"
     },
     {
       "name": "tls-matrix",
       "command": "node tests/release/live_matrix.mjs",
-      "started_utc": "2026-12-03T09:46:47Z",
-      "finished_utc": "2026-12-03T09:47:01Z",
+      "started_utc": "2026-12-03T10:22:00Z",
+      "finished_utc": "2026-12-03T10:22:15Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/tls-matrix.log",
       "unit": "scenario",
@@ -384,15 +439,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "23-case live-check matrix through the loopback HTTPS reverse proxy in Chromium 158, plus the cache-recovery extension (partial upload, proxy-cached config A, purge to config B, withdrawal before/after purge); fixture page cache flushed first"
+      "note": "23-case live-check matrix through the loopback HTTPS reverse proxy in Chromium 158, plus the cache-recovery extension (partial upload, proxy-cached configuration A, purge to configuration B, withdrawal before/after purge); fixture page cache flushed first"
     },
     {
       "name": "tls-publish",
       "command": "python3 tests/live.py",
-      "started_utc": "2026-12-03T09:46:19Z",
-      "finished_utc": "2026-12-03T09:46:20Z",
+      "started_utc": "2026-12-03T10:21:56Z",
+      "finished_utc": "2026-12-03T10:21:57Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/tls-publish.log",
       "unit": "assertion",
@@ -401,15 +457,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
       "note": "live.py standard publish flow over the loopback HTTPS reverse proxy (https://localhost:18443 -> 127.0.0.1:18833) on the rc.2 candidate; TLS trusted via the local test CA only"
     },
     {
       "name": "upgrade-apply-rc2",
-      "command": "bash /tmp/swap-package.sh   (identical script now tracked as scripts/swap-package.sh)",
-      "started_utc": "2026-12-03T09:42:19Z",
-      "finished_utc": "2026-12-03T09:42:24Z",
+      "command": "bash scripts/swap-package.sh",
+      "started_utc": "2026-12-03T10:25:19Z",
+      "finished_utc": "2026-12-03T10:25:26Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/upgrade-apply-rc2.log",
       "unit": "run",
@@ -418,100 +475,184 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "documented upgrade rc.1 -> rc.2 on the disposable fixture: deactivate, install the rc.2 candidate signed by the NEW test key (--force is required because the signer key changed), reactivate with the same explicit grants, restart, flush cache The runner script is tracked as scripts/swap-package.sh; the copy used here was /tmp/swap-package.sh with identical content."
+      "note": "documented upgrade rc.1 -> rc.2 with the plugin ACTIVE before deactivation: deactivate, install the rc.2 candidate signed by the new test key (--force: the publisher key changed), reactivate with the same explicit grants, restart the server, flush the page cache"
     },
     {
       "name": "upgrade-capture-rc1",
       "command": "python3 tests/release/upgrade_rollback.py capture /tmp/state-rc1.json",
-      "started_utc": "2026-12-03T09:41:56Z",
-      "finished_utc": "2026-12-03T09:41:56Z",
+      "started_utc": "2026-12-03T10:25:19Z",
+      "finished_utc": "2026-12-03T10:25:19Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/upgrade-capture-rc1.log",
-      "unit": "run",
+      "unit": "record",
       "passed": 1,
       "failed": 0,
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
-      "reported": {},
-      "note": "state snapshot with rc.1 active (published + differing draft)"
+      "waived": false,
+      "waiver_reason": null,
+      "reported": {
+        "json_keys": [
+          "captured",
+          "identity",
+          "manifest_links",
+          "manifest_sha256",
+          "media",
+          "option_sha256",
+          "plugin"
+        ]
+      },
+      "note": "state snapshot with rc.1 active (published configuration + differing draft)"
     },
     {
       "name": "upgrade-capture-rc2-versioned",
       "command": "python3 tests/release/upgrade_rollback.py capture /tmp/state-rc2v.json",
-      "started_utc": "2026-12-03T09:43:38Z",
-      "finished_utc": "2026-12-03T09:43:39Z",
+      "started_utc": "2026-12-03T10:25:40Z",
+      "finished_utc": "2026-12-03T10:25:40Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/upgrade-capture-rc2-versioned.log",
-      "unit": "run",
+      "unit": "record",
       "passed": 1,
       "failed": 0,
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
-      "reported": {},
-      "note": "state snapshot with rc.2 active and a Media Library ?v= replacement published"
+      "waived": false,
+      "waiver_reason": null,
+      "reported": {
+        "json_keys": [
+          "captured",
+          "identity",
+          "manifest_links",
+          "manifest_sha256",
+          "media",
+          "option_sha256",
+          "plugin"
+        ]
+      },
+      "note": "state snapshot with rc.2 active and the ?v= Media Library replacement published"
     },
     {
       "name": "upgrade-capture-rc2",
       "command": "python3 tests/release/upgrade_rollback.py capture /tmp/state-rc2.json",
-      "started_utc": "2026-12-03T09:42:28Z",
-      "finished_utc": "2026-12-03T09:42:28Z",
+      "started_utc": "2026-12-03T10:25:34Z",
+      "finished_utc": "2026-12-03T10:25:34Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/upgrade-capture-rc2.log",
-      "unit": "run",
+      "unit": "record",
       "passed": 1,
       "failed": 0,
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
-      "reported": {},
+      "waived": false,
+      "waiver_reason": null,
+      "reported": {
+        "json_keys": [
+          "captured",
+          "identity",
+          "manifest_links",
+          "manifest_sha256",
+          "media",
+          "option_sha256",
+          "plugin"
+        ]
+      },
       "note": "state snapshot immediately after the rc.1 -> rc.2 upgrade"
     },
     {
       "name": "upgrade-capture-reapply",
       "command": "python3 tests/release/upgrade_rollback.py capture /tmp/state-rc2c.json",
-      "started_utc": "2026-12-03T09:44:07Z",
-      "finished_utc": "2026-12-03T09:44:07Z",
+      "started_utc": "2026-12-03T10:27:06Z",
+      "finished_utc": "2026-12-03T10:27:07Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/upgrade-capture-reapply.log",
-      "unit": "run",
+      "unit": "record",
       "passed": 1,
       "failed": 0,
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
-      "reported": {},
+      "waived": false,
+      "waiver_reason": null,
+      "reported": {
+        "json_keys": [
+          "captured",
+          "identity",
+          "manifest_links",
+          "manifest_sha256",
+          "media",
+          "option_sha256",
+          "plugin"
+        ]
+      },
       "note": "state snapshot after the rc.1 -> rc.2 re-upgrade"
+    },
+    {
+      "name": "upgrade-capture-recovered",
+      "command": "python3 tests/release/upgrade_rollback.py capture /tmp/state-rc1r.json",
+      "started_utc": "2026-12-03T10:26:59Z",
+      "finished_utc": "2026-12-03T10:26:59Z",
+      "exit": 0,
+      "log": "docs/release/rc2/evidence/upgrade-capture-recovered.log",
+      "unit": "record",
+      "passed": 1,
+      "failed": 0,
+      "failed_by_exit": false,
+      "failed_by_log": false,
+      "ok": true,
+      "waived": false,
+      "waiver_reason": null,
+      "reported": {
+        "json_keys": [
+          "captured",
+          "identity",
+          "manifest_links",
+          "manifest_sha256",
+          "media",
+          "option_sha256",
+          "plugin"
+        ]
+      },
+      "note": "state snapshot after the rc.1 recovery (manifest serving again, no version query)"
     },
     {
       "name": "upgrade-capture-rollback",
       "command": "python3 tests/release/upgrade_rollback.py capture /tmp/state-rc1b.json",
-      "started_utc": "2026-12-03T09:43:51Z",
-      "finished_utc": "2026-12-03T09:43:51Z",
+      "started_utc": "2026-12-03T10:25:47Z",
+      "finished_utc": "2026-12-03T10:25:47Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/upgrade-capture-rollback.log",
-      "unit": "run",
+      "unit": "record",
       "passed": 1,
       "failed": 0,
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
-      "reported": {},
-      "note": "state snapshot after the rc.2 -> rc.1 rollback (published ?v= media must survive)"
+      "waived": false,
+      "waiver_reason": null,
+      "reported": {
+        "json_keys": [
+          "captured",
+          "identity",
+          "manifest_links",
+          "manifest_sha256",
+          "media",
+          "option_sha256",
+          "plugin"
+        ]
+      },
+      "note": "state snapshot after the rc.2 -> rc.1 rollback (the published ?v= media must survive)"
     },
     {
       "name": "upgrade-compare-rc1-rc2",
       "command": "python3 tests/release/upgrade_rollback.py compare /tmp/state-rc1.json /tmp/state-rc2.json",
-      "started_utc": "2026-12-03T09:42:28Z",
-      "finished_utc": "2026-12-03T09:42:28Z",
+      "started_utc": "2026-12-03T10:25:34Z",
+      "finished_utc": "2026-12-03T10:25:34Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/upgrade-compare-rc1-rc2.log",
       "unit": "field",
@@ -520,15 +661,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "byte comparison of state option/manifest/identity/draft/media: rc.1 -> rc.2 (upgrade)"
+      "note": "byte comparison of the stored option, identity, draft, live manifest and served media: rc.1 -> rc.2"
     },
     {
       "name": "upgrade-compare-reapply",
-      "command": "python3 tests/release/upgrade_rollback.py compare /tmp/state-rc1b.json /tmp/state-rc2c.json",
-      "started_utc": "2026-12-03T09:44:07Z",
-      "finished_utc": "2026-12-03T09:44:07Z",
+      "command": "python3 tests/release/upgrade_rollback.py compare /tmp/state-rc1r.json /tmp/state-rc2c.json",
+      "started_utc": "2026-12-03T10:27:07Z",
+      "finished_utc": "2026-12-03T10:27:07Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/upgrade-compare-reapply.log",
       "unit": "field",
@@ -537,49 +679,63 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "byte comparison: rc.1 (after rollback) -> rc.2 re-upgrade"
+      "note": "byte comparison: rc.1 after recovery -> rc.2 re-upgrade"
     },
     {
       "name": "upgrade-compare-rollback",
       "command": "python3 tests/release/upgrade_rollback.py compare /tmp/state-rc2v.json /tmp/state-rc1b.json",
-      "started_utc": "2026-12-03T09:43:51Z",
-      "finished_utc": "2026-12-03T09:43:51Z",
-      "exit": 0,
+      "started_utc": "2026-12-03T10:25:47Z",
+      "finished_utc": "2026-12-03T10:25:47Z",
+      "exit": 1,
       "log": "docs/release/rc2/evidence/upgrade-compare-rollback.log",
       "unit": "field",
-      "passed": 9,
-      "failed": 0,
-      "failed_by_exit": false,
-      "failed_by_log": false,
-      "ok": true,
-      "waived": null,
+      "passed": 5,
+      "failed": 4,
+      "failed_by_exit": true,
+      "failed_by_log": true,
+      "ok": false,
+      "waived": true,
+      "waiver_reason": "This comparison is EXPECTED to differ. It compares the state rc.2 published with a Media Library ?v= icon URL against the same database after rolling back to rc.1: the stored option is byte-identical (SAME) but rc.1's validator rejects every query, so its manifest answers 503. That difference is the documented downgrade limitation (docs/release/upgrade-and-rollback.md, known-limitations item 12), and evidence/upgrade-rollback-recovery.log shows the recovery. The comparison tool exits 1 because it found real differences; waiving keeps them visible without claiming they passed.",
       "reported": {},
-      "note": "byte comparison: rc.2 (with ?v= media) -> rc.1 rollback"
+      "note": "byte comparison: rc.2 with ?v= media -> rc.1 rollback"
     },
     {
       "name": "upgrade-media-replace",
       "command": "python3 tests/release/upgrade_rollback.py replaced-media-publish /tmp/replacement-192.png",
-      "started_utc": "2026-12-03T09:42:36Z",
-      "finished_utc": "2026-12-03T09:42:37Z",
+      "started_utc": "2026-12-03T10:25:34Z",
+      "finished_utc": "2026-12-03T10:25:35Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/upgrade-media-replace.log",
-      "unit": "run",
+      "unit": "record",
       "passed": 1,
       "failed": 0,
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
-      "reported": {},
-      "note": "rc.2 feature under test: replace an existing Media Library file, select its ?v= URL in the Branding step and publish"
+      "waived": false,
+      "waiver_reason": null,
+      "reported": {
+        "json_keys": [
+          "attachment",
+          "draft_saved",
+          "icon512",
+          "manifest_icon192",
+          "new_url",
+          "old_url",
+          "published",
+          "version_query_in_manifest"
+        ]
+      },
+      "note": "rc.2 feature: replace an existing Media Library file (Pursae serves it under ?v=), select that URL in the Branding step and publish it"
     },
     {
       "name": "upgrade-rc1-draft",
       "command": "python3 tests/live.py --stale",
-      "started_utc": "2026-12-03T09:41:40Z",
-      "finished_utc": "2026-12-03T09:41:41Z",
+      "started_utc": "2026-12-03T10:25:15Z",
+      "finished_utc": "2026-12-03T10:25:15Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/upgrade-rc1-draft.log",
       "unit": "assertion",
@@ -588,15 +744,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
       "note": "upgrade baseline: live.py --stale leaves a saved draft that differs from the published configuration while rc.1 is active"
     },
     {
       "name": "upgrade-rc1-publish",
       "command": "python3 tests/live.py",
-      "started_utc": "2026-12-03T09:41:40Z",
-      "finished_utc": "2026-12-03T09:41:40Z",
+      "started_utc": "2026-12-03T10:25:15Z",
+      "finished_utc": "2026-12-03T10:25:15Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/upgrade-rc1-publish.log",
       "unit": "assertion",
@@ -605,15 +762,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "upgrade baseline: live.py standard publish flow on the preserved rc.1 package (alpha key trusted)"
+      "note": "upgrade baseline: live.py standard publish flow on the preserved rc.1 package (alpha key trusted), plugin active"
     },
     {
       "name": "upgrade-reapply-rc2",
-      "command": "bash /tmp/swap-package.sh   (identical script now tracked as scripts/swap-package.sh)",
-      "started_utc": "2026-12-03T09:43:58Z",
-      "finished_utc": "2026-12-03T09:44:03Z",
+      "command": "bash scripts/swap-package.sh",
+      "started_utc": "2026-12-03T10:26:59Z",
+      "finished_utc": "2026-12-03T10:27:06Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/upgrade-reapply-rc2.log",
       "unit": "run",
@@ -622,15 +780,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "re-upgrade rc.1 -> rc.2 on the same database after the rollback (--force: different publisher key) The runner script is tracked as scripts/swap-package.sh; the copy used here was /tmp/swap-package.sh with identical content."
+      "note": "re-upgrade rc.1 -> rc.2 after the rollback and recovery, plugin ACTIVE before deactivation (--force: different publisher key)"
     },
     {
       "name": "upgrade-rollback-rc1",
-      "command": "bash /tmp/swap-package.sh   (identical script now tracked as scripts/swap-package.sh)",
-      "started_utc": "2026-12-03T09:43:42Z",
-      "finished_utc": "2026-12-03T09:43:47Z",
+      "command": "bash scripts/swap-package.sh",
+      "started_utc": "2026-12-03T10:25:40Z",
+      "finished_utc": "2026-12-03T10:25:47Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/upgrade-rollback-rc1.log",
       "unit": "run",
@@ -639,15 +798,46 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "documented rollback rc.2 -> rc.1 on the same database: deactivate, install the preserved rc.1 zip (--force: older version and the original alpha signer), reactivate with the same grants, restart, flush cache The runner script is tracked as scripts/swap-package.sh; the copy used here was /tmp/swap-package.sh with identical content."
+      "note": "documented rollback rc.2 -> rc.1 on the same database with the plugin ACTIVE before deactivation: deactivate, install the preserved rc.1 zip (--force: older version and the original alpha signer), reactivate with the same grants, restart, flush cache"
+    },
+    {
+      "name": "upgrade-rollback-recovery",
+      "command": "python3 tests/release/upgrade_rollback.py strip-version-publish",
+      "started_utc": "2026-12-03T10:26:53Z",
+      "finished_utc": "2026-12-03T10:26:53Z",
+      "exit": 0,
+      "log": "docs/release/rc2/evidence/upgrade-rollback-recovery.log",
+      "unit": "record",
+      "passed": 1,
+      "failed": 0,
+      "failed_by_exit": false,
+      "failed_by_log": false,
+      "ok": true,
+      "waived": false,
+      "waiver_reason": null,
+      "reported": {
+        "json_keys": [
+          "any_version_query_left",
+          "icons_resaved_without_version",
+          "manifest_error_before",
+          "manifest_status_after",
+          "manifest_status_before",
+          "published",
+          "published_icon_srcs",
+          "published_screenshot_srcs",
+          "screenshots_resaved_without_version"
+        ]
+      },
+      "note": "rollback recovery on rc.1: the state rc.2 published (restored byte-for-byte from the rc.2 capture) makes rc.1 answer 503 because rc.1's validator rejects every query; re-saving the images without the version through the normal admin forms restores a 200 manifest"
     },
     {
       "name": "verify-beta",
       "command": "make verify-beta SIGNING_KEY=/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.key PUBLIC_KEY=/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.pub GO=/home/alha/.local/opt/go1.27.4/bin/go",
-      "started_utc": "2026-12-03T09:48:43Z",
-      "finished_utc": "2026-12-03T09:48:44Z",
+      "started_utc": "2026-12-03T10:24:29Z",
+      "finished_utc": "2026-12-03T10:24:31Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/verify-beta.log",
       "unit": "scenario",
@@ -656,15 +846,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "full release gate: gofmt, bash -n, go vet, go test -race, node --check, python compile, package, verify, package_check.py (7 tamper/signature scenarios)"
+      "note": "full release gate after the reviewer fixes: gofmt, bash -n for every shell script, go vet, go test -race, node --check, python compile, package through scripts/pack.sh (unchanged bytes kept), verify, package_check.py (7 tamper/signature scenarios)"
     },
     {
       "name": "verify-package-reproducibility",
       "command": "make verify-package-reproducibility SIGNING_KEY=/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.key GO=/home/alha/.local/opt/go1.27.4/bin/go",
-      "started_utc": "2026-12-03T09:51:06Z",
-      "finished_utc": "2026-12-03T09:51:06Z",
+      "started_utc": "2026-12-03T10:23:39Z",
+      "finished_utc": "2026-12-03T10:23:40Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/verify-package-reproducibility.log",
       "unit": "run",
@@ -673,15 +864,16 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "final check: two independent builds of the signed candidate from two copies of this working tree are byte-identical and equal to dist/pursae-web-app-0.1.0-rc.2.zip"
+      "note": "two independent builds of the signed candidate from two copies of this working tree; wasm and zip sha256 must match and must equal dist/"
     },
     {
       "name": "verify-reproducibility",
       "command": "make verify-reproducibility GO=/home/alha/.local/opt/go1.27.4/bin/go",
-      "started_utc": "2026-12-03T09:48:48Z",
-      "finished_utc": "2026-12-03T09:48:48Z",
+      "started_utc": "2026-12-03T10:23:38Z",
+      "finished_utc": "2026-12-03T10:23:39Z",
       "exit": 0,
       "log": "docs/release/rc2/evidence/verify-reproducibility.log",
       "unit": "run",
@@ -690,17 +882,19 @@
       "failed_by_exit": false,
       "failed_by_log": false,
       "ok": true,
-      "waived": null,
+      "waived": false,
+      "waiver_reason": null,
       "reported": {},
-      "note": "make verify-reproducibility: the committed HEAD (5b97179) builds to the same wasm as the candidate, from two git-archive copies in different directories"
+      "note": "make verify-reproducibility: the committed base (HEAD 1538d16) builds to the same wasm from two git-archive copies in different directories"
     }
   ],
+  "waivers_file": "docs/release/rc2/waivers.json",
   "evidence_directory": "docs/release/rc2/evidence",
   "package": {
     "file": "dist/pursae-web-app-0.1.0-rc.2.zip",
-    "sha256": "b1db5dc444006eeff075e00171b5c7bc66950f02cb9072980f5e2af5b9f70ab3",
-    "size": 2316407,
-    "content_digest": "da170dbd4df1457d59c9b588fbaf98ce0f4ae3fd7ee85ace0e12a632ddd176ba",
+    "sha256": "b8529643d0ae0d1b4dcd19aa89d69820d08112fed853ed2449928953f090947b",
+    "size": 2320289,
+    "content_digest": "9e582d584f7ee94ec8c360c55c5c9c29690dc6d83688d3792d50bb8b57d95389",
     "signature": "OK",
     "signing_key": "sha256:c509f3e2b5b4f867518b2e775aa23fdf7b6b88179aa238837c5334f8bb148dde",
     "signing_key_label": "test key, not distribution",

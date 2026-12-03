@@ -189,8 +189,33 @@ func (u *adminUI) rows(rows []readiness) {
 	u.w(`</ul>`)
 }
 
+// siteLayout is the site-relative layout the admin scripts must use instead of
+// hard-coded root paths: an install at https://host/sub serves the uploads
+// directory and the REST API under /sub, and the Media Library picker, the
+// preview and the live check all have to follow.
+type siteLayout struct {
+	Home    string `json:"home"`
+	Uploads string `json:"uploads"`
+	Rest    string `json:"rest"`
+}
+
+// layoutFor derives the layout from the configured site URL, using the same
+// prefix rule as the live check. ok is false when the site URL cannot be used.
+func layoutFor(site string) (siteLayout, bool) {
+	root, err := url.Parse(site)
+	if err != nil || root.Host == "" || root.User != nil || (root.Scheme != "https" && root.Scheme != "http") {
+		return siteLayout{}, false
+	}
+	prefix := strings.TrimRight(root.EscapedPath(), "/")
+	if prefix != "" && !config.Internal(prefix+"/") {
+		return siteLayout{}, false
+	}
+	return siteLayout{Home: root.Scheme + "://" + root.Host, Uploads: prefix + "/wp-content/uploads/", Rest: prefix + "/wp-json/wp/v2/media"}, true
+}
+
 func renderAdmin(s config.State, step int, issues []string, justPublished, confirmUnpublish bool, l translator) string {
 	u := &adminUI{l: l, site: home()}
+	layout, _ := layoutFor(u.site)
 	c := s.Draft
 	normalized, check := config.Normalize(c, u.site)
 	diff := s.Live == nil || len(check) > 0 || !equalPublication(*s.Live, normalized)
@@ -207,7 +232,7 @@ func renderAdmin(s config.State, step int, issues []string, justPublished, confi
 			status, kind = l("Unpublished draft changes", "Yayımlanmamış taslak değişiklikleri"), "warn"
 		}
 	}
-	u.w(`<div id="pwa-admin-screen" data-lang="` + l("en", "tr") + `"><input type="hidden" name="pwa_step" value="` + strconv.Itoa(step) + `"><header class="pwa-masthead"><p>` + esc(descriptions[0]) + `</p><span class="pwa-pill pwa-` + kind + `">` + esc(status) + `</span></header>`)
+	u.w(`<div id="pwa-admin-screen" data-lang="` + l("en", "tr") + `" data-pwa-home="` + esc(layout.Home) + `" data-pwa-uploads="` + esc(layout.Uploads) + `" data-pwa-rest="` + esc(layout.Rest) + `"><input type="hidden" name="pwa_step" value="` + strconv.Itoa(step) + `"><header class="pwa-masthead"><p>` + esc(descriptions[0]) + `</p><span class="pwa-pill pwa-` + kind + `">` + esc(status) + `</span></header>`)
 	u.w(`<nav class="pwa-tabs" aria-label="` + u.say("Web App navigation", "Web App gezinme") + `">`)
 	for i, n := range names {
 		active := ""

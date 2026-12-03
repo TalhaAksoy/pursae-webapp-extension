@@ -1,11 +1,11 @@
 {
   "name": "provenance",
   "command": "make provenance PUBLIC_KEY=/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.pub GO=/home/alha/.local/opt/go1.27.4/bin/go",
-  "started_utc": "2026-12-03T09:52:11Z",
-  "finished_utc": "2026-12-03T09:52:11Z",
+  "started_utc": "2026-12-03T10:27:54Z",
+  "finished_utc": "2026-12-03T10:27:55Z",
   "exit": 0,
   "log": "provenance.log",
-  "note": "make provenance on the final working tree (whole-tree and build-input checksums)",
+  "note": "make provenance on the final candidate and working tree (whole-tree and build-input checksums, zip timestamps read from the archive)",
   "scrubbed": [
     "password/secret values",
     "Cookie and Set-Cookie headers",

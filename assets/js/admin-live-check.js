@@ -375,7 +375,10 @@
   }
 
   // Images come from the published snapshot, never from the live response, and
-  // must resolve inside this site's Media Library path.
+  // must resolve inside this site's Media Library path. The rule is the shared
+  // validator (assets/js/media-url.js) so the live check accepts exactly what
+  // the Go validator accepted when the configuration was published.
+  const media = globalThis.pursaeMediaURL?.create({home: location.origin, uploads: snapshot.uploads});
   async function verifyImages(manifest, signal, violations) {
     const uploads = snapshot.uploads;
     if (typeof uploads !== 'string' || !uploads.startsWith('/') || !uploads.endsWith('/wp-content/uploads/')
@@ -400,7 +403,8 @@
       const step = resource.role === 'icon' ? 2 : 3;
       let url = null;
       try { url = new URL(resource.src, manifest); } catch { url = null; }
-      if (!url || url.origin !== manifest.origin || !imageQuery(url.search) || url.hash || !url.pathname.startsWith(uploads)) {
+      const kept = media ? media.upload(resource.src) : null;
+      if (!url || !kept || url.origin !== manifest.origin) {
         row('error', t('A published image is outside this site’s uploads', 'Yayımlanan bir görsel bu sitenin yüklemeleri dışında'), label + ' · ' + t('Publish the image from this site’s Media Library so only upload paths are requested.', 'Yalnızca yükleme yollarının istenmesi için görseli bu sitenin Medya Kitaplığı’ndan yayımlayın.'), review(step));
         continue;
       }

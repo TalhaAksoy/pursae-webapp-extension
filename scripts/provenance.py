@@ -99,8 +99,11 @@ def toolchain(root: Path) -> tuple[dict, str]:
     }, go_bin
 
 
-BUILD_INPUT_EXCLUDES = ("docs/", "dist/", "release/", "scripts/", "tests/", ".build/", ".tools/", "__pycache__/")
-BUILD_INPUT_FILES_EXCLUDED = {"plugin.wasm", "go.work", "go.work.sum"}
+# The files that actually determine the packaged bytes and the compiled module.
+# Everything else (docs, evidence, scripts, tests, the built wasm, go.work) is
+# recorded by its Git commit instead. The predicate and the note below are the
+# same list; build_inputs_files shows the concrete result.
+BUILD_INPUT_EXACT = {"plugin.json", "readme.md", "go.mod", "go.sum"}
 # Generated outputs: they are what this script produces, so hashing them would make
 # the recorded value change on every run instead of describing the source tree.
 GENERATED_PREFIXES = ("docs/release/rc2/evidence/",)
@@ -108,9 +111,8 @@ GENERATED_FILES = {"docs/release/rc2/provenance.json", "docs/release/rc2/test-re
 
 
 def is_build_input(name: str) -> bool:
-    if name in BUILD_INPUT_FILES_EXCLUDED:
-        return False
-    return not name.startswith(BUILD_INPUT_EXCLUDES)
+    # Test files do not reach the wasm, so they are not build inputs.
+    return name in BUILD_INPUT_EXACT or name.startswith("assets/") or (name.endswith(".go") and not name.endswith("_test.go"))
 
 
 def working_tree_state(root: Path) -> dict:
@@ -150,10 +152,14 @@ def working_tree_state(root: Path) -> dict:
         "working_tree_file_count": len(entries),
         "build_inputs_sha256": build_digest,
         "build_inputs_file_count": len(build_entries),
+        "build_inputs_files": [entry.split("  ", 1)[1] for entry in build_entries],
         "build_inputs_note": (
-            "same scheme restricted to the files that actually determine the packaged bytes "
-            "(plugin.json, readme.md, assets/**, *.go, internal/**, go.mod); docs, tests, scripts "
-            "and evidence are excluded, so this value does not change when evidence is added"
+            "every tracked or non-ignored untracked file whose name is plugin.json, readme.md, "
+            "go.mod or go.sum, that lives under assets/, or that ends with .go but not _test.go "
+            "(tests are not compiled into the wasm); build_inputs_files "
+            "is that exact list. Docs, evidence, scripts, tests, plugin.wasm and go.work are "
+            "deliberately excluded: the packaged bytes are covered by the package sha256 and the "
+            "wasm sha256 below, and those files are covered by the commit recorded above"
         ),
         "working_tree_sha256_note": (
             "sha256 of the sorted '<sha256>  <path>' lines of every tracked and "
@@ -221,6 +227,25 @@ def public_key_fingerprint(pub: Path) -> dict:
     }
 
 
+def zip_entry_timestamps(package: Path) -> dict:
+    """Read the DOS timestamps the packer actually wrote; measured, not assumed."""
+    with zipfile.ZipFile(package) as archive:
+        stamps = sorted({entry.date_time for entry in archive.infolist()})
+    zero = all(stamp[1] == 0 and stamp[2] == 0 for stamp in stamps)
+    return {
+        "unique_entry_timestamps": [list(stamp) for stamp in stamps],
+        "format": "DOS date/time as decoded by Python's zipfile: (year, month, day, hour, minute, second)",
+        "zero_month_and_day": zero,
+        "note": (
+            "upstream 'pursae plugin pack' creates every zip entry with zip.FileHeader{Name, Method} "
+            "and no Modified time (wpgo/internal/plugins/package.go WritePackage), so Go's archive/zip "
+            "writes 0 into the DOS date field and the entries decode as 1980-00-00 00:00. That is "
+            "upstream behaviour, not patched here; it is what makes the package bytes deterministic. "
+            "unzip(1) prints it as 1980-00-00."
+        ) if zero else "the packer wrote explicit timestamps",
+    }
+
+
 def assets_from_package(package: Path) -> list:
     with zipfile.ZipFile(package) as archive:
         manifest = json.loads(archive.read("plugin.json"))
@@ -275,6 +300,15 @@ def main() -> None:
         die(f"packaged plugin.json says {packaged_manifest['version']}, expected {version}")
 
     wasm_bytes = wasm.read_bytes()
+    wasm_sha = hashlib.sha256(wasm_bytes).hexdigest()
+    # (c) the package must contain exactly the wasm this run measured on disk.
+    with zipfile.ZipFile(package) as archive:
+        packaged_wasm = hashlib.sha256(archive.read("plugin.wasm")).hexdigest()
+    if packaged_wasm != wasm_sha:
+        die(
+            f"{package.name} contains plugin.wasm {packaged_wasm}, but {wasm.name} on disk is {wasm_sha}; "
+            "the package is not the build being described -- rebuild with 'make package SIGNING_KEY=...'"
+        )
     data = {
         "schema": 1,
         "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
@@ -289,7 +323,7 @@ def main() -> None:
         "artifact": {
             "wasm": {
                 "file": wasm.name,
-                "sha256": hashlib.sha256(wasm_bytes).hexdigest(),
+                "sha256": wasm_sha,
                 "size": len(wasm_bytes),
                 "magic": wasm_bytes[:4].hex(),
                 "target": "wasip1/wasm, c-shared reactor",
@@ -304,6 +338,9 @@ def main() -> None:
                 "content_digest": verification["content_digest"],
                 "signature": "OK" if verification["signature_ok"] else "FAILED",
                 "verify_first_line": verification["first_line"],
+                "packaged_wasm_sha256": packaged_wasm,
+                "packaged_wasm_matches_plugin_wasm": packaged_wasm == wasm_sha,
+                "zip_entry_timestamps": zip_entry_timestamps(package),
             },
             "assets": assets,
         },
@@ -316,7 +353,6 @@ def main() -> None:
             "go_minimum_from_go_mod": os.environ.get("GO_MIN"),
             "go_recommended": os.environ.get("GO_RECOMMENDED"),
             "node_minimum_major_from_make_doctor": os.environ.get("NODE_MIN_MAJOR"),
-            "only_these_versions_were_used": True,
             "pack_command": "pursae plugin pack -dir . -wasm plugin.wasm -key <private key> -out <zip>",
             "zip_timestamps": "fixed (1980-01-01); Ed25519 signatures are deterministic",
         },

@@ -1,0 +1,14 @@
+{
+  "name": "upgrade-rollback-recovery",
+  "command": "python3 tests/release/upgrade_rollback.py strip-version-publish",
+  "started_utc": "2026-12-03T10:26:53Z",
+  "finished_utc": "2026-12-03T10:26:53Z",
+  "exit": 0,
+  "log": "upgrade-rollback-recovery.log",
+  "note": "rollback recovery on rc.1: the state rc.2 published (restored byte-for-byte from the rc.2 capture) makes rc.1 answer 503 because rc.1's validator rejects every query; re-saving the images without the version through the normal admin forms restores a 200 manifest",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

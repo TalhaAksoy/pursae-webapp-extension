@@ -1,11 +1,11 @@
 {
   "name": "tls-matrix",
   "command": "node tests/release/live_matrix.mjs",
-  "started_utc": "2026-12-03T09:46:47Z",
-  "finished_utc": "2026-12-03T09:47:01Z",
+  "started_utc": "2026-12-03T10:22:00Z",
+  "finished_utc": "2026-12-03T10:22:15Z",
   "exit": 0,
   "log": "tls-matrix.log",
-  "note": "23-case live-check matrix through the loopback HTTPS reverse proxy in Chromium 158, plus the cache-recovery extension (partial upload, proxy-cached config A, purge to config B, withdrawal before/after purge); fixture page cache flushed first",
+  "note": "23-case live-check matrix through the loopback HTTPS reverse proxy in Chromium 158, plus the cache-recovery extension (partial upload, proxy-cached configuration A, purge to configuration B, withdrawal before/after purge); fixture page cache flushed first",
   "scrubbed": [
     "password/secret values",
     "Cookie and Set-Cookie headers",

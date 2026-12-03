@@ -1,11 +1,11 @@
 {
   "name": "live-check-versioned-media",
   "command": "node tests/live-check-browser.mjs",
-  "started_utc": "2026-12-03T09:43:25Z",
-  "finished_utc": "2026-12-03T09:43:26Z",
+  "started_utc": "2026-12-03T10:25:35Z",
+  "finished_utc": "2026-12-03T10:25:35Z",
   "exit": 0,
   "log": "live-check-versioned-media.log",
-  "note": "real-engine live check on the rc.2 package with a Media Library ?v= image in the published manifest (harness updated: only Pursae's own single v= parameter is allowed on a fetched media URL)",
+  "note": "real-engine live check on the rc.2 package with a Media Library ?v= image in the published manifest; only Pursae's own single v= parameter may appear on a fetched media URL",
   "scrubbed": [
     "password/secret values",
     "Cookie and Set-Cookie headers",

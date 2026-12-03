@@ -1,11 +1,11 @@
 {
   "name": "live-standard",
   "command": "python3 tests/live.py",
-  "started_utc": "2026-12-03T09:36:42Z",
-  "finished_utc": "2026-12-03T09:36:42Z",
+  "started_utc": "2026-12-03T10:18:58Z",
+  "finished_utc": "2026-12-03T10:18:59Z",
   "exit": 0,
   "log": "live-standard.log",
-  "note": "rc.2 candidate on a fresh stock fixture; standard publish flow",
+  "note": "standard publish flow (19 HTTP assertions) on a fresh stock fixture with the rc.2 candidate",
   "scrubbed": [
     "password/secret values",
     "Cookie and Set-Cookie headers",

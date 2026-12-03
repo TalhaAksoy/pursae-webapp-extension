@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "description": [
+    "Known-failing harness runs that are recorded but never counted as passing.",
+    "report_tests.py reads only this file: a sidecar under evidence/ cannot waive itself.",
+    "Every entry needs a run name (the evidence sidecar name) and a reviewer-visible reason;",
+    "an entry that does not match a recorded run is an error, so the list cannot be used to hide",
+    "work that was never done. Waived runs stay visible in test-results.json under totals.waived."
+  ],
+  "waivers": [
+    {
+      "run": "upgrade-compare-rollback",
+      "reason": "This comparison is EXPECTED to differ. It compares the state rc.2 published with a Media Library ?v= icon URL against the same database after rolling back to rc.1: the stored option is byte-identical (SAME) but rc.1's validator rejects every query, so its manifest answers 503. That difference is the documented downgrade limitation (docs/release/upgrade-and-rollback.md, known-limitations item 12), and evidence/upgrade-rollback-recovery.log shows the recovery. The comparison tool exits 1 because it found real differences; waiving keeps them visible without claiming they passed."
+    }
+  ]
+}

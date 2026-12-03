@@ -1,8 +1,8 @@
 {
   "name": "browser",
   "command": "node tests/browser.mjs",
-  "started_utc": "2026-12-03T09:37:20Z",
-  "finished_utc": "2026-12-03T09:37:21Z",
+  "started_utc": "2026-12-03T10:19:02Z",
+  "finished_utc": "2026-12-03T10:19:02Z",
   "exit": 0,
   "log": "browser.log",
   "note": "headless Chromium 158 CDP against the published rc.2 fixture after a Pursae Cache flush; installability diagnostics",

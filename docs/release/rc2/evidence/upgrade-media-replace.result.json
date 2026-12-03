@@ -1,11 +1,11 @@
 {
   "name": "upgrade-media-replace",
   "command": "python3 tests/release/upgrade_rollback.py replaced-media-publish /tmp/replacement-192.png",
-  "started_utc": "2026-12-03T09:42:36Z",
-  "finished_utc": "2026-12-03T09:42:37Z",
+  "started_utc": "2026-12-03T10:25:34Z",
+  "finished_utc": "2026-12-03T10:25:35Z",
   "exit": 0,
   "log": "upgrade-media-replace.log",
-  "note": "rc.2 feature under test: replace an existing Media Library file, select its ?v= URL in the Branding step and publish",
+  "note": "rc.2 feature: replace an existing Media Library file (Pursae serves it under ?v=), select that URL in the Branding step and publish it",
   "scrubbed": [
     "password/secret values",
     "Cookie and Set-Cookie headers",

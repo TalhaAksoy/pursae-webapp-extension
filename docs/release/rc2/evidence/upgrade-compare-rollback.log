@@ -1,30 +1,30 @@
 left : /tmp/state-rc2v.json (| version          | 0.1.0-rc.2                                                                                                                   |)
 right: /tmp/state-rc1b.json (| version          | 0.1.0-rc.1                                                                                                                   |)
 SAME option bytes (stored plugin state)
-    left : 9a0b0c37535b71829ddfad6aecf62a0e16293d8f1b484b353f22cb6dc79d5fc8
-    right: 9a0b0c37535b71829ddfad6aecf62a0e16293d8f1b484b353f22cb6dc79d5fc8
-SAME identity
+    left : 812ea0e1016688af6984a1fc179da7081d5504f65f0cfeb2fe7e7352a3cdd7b4
+    right: 812ea0e1016688af6984a1fc179da7081d5504f65f0cfeb2fe7e7352a3cdd7b4
+DIFF identity
     left : {"id": "/", "locked_identity": "/", "scope": "/", "start_url": "/"}
-    right: {"id": "/", "locked_identity": "/", "scope": "/", "start_url": "/"}
+    right: {"id": null, "locked_identity": "/", "scope": null, "start_url": null}
 SAME draft name
-    left : Fixture tab A 1796290901055253030
-    right: Fixture tab A 1796290901055253030
+    left : Fixture tab A 1796293515790531021
+    right: Fixture tab A 1796293515790531021
 SAME state updated timestamp
-    left : 2026-12-03T09:42:36Z
-    right: 2026-12-03T09:42:36Z
+    left : 2026-12-03T10:25:34Z
+    right: 2026-12-03T10:25:34Z
 SAME live name
-    left : Fixture tab A 1796290901055253030
-    right: Fixture tab A 1796290901055253030
-SAME manifest bytes
-    left : 6ee7289a844db371bf5db7e2fd6c2e9317154b3a0ceff4da7a1182076d3ebd47
-    right: 6ee7289a844db371bf5db7e2fd6c2e9317154b3a0ceff4da7a1182076d3ebd47
-SAME manifest status/content type
+    left : Fixture tab A 1796293515790531021
+    right: Fixture tab A 1796293515790531021
+DIFF manifest bytes
+    left : 5b698e58b10769f5ecb69a0ca28714355ffa5e9067d4969c1a3252dd8bac58e1
+    right: 5390ed022676d79bef35a77368707c278c545c16a4428d1a1b7be86bd9973b29
+DIFF manifest status/content type
     left : 200 application/json; charset=UTF-8
-    right: 200 application/json; charset=UTF-8
+    right: 503 application/json; charset=UTF-8
 SAME manifest link hrefs
     left : ["/wp-json/pursae-web-app/v1/manifest"]
     right: ["/wp-json/pursae-web-app/v1/manifest"]
-SAME served media
-    left : [["/wp-content/uploads/2026/12/icon192.png?v=mx7d98xu", "f52ebfa3737cbaacec6db816bf456c68032b7fb1e7e33500a53627cf5abe8059", "192x192", 200, "image/png"], ["/wp-content/uploads/2026/12/icon512.png", "3183b3ae6b6fd04b07a24ef5dd57610289695418ef1709c53e6720b46d0ccea7", "512x512", 200, "image/png"], ["/wp-content/uploads/2026/12/mobile.png", "f067dbdb3f4350c4b2eda15e89d9b0fe94096d21afb37e477be07ff3b3325d8f", "720x1280", 200, "image/png"], ["/wp-content/uploads/2026/12/desktop.png", "5d33beb2f0325d8d92d2af0a578dd5dec5cd1b8f28b203a46c3010b49a41eac8", "1280x720", 200, "image/png"]]
-    right: [["/wp-content/uploads/2026/12/icon192.png?v=mx7d98xu", "f52ebfa3737cbaacec6db816bf456c68032b7fb1e7e33500a53627cf5abe8059", "192x192", 200, "image/png"], ["/wp-content/uploads/2026/12/icon512.png", "3183b3ae6b6fd04b07a24ef5dd57610289695418ef1709c53e6720b46d0ccea7", "512x512", 200, "image/png"], ["/wp-content/uploads/2026/12/mobile.png", "f067dbdb3f4350c4b2eda15e89d9b0fe94096d21afb37e477be07ff3b3325d8f", "720x1280", 200, "image/png"], ["/wp-content/uploads/2026/12/desktop.png", "5d33beb2f0325d8d92d2af0a578dd5dec5cd1b8f28b203a46c3010b49a41eac8", "1280x720", 200, "image/png"]]
-{"comparison": "identical", "differences": 0, "fields": 9}
+DIFF served media
+    left : [["/wp-content/uploads/2026/12/icon192.png?v=mx7esi4w", "a1f5c1898f33ae5cc9d0cdd04dde694ecb7dd9a417bff944fd98d00ee8121cb2", "192x192", 200, "image/png"], ["/wp-content/uploads/2026/12/icon512.png", "c76ac2f604bc7f57f613eb8d060e6a4a6b353aeb7209d05662a20742640c5594", "512x512", 200, "image/png"], ["/wp-content/uploads/2026/12/mobile.png", "4d7a4a660b1474b2f1a586cc2fbbdc5bbdc66de133a11f7d094c56820bf7cb19", "720x1280", 200, "image/png"], ["/wp-content/uploads/2026/12/desktop.png", "d5392879b7f9f0c1ead29b7f2554c18c915cdafd2988eda0658e36f4279ccbf1", "1280x720", 200, "image/png"]]
+    right: []
+{"comparison": "different", "differences": 4, "fields": 9}

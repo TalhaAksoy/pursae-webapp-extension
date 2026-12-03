@@ -1,0 +1,6 @@
+$ make test GO=/home/alha/.local/opt/go1.27.4/bin/go
+
+error: go.work is missing; run 'make bootstrap' first.
+make: *** [Makefile:97: test] Error 1
+
+[make exit 2]

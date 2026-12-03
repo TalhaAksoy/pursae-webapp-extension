@@ -1,4 +1,4 @@
-== before ==
+== before (the plugin must already be active) ==
 | status           | active                                                                                                                       |
 | version          | 0.1.0-rc.2                                                                                                                   |
 == deactivate ==
@@ -11,7 +11,7 @@ Success: Plugin 'pursae-web-app' activated.
 Running servers load it within about 20 seconds.
 == restart server ==
 server healthy
-== after ==
+== after (must be active again) ==
 | status           | active                                                                                                                       |
 | version          | 0.1.0-rc.1                                                                                                                   |
 == cache flush ==

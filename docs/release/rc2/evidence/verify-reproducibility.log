@@ -1,5 +1,6 @@
-reproducibility: note: the working tree has uncommitted changes; this target builds HEAD (5b971790eb8e3bc449d3c30f93b422c6ec3126c3) via git archive and ignores them
-reproducibility: HEAD 5b971790eb8e3bc449d3c30f93b422c6ec3126c3
+sdk-check: SDK ../pursae at v0.6.6 (869ab73a0e28bd1f41cf3357fcf4761d766ea4d4), clean, used by go.work
+reproducibility: note: the working tree has uncommitted changes; this target builds HEAD (1538d1680e59426d0fb185125c4fd0bd0b4577dd) via git archive and ignores them
+reproducibility: HEAD 1538d1680e59426d0fb185125c4fd0bd0b4577dd
 reproducibility: toolchain go1.27.4 (recommended go1.27.4, go.mod minimum go1.27.1)
 reproducibility: flags GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 GOFLAGS= go build -trimpath -buildvcs=false -buildmode=c-shared
 reproducibility: building in /home/alha/Projects/denemelik/pursae-extension/.build/repro/a

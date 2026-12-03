@@ -1,8 +1,8 @@
 {
   "name": "tls-publish",
   "command": "python3 tests/live.py",
-  "started_utc": "2026-12-03T09:46:19Z",
-  "finished_utc": "2026-12-03T09:46:20Z",
+  "started_utc": "2026-12-03T10:21:56Z",
+  "finished_utc": "2026-12-03T10:21:57Z",
   "exit": 0,
   "log": "tls-publish.log",
   "note": "live.py standard publish flow over the loopback HTTPS reverse proxy (https://localhost:18443 -> 127.0.0.1:18833) on the rc.2 candidate; TLS trusted via the local test CA only",

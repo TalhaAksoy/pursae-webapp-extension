@@ -1,7 +1,8 @@
-== before ==
+== before (the plugin must already be active) ==
+| status           | active                                                                                                                       |
 | version          | 0.1.0-rc.1                                                                                                                   |
 == deactivate ==
-Warning: plugin 'pursae-web-app' isn't active.
+Success: Plugin 'pursae-web-app' deactivated.
 == install /home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.2.zip --force ==
 Success: Updated pursae-web-app to 0.1.0-rc.2.
 Running servers pick up a new version of an active plugin within about 20 seconds.
@@ -10,7 +11,7 @@ Success: Plugin 'pursae-web-app' activated.
 Running servers load it within about 20 seconds.
 == restart server ==
 server healthy
-== after ==
+== after (must be active again) ==
 | status           | active                                                                                                                       |
 | version          | 0.1.0-rc.2                                                                                                                   |
 == cache flush ==

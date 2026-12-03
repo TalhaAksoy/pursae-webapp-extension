@@ -55,9 +55,11 @@ WASM_FLAGS := -trimpath -buildvcs=false -buildmode=c-shared
 
 export GO NODE PYTHON PURSAE PURSAE_SOURCE PURSAE_REF PURSAE_COMMIT PURSAE_REPO \
 	SIGNING_KEY PUBLIC_KEY GO_MIN GO_RECOMMENDED NODE_MIN_MAJOR NODE_RECOMMENDED \
-	PURSAE_IS_DEFAULT ROOT DIST BUILD_ROOT VERSION
+	PURSAE_IS_DEFAULT ROOT DIST BUILD_ROOT VERSION ZIP WASM FORCE
 
-.PHONY: help bootstrap setup doctor build lint test package verify verify-beta \
+# Every target that compiles or signs the plugin first proves that the SDK
+# checkout is the pinned, clean upstream commit and that go.work uses it.
+.PHONY: help bootstrap setup doctor sdk-check build lint test package verify verify-beta \
 	verify-reproducibility verify-package-reproducibility provenance report-tests clean
 
 help: ## List the targets
@@ -74,42 +76,43 @@ setup: bootstrap ## Alias of bootstrap (kept for older instructions)
 doctor: ## Check the toolchain, CLI, SDK checkout, go.work and dist
 	@bash scripts/doctor.sh
 
-build: ## Compile plugin.wasm with the official CLI's go build command
+sdk-check: ## Refuse to build unless the SDK pin, cleanliness and go.work are correct
+	@bash scripts/check-sdk.sh
+
+build: sdk-check ## Compile plugin.wasm with the official CLI's go build command
 	@test -f go.work || { echo "error: go.work is missing; run 'make bootstrap' first." >&2; exit 1; }
 	GOFLAGS= $(WASM_ENV) $(GO) build $(WASM_FLAGS) -o "$(WASM)" .
 
 lint: ## gofmt check, go vet and node --check
+	@test -f go.work || { echo "error: go.work is missing; run 'make bootstrap' first." >&2; exit 1; }
 	@test -x "$(GOFMT)" || { echo "error: gofmt not found at $(GOFMT); pass GO=/path/to/go" >&2; exit 1; }
 	@files=$$(find . -type f -name '*.go' -not -path './.build/*' -not -path './.tools/*'); \
 		bad=$$($(GOFMT) -l $$files); \
 		if [ -n "$$bad" ]; then echo "gofmt needed for:"; echo "$$bad"; exit 1; fi
 	$(GO) vet ./...
 	@for file in assets/js/*.js tests/*.mjs tests/release/*.mjs; do $(NODE) --check "$$file" || exit 1; done
+	@for file in scripts/*.sh tests/release/*.sh; do bash -n "$$file" || exit 1; done
 	@PYTHONPYCACHEPREFIX="$(BUILD_ROOT)/pycache" $(PYTHON) -m py_compile scripts/*.py tests/release/*.py && echo "python: syntax ok"
 
 test: ## Unit tests (Go and Node)
+	@test -f go.work || { echo "error: go.work is missing; run 'make bootstrap' first." >&2; exit 1; }
 	$(GO) test ./...
 	$(NODE) --test tests/*.test.mjs
 
-package: build ## Build and sign dist/pursae-web-app-<version>.zip
+package: build ## Build and sign dist/pursae-web-app-<version>.zip (never silently replaced)
 	@test -n "$(VERSION)" || { echo "error: could not read \"version\" from plugin.json (is $(NODE) available?)" >&2; exit 1; }
 	@test -n "$(SIGNING_KEY)" && test -f "$(SIGNING_KEY)" || { echo "error: SIGNING_KEY=<private key> must point to an existing file" >&2; exit 1; }
-	@mkdir -p "$(DIST)"
-	@if [ -e "$(ZIP)" ] && [ ! -w "$(ZIP)" ]; then \
-		echo "error: $(ZIP) exists and is read-only (a preserved release artifact)." >&2; \
-		echo "       Refusing to overwrite it; move it aside deliberately or build a different VERSION." >&2; \
-		exit 1; fi
-	$(PURSAE) plugin pack -dir . -wasm "$(WASM)" -key "$(SIGNING_KEY)" -out "$(ZIP)"
+	@bash scripts/pack.sh
 
 verify: ## Verify the signed ZIP against PUBLIC_KEY
 	@test -n "$(PUBLIC_KEY)" && test -f "$(PUBLIC_KEY)" || { echo "error: PUBLIC_KEY=<public key> must point to an existing file" >&2; exit 1; }
 	@test -n "$(VERSION)" || { echo "error: could not read \"version\" from plugin.json" >&2; exit 1; }
 	$(PURSAE) plugin verify -pub "$(PUBLIC_KEY)" "$(ZIP)"
 
-verify-reproducibility: ## Build HEAD twice in different dirs and compare wasm hashes
+verify-reproducibility: sdk-check ## Build HEAD twice in different dirs and compare wasm hashes
 	@bash scripts/reproducibility.sh
 
-verify-package-reproducibility: ## Build the signed package twice from this tree and compare zip hashes
+verify-package-reproducibility: sdk-check ## Build the signed package twice from this tree and compare zip hashes
 	@test -n "$(SIGNING_KEY)" && test -f "$(SIGNING_KEY)" || { echo "error: SIGNING_KEY=<private key> must point to an existing file" >&2; exit 1; }
 	@bash scripts/package-reproducibility.sh
 
@@ -126,13 +129,15 @@ report-tests: ## Run the Go/Node suites and write docs/release/rc2/test-results.
 	$(PYTHON) scripts/report_tests.py
 
 # Host/device release gates are intentionally separate; see docs/release/test-environments.md.
-verify-beta: test ## Full release gate (format, vet, race, package, verification)
+verify-beta: sdk-check test ## Full release gate (format, vet, race, package, verification)
+	@test -f go.work || { echo "error: go.work is missing; run 'make bootstrap' first." >&2; exit 1; }
 	@test -x "$(GOFMT)" || { echo "error: gofmt not found at $(GOFMT)" >&2; exit 1; }
 	@test -z "$$($(GOFMT) -l *.go internal/config/*.go)"
 	bash -n tests/release/fixture.sh
 	$(GO) vet ./...
 	$(GO) test -race ./...
 	@for file in assets/js/*.js tests/*.mjs tests/release/*.mjs; do $(NODE) --check "$$file" || exit 1; done
+	@for file in scripts/*.sh tests/release/*.sh; do bash -n "$$file" || exit 1; done
 	@PYTHONPYCACHEPREFIX="$(BUILD_ROOT)/pycache" $(PYTHON) -m py_compile scripts/*.py tests/release/*.py
 	$(MAKE) package verify
 	$(PYTHON) tests/release/package_check.py "$$(command -v $(PURSAE))" "$(ZIP)" "$(PUBLIC_KEY)"
