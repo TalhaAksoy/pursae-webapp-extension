@@ -1,4 +1,6 @@
 /dist/
+/.tools/
+/.build/
 /go.work
 /go.work.sum
 *.key

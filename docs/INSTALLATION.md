@@ -14,16 +14,50 @@ Publishing can be reversed from the dashboard. Unpublish, purge caches, then dea
 
 ## Build yourself
 
-Go 1.27.4, Node.js and the official Pursae v0.6.6 binary. Check out the SDK at
-`869ab73a0e28bd1f41cf3357fcf4761d766ea4d4` (tag `v0.6.6`). From this source directory:
+Requires Go 1.27.4 (minimum 1.27.1, as declared in `go.mod`), Node.js (minimum
+major 20; 24.22.1 verified), git, make and Python 3 for the full gate. The SDK is
+checked out at `869ab73a0e28bd1f41cf3357fcf4761d766ea4d4` (tag `v0.6.6`). From
+this source directory:
 
 ```sh
-make setup PURSAE_SOURCE=/path/to/pursae
-make test
-pursae plugin keygen -out /private/directory/pwa-signing
-make package verify SIGNING_KEY=/private/directory/pwa-signing.key PUBLIC_KEY=/private/directory/pwa-signing.pub
+# Clones/verifies ../pursae, builds the official CLI into .tools/bin/pursae and
+# writes the gitignored go.work. Pass GO=... when Go is not on PATH.
+make bootstrap GO=/path/to/go
+make doctor    GO=/path/to/go
+
+make build          # plugin.wasm
+make lint test
+make verify-reproducibility
+
+# Full release gate; the ZIP version is read from plugin.json.
+make verify-beta SIGNING_KEY=/private/directory/pwa-signing.key PUBLIC_KEY=/private/directory/pwa-signing.pub
 ```
 
-`pursae plugin build` invokes the WASI reactor toolchain and packages asset digests. Import only the public key onto sites; keep the private key backed up and out of source and build directories. To verify an existing artifact: `make verify PUBLIC_KEY=dist/alpha-signing.pub`. Never enable unsigned installation on a production site.
+The bootstrap-built CLI creates the signing key (keep it outside the repository;
+its private file is mode 0600):
+
+```sh
+mkdir -p -m 700 "$HOME/.config/pursae-web-app/test-signing"
+.tools/bin/pursae plugin keygen -out "$HOME/.config/pursae-web-app/test-signing/pwa-signing"
+make package verify \
+  SIGNING_KEY="$HOME/.config/pursae-web-app/test-signing/pwa-signing.key" \
+  PUBLIC_KEY="$HOME/.config/pursae-web-app/test-signing/pwa-signing.pub"
+```
+
+`make build` runs the official CLI's WASI reactor command
+(`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 go build -buildmode=c-shared`) with
+`-trimpath -buildvcs=false`, and `make package` packs the result with the
+official `pursae plugin pack`, including asset digests. The flags and the rc.1
+wasm provenance are documented in
+[docs/release/rc2/wasm-provenance.md](release/rc2/wasm-provenance.md); the
+toolchain table and clean-machine setup are in
+[docs/release/rc2/build-environment.md](release/rc2/build-environment.md). Doubt
+about a checkout is resolved by `make doctor`, not by guessing.
+
+Import only the public key onto sites; keep the private key backed up and out of
+source and build directories. To verify an existing artifact: `make verify
+PUBLIC_KEY=dist/alpha-signing.pub`. `make package` refuses to overwrite an
+existing read-only artifact, so the preserved rc.1 ZIP cannot be clobbered.
+Never enable unsigned installation on a production site.
 
 For local tests, run the signed package in a disposable instance; see the prerequisites in `tests/live.py` and `tests/browser.mjs`. The reviewed core proposal is separate and should not be applied in the normal workflow.
