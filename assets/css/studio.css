@@ -1,0 +1,156 @@
+/* Web App Studio public/admin styling. Loaded lazily by studio-public.js.
+   Values come from validated colours and numbers set as CSS custom properties
+   (style.setProperty) by assets/js/renderer.js; no data is concatenated into a
+   style attribute. Safe-area insets keep the dialog clear of device notches,
+   and every transition is disabled for prefers-reduced-motion. */
+
+.pwa-studio-dialog {
+  box-sizing: border-box;
+  width: calc(100% - 2rem);
+  max-width: 32rem;
+  max-height: 88dvh;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pwa-studio-radius, 12px);
+  background: var(--pwa-studio-bg, Canvas);
+  color: var(--pwa-studio-text, CanvasText);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.pwa-studio-dialog::backdrop {
+  background: #0008;
+}
+
+.pwa-studio-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  padding: max(1.1rem, env(safe-area-inset-top)) max(1.1rem, env(safe-area-inset-right))
+    max(1.1rem, env(safe-area-inset-bottom)) max(1.1rem, env(safe-area-inset-left));
+  border-radius: var(--pwa-studio-radius, 12px);
+  background: var(--pwa-studio-bg, Canvas);
+  color: var(--pwa-studio-text, CanvasText);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.pwa-studio-card[data-pwa-studio-align="center"] { text-align: center; }
+.pwa-studio-card[data-pwa-studio-align="end"] { text-align: end; }
+
+.pwa-studio-card[data-pwa-studio-theme="light"] { color-scheme: light; }
+.pwa-studio-card[data-pwa-studio-theme="dark"] { color-scheme: dark; }
+
+.pwa-studio-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pwa-studio-card[data-pwa-studio-align="center"] .pwa-studio-head { justify-content: center; }
+.pwa-studio-card[data-pwa-studio-align="end"] .pwa-studio-head { justify-content: flex-end; }
+
+.pwa-studio-icon {
+  inline-size: 56px;
+  block-size: 56px;
+  border-radius: calc(var(--pwa-studio-radius, 12px) / 2);
+  object-fit: cover;
+  flex: none;
+}
+
+.pwa-studio-title {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.pwa-studio-origin,
+.pwa-studio-caption {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.pwa-studio-description {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.pwa-studio-shot {
+  margin: 0;
+  display: grid;
+  gap: 0.35rem;
+  justify-items: center;
+}
+
+.pwa-studio-screenshot {
+  max-inline-size: 100%;
+  max-block-size: 40dvh;
+  block-size: auto;
+  border-radius: calc(var(--pwa-studio-radius, 12px) / 1.5);
+}
+
+.pwa-studio-benefits-title,
+.pwa-studio-manual-title {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.pwa-studio-benefits {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+  text-align: start;
+}
+
+.pwa-studio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
+}
+
+.pwa-studio-install,
+.pwa-studio-close {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0.55rem 1.1rem;
+  border: 2px solid var(--pwa-studio-button, #184dab);
+  border-radius: var(--pwa-studio-radius, 12px);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pwa-studio-install {
+  background: var(--pwa-studio-button, #184dab);
+  color: var(--pwa-studio-button-text, #ffffff);
+}
+
+.pwa-studio-close {
+  background: transparent;
+  color: var(--pwa-studio-text, CanvasText);
+  border-color: var(--pwa-studio-accent, #184dab);
+}
+
+.pwa-studio-install:focus-visible,
+.pwa-studio-close:focus-visible {
+  outline: 3px solid var(--pwa-studio-accent, #bb5311);
+  outline-offset: 3px;
+}
+
+.pwa-studio-steps {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  text-align: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-studio-dialog,
+  .pwa-studio-card,
+  .pwa-studio-actions {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "head-empty": "\u003clink rel=\"manifest\" href=\"/wp-json/pursae-web-app/v1/manifest\"\u003e\n\u003clink rel=\"apple-touch-icon\" href=\"/wp-content/uploads/apple-180.png\"\u003e\n",
+  "head-existing-manifest": "\u003clink rel='manifest' href='/existing.json'\u003e\n",
+  "head-foreign": "\u003cmeta name=\"x\" content=\"y\"\u003e\n\u003clink rel=\"manifest\" href=\"/wp-json/pursae-web-app/v1/manifest\"\u003e\n\u003clink rel=\"apple-touch-icon\" href=\"/wp-content/uploads/apple-180.png\"\u003e\n",
+  "shortcode-custom": "\u003cdiv class=\"pwa-install-wrap pwa-align-center\"\u003e\u003ca hidden href=\"#pwa-install-help\" class=\"pwa-install pwa-large pwa-outline\"\u003eGet \u0026lt;the\u0026gt; app\u003c/a\u003e\u003c/div\u003e",
+  "shortcode-default": "\u003cdiv class=\"pwa-install-wrap pwa-align-start\"\u003e\u003ca hidden href=\"#pwa-install-help\" class=\"pwa-install pwa-normal pwa-solid\"\u003eInstall app\u003c/a\u003e\u003c/div\u003e",
+  "shortcode-invald": "\u003cdiv class=\"pwa-install-wrap pwa-align-start\"\u003e\u003ca hidden href=\"#pwa-install-help\" class=\"pwa-install pwa-normal pwa-solid\"\u003ex\u003c/a\u003e\u003c/div\u003e"
+}

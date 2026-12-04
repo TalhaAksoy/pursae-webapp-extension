@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"example.org/pursae-web-app/internal/config"
+	"example.org/pursae-web-app/internal/studio"
 )
 
 type translator func(string, string) string
@@ -213,7 +214,14 @@ func layoutFor(site string) (siteLayout, bool) {
 	return siteLayout{Home: root.Scheme + "://" + root.Host, Uploads: prefix + "/wp-content/uploads/", Rest: prefix + "/wp-json/wp/v2/media"}, true
 }
 
+// renderAdmin renders the admin screen without Studio state. It is kept for the
+// existing tests and for callers that have no Studio value; the admin handler
+// uses renderAdminWithStudio so the Studio revision is always rendered.
 func renderAdmin(s config.State, step int, issues []string, justPublished, confirmUnpublish bool, l translator) string {
+	return renderAdminWithStudio(s, studio.Defaults(), step, issues, justPublished, confirmUnpublish, l)
+}
+
+func renderAdminWithStudio(s config.State, st studio.State, step int, issues []string, justPublished, confirmUnpublish bool, l translator) string {
 	u := &adminUI{l: l, site: home()}
 	layout, _ := layoutFor(u.site)
 	c := s.Draft
@@ -232,7 +240,7 @@ func renderAdmin(s config.State, step int, issues []string, justPublished, confi
 			status, kind = l("Unpublished draft changes", "Yayımlanmamış taslak değişiklikleri"), "warn"
 		}
 	}
-	u.w(`<div id="pwa-admin-screen" data-lang="` + l("en", "tr") + `" data-pwa-home="` + esc(layout.Home) + `" data-pwa-uploads="` + esc(layout.Uploads) + `" data-pwa-rest="` + esc(layout.Rest) + `"><input type="hidden" name="pwa_step" value="` + strconv.Itoa(step) + `"><header class="pwa-masthead"><p>` + esc(descriptions[0]) + `</p><span class="pwa-pill pwa-` + kind + `">` + esc(status) + `</span></header>`)
+	u.w(`<div id="pwa-admin-screen" data-lang="` + l("en", "tr") + `" data-pwa-home="` + esc(layout.Home) + `" data-pwa-uploads="` + esc(layout.Uploads) + `" data-pwa-rest="` + esc(layout.Rest) + `"><input type="hidden" name="pwa_step" value="` + strconv.Itoa(step) + `"><input type="hidden" name="pwa_studio_revision" value="` + studioRevision(st) + `"><header class="pwa-masthead"><p>` + esc(descriptions[0]) + `</p><span class="pwa-pill pwa-` + kind + `">` + esc(status) + `</span></header>`)
 	u.w(`<nav class="pwa-tabs" aria-label="` + u.say("Web App navigation", "Web App gezinme") + `">`)
 	for i, n := range names {
 		active := ""

@@ -1,0 +1,1 @@
+<div class="pwa-install-wrap pwa-align-start"><a hidden href="#pwa-install-help" class="pwa-install pwa-normal pwa-solid">Uygulamayı yükle</a></div>

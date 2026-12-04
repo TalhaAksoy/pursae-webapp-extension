@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"html"
 	"reflect"
 	"strconv"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"example.org/pursae-web-app/internal/config"
+	"example.org/pursae-web-app/internal/studio"
 	"wpgo/sdk/go/wpgo"
 )
 
@@ -46,6 +48,10 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 	if err != nil {
 		return wpgo.AdminResponse{Notices: []wpgo.PageNotice{{Type: "error", Message: l("Web App storage could not be read. No settings were overwritten.", "Web App verisi okunamadı. Hiçbir ayarın üzerine yazılmadı.")}}}
 	}
+	// Studio data is read tolerantly. An unreadable value renders as the all-off
+	// defaults, is reported here, and is never overwritten by this request
+	// unless the administrator publishes a changed Studio draft.
+	st, studioErr := loadStudio()
 	if !s.InlineMedia {
 		migrateMedia(&s)
 	}
@@ -56,14 +62,19 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 	}
 	issues := []string{}
 	notices := []wpgo.PageNotice{}
+	if studioErr != nil {
+		notices = append(notices, wpgo.PageNotice{Type: "error", Message: l("Studio settings could not be read, so Studio is treated as off. The stored Studio value was not overwritten; fix or remove it before using Studio.", "Studio ayarları okunamadığı için Studio kapalı kabul edilir. Kayıtlı Studio değerinin üzerine yazılmadı; Studio’yu kullanmadan önce değeri düzeltin veya kaldırın.")})
+	}
 	justPublished := false
 	confirmUnpublish := false
+	publishing, unpublishing := false, false
 	if r.Method == "POST" {
 		action := r.Form["pwa_action"]
 		current, _ := strconv.Atoi(r.Form["pwa_step"])
 		destination, tabErr := strconv.Atoi(r.Form["pwa_tab"])
 		tab := tabErr == nil && destination >= 0 && destination <= 5
 		changed := false
+		corePending, pendingStudio := true, false
 		if current >= 0 && current <= 5 {
 			step = current
 		}
@@ -113,27 +124,106 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 				issues = append(issues, l("The published application identity cannot be changed.", "Yayımlanan uygulamanın kimliği değiştirilemez."))
 				break
 			}
-			if s.Live != nil && equalPublication(*s.Live, app) {
+			corePending = s.Live == nil || !equalPublication(*s.Live, app)
+			pendingStudio = studioPending(st)
+			if !corePending && !pendingStudio {
 				// Publishing an unchanged draft is a no-op, but it must not look
 				// like a silent failure: the administrator gets an explicit notice
 				// and nothing is written.
 				notices = append(notices, wpgo.PageNotice{Type: "info", Message: l("Already published; nothing changed.", "Zaten yayımlandı; değişiklik yok.")})
 				break
 			}
-			s.Live = &app
-			s.Identity = app.ID
-			s.Updated = time.Now().UTC().Format(time.RFC3339)
+			// A Studio draft that differs from its live copy is published in the
+			// same action, so the page revision that guarded the core form also
+			// guards the Studio data. Forms rendered before Studio existed (or
+			// with no pending Studio change) do not carry the field.
+			if pendingStudio && r.Form["pwa_studio_revision"] != studioRevision(st) {
+				issues = append(issues, l("The saved Studio settings changed in another tab or session, or this page was opened before an update. Nothing was saved. Review the latest settings below or reload the page before trying again.", "Kayıtlı Studio ayarları başka bir sekmede veya oturumda değişti ya da bu sayfa bir güncellemeden önce açıldı. Hiçbir şey kaydedilmedi. Tekrar denemeden önce aşağıdaki son ayarları inceleyin veya sayfayı yenileyin."))
+				break
+			}
+			// Only touch the core state when it actually changes; a Studio-only
+			// publish must leave the stored core bytes (and therefore the rendered
+			// revision) untouched.
+			if corePending {
+				s.Live = &app
+				s.Identity = app.ID
+				s.Updated = time.Now().UTC().Format(time.RFC3339)
+			}
 			changed = true
+			publishing = true
 			step = 0
 		case action == "unpublish" && current == 0 && s.Live != nil:
 			confirmUnpublish = true
 		case action == "unpublish_confirm" && current == 0 && s.Live != nil:
 			s.Live = nil
 			changed = true
+			unpublishing = true
 		}
 		if changed {
 			input := s.Draft
-			if err := wpgo.UpdateOption(settingsKey, s); err != nil {
+			ordered := publishing || unpublishing
+			studioToWrite := st
+			writeCore, writeStudio := true, false
+			switch {
+			case publishing:
+				studioToWrite = studio.Publish(st, time.Now())
+				writeCore = corePending
+				writeStudio = pendingStudio
+			case unpublishing:
+				// Unpublishing removes the public install metadata; leaving a
+				// published banner/dialog behind would advertise an app that is no
+				// longer published, so the live Studio copy is cleared in the same
+				// ordered action.
+				writeStudio = st.Live != nil
+				studioToWrite.Live = nil
+			}
+			var err error
+			if ordered {
+				err = publishOrder(s, studioToWrite, writeCore, writeStudio, writeOption)
+			} else {
+				err = writeOption(settingsKey, s)
+			}
+			switch {
+			case err == nil:
+				revision = stateRevision(s)
+				if ordered {
+					st = studioToWrite
+				}
+				msg := l("Draft saved.", "Taslak kaydedildi.")
+				if publishing {
+					justPublished = true
+				} else {
+					if unpublishing {
+						msg = l("Web App unpublished. Purge Pursae Cache to remove old manifest links.", "Web App yayından kaldırıldı. Eski manifest bağlantıları için Pursae Cache’i temizleyin.")
+					}
+					notices = append(notices, wpgo.PageNotice{Type: "success", Message: msg})
+				}
+			case errors.Is(err, errStudioState):
+				// Pre-flight failed: nothing was written, so the published site is
+				// exactly as before. Report it and keep the administrator on the
+				// page they submitted.
+				step = current
+				notices = append(notices, wpgo.PageNotice{Type: "error", Message: l("Studio settings cannot be stored within the size limit, so nothing was published. Reduce the Studio data and try again.", "Studio ayarları boyut sınırına sığmadığı için hiçbir şey yayımlanmadı. Studio verisini azaltıp tekrar deneyin.")})
+				if persisted, e := load(); e == nil {
+					s = persisted
+				}
+				revision = stateRevision(s)
+			case errors.Is(err, errStudioWrite):
+				// A Studio write is always the last write. When the core write also
+				// ran it succeeded, so the app is published and only the previous
+				// Studio value stays live; a retry fixes it.
+				justPublished = corePending
+				step = 0
+				msg := l("Studio settings could not be saved. Nothing was changed; publish again to retry.", "Studio ayarları kaydedilemedi. Hiçbir şey değişmedi; yeniden yayımlayarak tekrar deneyin.")
+				if corePending {
+					msg = l("Web App published, but the Studio settings could not be saved. The previous Studio settings stay live; publish again to retry.", "Web App yayımlandı ancak Studio ayarları kaydedilemedi. Önceki Studio ayarları yayında kaldı; yeniden yayımlayarak tekrar deneyin.")
+				}
+				notices = append(notices, wpgo.PageNotice{Type: "error", Message: msg})
+				if persisted, e := load(); e == nil {
+					s = persisted
+				}
+				revision = stateRevision(s)
+			default:
 				issues = append(issues, l("Settings could not be saved. Check plugin permissions and storage.", "Ayarlar kaydedilemedi. Eklenti izinlerini ve depolamayı kontrol edin."))
 				if persisted, e := load(); e == nil {
 					s = persisted
@@ -142,21 +232,10 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 					step = current
 					s.Draft = input
 				}
-			} else {
-				revision = stateRevision(s)
-				msg := l("Draft saved.", "Taslak kaydedildi.")
-				if action == "publish" {
-					justPublished = true
-				} else {
-					if action == "unpublish_confirm" {
-						msg = l("Web App unpublished. Purge Pursae Cache to remove old manifest links.", "Web App yayından kaldırıldı. Eski manifest bağlantıları için Pursae Cache’i temizleyin.")
-					}
-					notices = append(notices, wpgo.PageNotice{Type: "success", Message: msg})
-				}
 			}
 		}
 	}
-	return wpgo.AdminResponse{HTML: `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdmin(s, step, issues, justPublished, confirmUnpublish, l), Notices: notices}
+	return wpgo.AdminResponse{HTML: `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminWithStudio(s, st, step, issues, justPublished, confirmUnpublish, l), Notices: notices}
 }
 
 func applyStep(c *config.Config, step int, f map[string]string) {

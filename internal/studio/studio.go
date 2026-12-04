@@ -1,0 +1,331 @@
+// Package studio holds the Web App Studio option: its schema, safe defaults,
+// tolerant decoding, validation/normalization and publish semantics.
+//
+// The Studio data lives in its own option (plugin_pursae_web_app_studio) and is
+// deliberately independent of internal/config: RC.2 re-marshals its own
+// config.State on every save and would silently drop unknown sections, while a
+// separate key survives a rollback untouched (docs/studio/ARCHITECTURE.md §3/R4).
+package studio
+
+import (
+	"encoding/json"
+	"errors"
+	"strings"
+	"time"
+)
+
+// Schema is the Studio option schema version. It is independent of
+// config.Schema and must never be bumped for a core compatibility reason.
+const Schema = 1
+
+// OptionKey is the plugin option that stores the Studio state.
+const OptionKey = "plugin_pursae_web_app_studio"
+
+// MaxBytes is the whole-option budget. It leaves room for the RC.2 state inside
+// the plugin's 96,000 B read cap and stays far below the host's 1 MiB option
+// cap (ARCHITECTURE §4).
+const MaxBytes = 64 * 1024
+
+// Per-record budgets from ARCHITECTURE §4.
+const (
+	MaxScreenshotDesigns = 8
+	MaxDesignBytes       = 8 * 1024
+	MaxQRSVGBytes        = 8 * 1024
+	MaxBenefits          = 4
+	MaxBenefitRunes      = 80
+	MaxButtonLabelRunes  = 40
+	MaxFAQ               = 8
+	MaxPaths             = 16
+	MaxPathRunes         = 128
+)
+
+// State is the stored option. Draft is what the administrator edits; Live is
+// what public rendering reads and is only written by a publish action. Live is
+// nil until the first publish, which is distinct from "published with every
+// module disabled".
+type State struct {
+	Schema      int       `json:"studio_schema"`
+	Draft       Sections  `json:"draft"`
+	Live        *Sections `json:"live,omitempty"`
+	Updated     string    `json:"updated,omitempty"`
+	LiveUpdated string    `json:"live_updated,omitempty"`
+}
+
+// Sections is the per-module Studio configuration. Every module is off by
+// default and an off module emits no public output at all.
+type Sections struct {
+	Design            Design             `json:"design"`
+	ScreenshotDesigns []ScreenshotDesign `json:"screenshot_designs"`
+	Landing           Landing            `json:"landing"`
+	QR                QR                 `json:"qr"`
+	Promotion         Promotion          `json:"promotion"`
+}
+
+type Colors struct {
+	Background string `json:"background"`
+	Text       string `json:"text"`
+	Accent     string `json:"accent"`
+	Button     string `json:"button"`
+	ButtonText string `json:"button_text"`
+}
+
+type Design struct {
+	Enabled         bool     `json:"enabled"`
+	Template        string   `json:"template"`
+	Theme           string   `json:"theme"`
+	Colors          Colors   `json:"colors"`
+	Radius          int      `json:"radius"`
+	Align           string   `json:"align"`
+	ShowScreenshots bool     `json:"show_screenshots"`
+	ShowDescription bool     `json:"show_description"`
+	ShowOrigin      bool     `json:"show_origin"`
+	ShowClose       bool     `json:"show_close"`
+	Benefits        []string `json:"benefits"`
+	ButtonLabel     string   `json:"button_label"`
+	MobileTemplate  string   `json:"mobile_template"`
+	DesktopTemplate string   `json:"desktop_template"`
+}
+
+type TextBlock struct {
+	Text string `json:"text"`
+}
+
+// ScreenshotDesign is one versioned screenshot-designer document. Output is the
+// exported image size, Source the (validated) media URL of the screenshot.
+type ScreenshotDesign struct {
+	ID         string      `json:"id"`
+	Version    int         `json:"version"`
+	Template   string      `json:"template"`
+	Output     Size        `json:"output"`
+	Format     string      `json:"format"`
+	Quality    float64     `json:"quality"`
+	Background string      `json:"background"`
+	Text       []TextBlock `json:"text"`
+	Source     string      `json:"source"`
+}
+
+type Size struct {
+	W int `json:"w"`
+	H int `json:"h"`
+}
+
+type FAQEntry struct {
+	Q string `json:"q"`
+	A string `json:"a"`
+}
+
+type Landing struct {
+	Enabled     bool       `json:"enabled"`
+	Template    string     `json:"template"`
+	Path        string     `json:"path"`
+	Headline    string     `json:"headline"`
+	Intro       string     `json:"intro"`
+	FAQ         []FAQEntry `json:"faq"`
+	SupportURL  string     `json:"support_url"`
+	ShowQR      bool       `json:"show_qr"`
+	OwnedPageID int        `json:"owned_page_id"`
+}
+
+type Generated struct {
+	URL   string `json:"url"`
+	SVG   string `json:"svg"`
+	Size  int    `json:"size"`
+	Level string `json:"level"`
+	Home  bool   `json:"home"`
+}
+
+type QR struct {
+	Enabled   bool      `json:"enabled"`
+	Level     string    `json:"level"`
+	FG        string    `json:"fg"`
+	BG        string    `json:"bg"`
+	Size      int       `json:"size"`
+	Margin    int       `json:"margin"`
+	Logo      bool      `json:"logo"`
+	Target    string    `json:"target"`
+	Generated Generated `json:"generated"`
+}
+
+type Promotion struct {
+	Enabled        bool     `json:"enabled"`
+	Placement      string   `json:"placement"`
+	OpensTemplate  string   `json:"opens_template"`
+	DelayS         int      `json:"delay_s"`
+	MinPageviews   int      `json:"min_pageviews"`
+	MinVisits      int      `json:"min_visits"`
+	Devices        string   `json:"devices"`
+	OnlyNative     bool     `json:"only_native"`
+	IncludePaths   []string `json:"include_paths"`
+	ExcludePaths   []string `json:"exclude_paths"`
+	CooldownDays   int      `json:"cooldown_days"`
+	MaxImpressions int      `json:"max_impressions"`
+}
+
+// Explicit allowlists. Nothing outside these lists is accepted.
+var (
+	DesignTemplates     = []string{"minimal", "appstore", "sheet", "dialog", "banner"}
+	DesignThemes        = []string{"auto", "light", "dark"}
+	DesignAligns        = []string{"start", "center", "end"}
+	ScreenshotTemplates = []string{"pure", "device", "feature", "split", "fullbleed"}
+	ScreenshotFormats   = []string{"png", "jpeg"}
+	LandingTemplates    = []string{"minimal", "showcase", "editorial"}
+	QRLevels            = []string{"L", "M", "Q", "H"}
+	QRPlacements        = []string{"top", "bottom", "floating", "inline", "sheet"}
+	QRTargets           = []string{"landing", "home"}
+	PromotionDevices    = []string{"all", "mobile", "desktop"}
+	QRSizes             = []int{128, 192, 256, 384, 512}
+)
+
+// Allowed reports whether v is in one of the explicit allowlists above.
+func Allowed(v string, list []string) bool {
+	for _, x := range list {
+		if v == x {
+			return true
+		}
+	}
+	return false
+}
+
+// DefaultColors are the shipped palette. Both text pairs pass the WCAG AA
+// contrast requirement enforced by Validate (see contrast.go).
+var DefaultColors = Colors{Background: "#ffffff", Text: "#181818", Accent: "#184dab", Button: "#184dab", ButtonText: "#ffffff"}
+
+// DefaultSections is the safe "everything off" state. Enabled modules are never
+// implied; every default keeps the public output byte-identical to RC.2.
+func DefaultSections() Sections {
+	return Sections{
+		Design: Design{
+			Template: "minimal", Theme: "auto", Colors: DefaultColors, Radius: 12, Align: "center",
+			ShowScreenshots: true, ShowDescription: true, ShowOrigin: true, ShowClose: true,
+			Benefits: []string{}, ButtonLabel: "", MobileTemplate: "", DesktopTemplate: "",
+		},
+		ScreenshotDesigns: []ScreenshotDesign{},
+		Landing:           Landing{Template: "minimal", Path: "/", FAQ: []FAQEntry{}},
+		QR:                QR{Level: "M", FG: "#000000", BG: "#ffffff", Size: 256, Margin: 4, Target: "home"},
+		Promotion: Promotion{
+			Placement: "bottom", OpensTemplate: "minimal", Devices: "all",
+			IncludePaths: []string{}, ExcludePaths: []string{}, CooldownDays: 7, MaxImpressions: 3,
+		},
+	}
+}
+
+// Defaults is the missing-option state: defaults for the draft and no published
+// studio data, so a site that never opened Studio publishes exactly as RC.2.
+func Defaults() State {
+	return State{Schema: Schema, Draft: DefaultSections()}
+}
+
+// Errors Decode returns for data it refuses to read. Callers fall back to
+// Defaults for public rendering and show an admin error, but never overwrite the
+// stored raw value because of one of these.
+var (
+	ErrTooLarge = errors.New("studio configuration exceeds size limit")
+	ErrSchema   = errors.New("unsupported studio schema")
+	ErrJSON     = errors.New("studio configuration is not valid JSON")
+)
+
+// Decode reads the stored option. An empty value (missing option) is not an
+// error: it returns Defaults. Any other unreadable value returns Defaults plus
+// an error so the caller can surface it without losing the stored bytes.
+func Decode(raw string) (State, error) {
+	if strings.TrimSpace(raw) == "" {
+		return Defaults(), nil
+	}
+	if len(raw) > MaxBytes {
+		return Defaults(), ErrTooLarge
+	}
+	var s State
+	if err := json.Unmarshal([]byte(raw), &s); err != nil {
+		return Defaults(), ErrJSON
+	}
+	if s.Schema != Schema {
+		return Defaults(), ErrSchema
+	}
+	return s, nil
+}
+
+// Encode marshals the state and enforces the whole-option budget. A value that
+// cannot be stored is never partially written.
+func Encode(s State) (string, error) {
+	if s.Schema == 0 {
+		s.Schema = Schema
+	}
+	if s.Schema != Schema {
+		return "", ErrSchema
+	}
+	raw, err := json.Marshal(s)
+	if err != nil {
+		return "", err
+	}
+	if len(raw) > MaxBytes {
+		return "", ErrTooLarge
+	}
+	return string(raw), nil
+}
+
+// PublicEnabled reports whether at least one Studio module renders on the public
+// site. Only the design dialog and the promotion banner have public output in
+// phase 1+; the landing module renders through its own shortcode/block.
+func (s Sections) PublicEnabled() bool {
+	return s.Design.Enabled || s.Promotion.Enabled
+}
+
+// Publish returns a copy of s with the draft copied to live. The copy is deep
+// so later draft edits can never mutate the published state in memory.
+func Publish(s State, now time.Time) State {
+	next := s
+	next.Schema = Schema
+	next.Draft = deepCopy(s.Draft)
+	live := deepCopy(s.Draft)
+	next.Live = &live
+	if now.IsZero() {
+		now = time.Now()
+	}
+	next.LiveUpdated = now.UTC().Format(time.RFC3339)
+	return next
+}
+
+// Changed reports whether a and b differ as stored values. Nil and empty slices
+// compare equal, so a round trip through JSON or a defaults copy never looks
+// like an edit that needs a publish.
+func Changed(a, b Sections) bool {
+	x, _ := json.Marshal(canonical(a))
+	y, _ := json.Marshal(canonical(b))
+	return string(x) != string(y)
+}
+
+// canonical makes empty lists nil so `null` and `[]` store the same meaning.
+func canonical(s Sections) Sections {
+	out := deepCopy(s)
+	if len(out.Design.Benefits) == 0 {
+		out.Design.Benefits = nil
+	}
+	if len(out.ScreenshotDesigns) == 0 {
+		out.ScreenshotDesigns = nil
+	}
+	if len(out.Landing.FAQ) == 0 {
+		out.Landing.FAQ = nil
+	}
+	if len(out.Promotion.IncludePaths) == 0 {
+		out.Promotion.IncludePaths = nil
+	}
+	if len(out.Promotion.ExcludePaths) == 0 {
+		out.Promotion.ExcludePaths = nil
+	}
+	return out
+}
+
+func deepCopy(s Sections) Sections {
+	out := s
+	out.Design.Benefits = append([]string{}, s.Design.Benefits...)
+	out.ScreenshotDesigns = nil
+	for _, d := range s.ScreenshotDesigns {
+		cp := d
+		cp.Text = append([]TextBlock{}, d.Text...)
+		out.ScreenshotDesigns = append(out.ScreenshotDesigns, cp)
+	}
+	out.Landing.FAQ = append([]FAQEntry{}, s.Landing.FAQ...)
+	out.Promotion.IncludePaths = append([]string{}, s.Promotion.IncludePaths...)
+	out.Promotion.ExcludePaths = append([]string{}, s.Promotion.ExcludePaths...)
+	return out
+}

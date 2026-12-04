@@ -104,7 +104,15 @@ func selectField(key, label string, choices ...string) wpgo.SettingsField {
 	}
 	return f
 }
+
+// head is the single wp_head filter. The rc.2 markup is produced exactly as
+// before; the Studio JSON island is appended only when a public Studio module is
+// published, so an all-off site stays byte-identical (golden test).
 func head(_ wpgo.Context, old string, _ []any) string {
+	return coreHead(old) + studioHead()
+}
+
+func coreHead(old string) string {
 	s, e := load()
 	if e != nil || s.Live == nil {
 		return old

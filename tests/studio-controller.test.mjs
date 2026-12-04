@@ -1,0 +1,258 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const code = fs.readFileSync(new URL('../assets/js/install.js', import.meta.url), 'utf8');
+const ISLAND = { v: 1, strings: { manual: { android_chrome: 'Chrome steps', ios_safari: 'Safari steps', other: 'Other steps' } } };
+
+class Element {}
+Element.prototype.closest = function () { return this; };
+
+function makeEnv({ secure = true, manifests = 1, links = 1, island = null, currentScript = null, standalone = false, userAgent = 'Mozilla/5.0 Chrome/120' } = {}) {
+  const globalListeners = {};
+  const docListeners = {};
+  const created = [];
+  function makeEl(tag) {
+    const el = Object.assign(Object.create(Element.prototype), {
+      tagName: String(tag).toUpperCase(),
+      attrs: {},
+      children: [],
+      hidden: false,
+      listeners: {},
+      replaced: null,
+      style: { props: {}, setProperty(k, v) { this.props[k] = v; } },
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      getAttribute(k) { return this.attrs[k]; },
+      appendChild(child) { this.children.push(child); return child; },
+      append(...items) { this.children.push(...items); },
+      addEventListener(name, fn) { this.listeners[name] = fn; },
+      replaceWith(replacement) { this.replaced = replacement; },
+      showModal() { this.open = true; },
+      close() { this.open = false; },
+      focus() {},
+    });
+    return el;
+  }
+  const link = makeEl('a');
+  link.hidden = true;
+  const head = makeEl('head');
+  const documentElement = makeEl('html');
+  documentElement.lang = 'en';
+  const document = {
+    currentScript,
+    documentElement,
+    head,
+    getElementById(id) { return id === 'pwa-studio-data' && island ? { textContent: JSON.stringify(island) } : null; },
+    querySelectorAll(selector) {
+      if (selector.startsWith('a.')) return links ? [link] : [];
+      if (selector.startsWith('link[rel~="manifest"]')) {
+        return Array.from({ length: manifests }, () => ({ href: 'https://app.test/wp-json/pursae-web-app/v1/manifest' }));
+      }
+      return [];
+    },
+    querySelector(selector) {
+      return created.find(el => selector === 'script[data-pwa-studio]' && 'data-pwa-studio' in el.attrs) || null;
+    },
+    createElement(tag) { const el = makeEl(tag); created.push(el); return el; },
+    addEventListener(name, fn) { docListeners[name] = fn; },
+  };
+  const window = { isSecureContext: secure };
+  const sandbox = {
+    window,
+    document,
+    Element,
+    URL,
+    location: { origin: 'https://app.test', href: 'https://app.test/page/' },
+    navigator: { standalone: false, userAgent, platform: standalone ? 'Linux' : 'Linux', maxTouchPoints: 0 },
+    matchMedia: query => ({ matches: standalone && query.includes('standalone'), addEventListener() {} }),
+    addEventListener(name, fn) { (globalListeners[name] ||= []).push(fn); },
+    console,
+  };
+  vm.runInNewContext(code, sandbox);
+  return {
+    api: window.PursaeWebApp,
+    link, created, docListeners, globalListeners,
+    click() {
+      return docListeners.click({ target: link, preventDefault() {} });
+    },
+    fire(name, event) {
+      for (const fn of globalListeners[name] || []) fn(event);
+    },
+  };
+}
+
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
+}
+
+test('a page with no install link and no island keeps the native install UI', () => {
+  const env = makeEnv({ links: 0 });
+  assert.equal(env.api, undefined, 'no controller is exposed without a consumer');
+  assert.equal(env.globalListeners.beforeinstallprompt, undefined, 'no listener is registered');
+  let prevented = 0;
+  env.fire('beforeinstallprompt', { preventDefault() { prevented++; }, prompt() {} });
+  assert.equal(prevented, 0, 'the browser default is never suppressed without a consumer');
+  assert.equal(env.created.length, 0);
+});
+
+test('a studio island without an install link is still a consumer', () => {
+  const env = makeEnv({ links: 0, island: ISLAND, currentScript: { src: 'https://app.test/assets/js/install.js?ver=1' } });
+  assert.ok(env.api, 'controller exists for the Studio UI');
+  assert.equal(env.globalListeners.beforeinstallprompt.length, 1);
+  assert.equal(env.created.length, 1, 'the studio script is still loaded');
+});
+
+test('an install link keeps one listener that prevents the default', () => {
+  const env = makeEnv();
+  assert.equal(env.globalListeners.beforeinstallprompt.length, 1);
+  let prevented = 0;
+  env.fire('beforeinstallprompt', { preventDefault() { prevented++; }, prompt() {} });
+  assert.equal(prevented, 1);
+});
+
+test('no event never reports installed', () => {
+  const env = makeEnv();
+  assert.equal(env.api.state(), 'unknown');
+  assert.equal(env.api.installed(), false);
+  assert.notEqual(env.api.state(), 'installed-event');
+  assert.equal(env.link.hidden, false);
+});
+
+test('one beforeinstallprompt listener yields available without prompting', () => {
+  const env = makeEnv();
+  assert.equal(env.globalListeners.beforeinstallprompt.length, 1);
+  let prevented = 0;
+  let calls = 0;
+  env.fire('beforeinstallprompt', {
+    preventDefault() { prevented++; },
+    prompt() { calls++; return Promise.resolve(); },
+    userChoice: Promise.resolve({ outcome: 'accepted' }),
+  });
+  assert.equal(prevented, 1);
+  assert.equal(calls, 0);
+  assert.equal(env.api.state(), 'available');
+});
+
+test('click prompts synchronously exactly once and never reuses the event', async () => {
+  const env = makeEnv();
+  let calls = 0;
+  const event = {
+    preventDefault() {},
+    prompt() { calls++; return Promise.resolve(); },
+    userChoice: Promise.resolve({ outcome: 'dismissed' }),
+  };
+  env.fire('beforeinstallprompt', event);
+  assert.equal(calls, 0);
+  const running = env.click();
+  // prompt() must already have been called before any await settles.
+  assert.equal(calls, 1);
+  assert.equal(env.api.state(), 'prompting');
+  await running;
+  assert.equal(env.api.state(), 'dismissed');
+  await env.click();
+  assert.equal(calls, 1, 'a consumed event must not be reused');
+  assert.equal(env.api.state(), 'unsupported-manual');
+});
+
+test('repeated clicks while prompting are ignored', async () => {
+  const env = makeEnv();
+  const choice = deferred();
+  let calls = 0;
+  env.fire('beforeinstallprompt', {
+    preventDefault() {},
+    prompt() { calls++; return Promise.resolve(); },
+    userChoice: choice.promise,
+  });
+  const first = env.click();
+  const second = env.click();
+  assert.equal(calls, 1);
+  assert.equal(env.api.state(), 'prompting');
+  choice.resolve({ outcome: 'accepted' });
+  await Promise.all([first, second]);
+  assert.equal(calls, 1);
+  assert.equal(env.api.state(), 'accepted');
+});
+
+test('accepted, appinstalled and standalone states', async () => {
+  const env = makeEnv();
+  env.fire('beforeinstallprompt', {
+    preventDefault() {},
+    prompt() { return Promise.resolve(); },
+    userChoice: Promise.resolve({ outcome: 'accepted' }),
+  });
+  await env.click();
+  assert.equal(env.api.state(), 'accepted');
+  env.fire('appinstalled');
+  assert.equal(env.api.state(), 'installed-event');
+  assert.equal(env.api.installed(), true);
+  assert.equal(env.link.hidden, true);
+
+  const installed = makeEnv({ standalone: true });
+  assert.equal(installed.api.state(), 'standalone');
+  assert.equal(installed.link.hidden, true);
+  installed.fire('beforeinstallprompt', { preventDefault() {}, prompt() {} });
+  assert.equal(installed.api.state(), 'standalone');
+});
+
+test('onChange reports every transition and unsubscribes', async () => {
+  const env = makeEnv();
+  const seen = [];
+  const off = env.api.onChange(state => seen.push(state));
+  env.fire('beforeinstallprompt', {
+    preventDefault() {},
+    prompt() { return Promise.resolve(); },
+    userChoice: Promise.resolve({ outcome: 'dismissed' }),
+  });
+  await env.click();
+  assert.deepEqual(seen, ['available', 'prompting', 'dismissed']);
+  off();
+  env.fire('appinstalled');
+  assert.deepEqual(seen, ['available', 'prompting', 'dismissed']);
+});
+
+test('manual steps use the published per-platform strings', () => {
+  const env = makeEnv({ island: ISLAND, userAgent: 'Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile' });
+  const steps = env.api.manualSteps();
+  assert.equal(steps.platform, 'android_chrome');
+  assert.equal(steps.text, 'Chrome steps');
+
+  const ios = makeEnv({ island: ISLAND, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Safari/605.1' }).api.manualSteps();
+  assert.equal(ios.platform, 'ios_safari');
+  assert.equal(ios.text, 'Safari steps');
+
+  const other = makeEnv({ island: ISLAND, userAgent: 'curl/8.0' }).api.manualSteps();
+  assert.equal(other.platform, 'other');
+  assert.equal(other.text, 'Other steps');
+});
+
+test('without a Studio payload the rc.2 guidance is kept', () => {
+  const env = makeEnv({ userAgent: 'Mozilla/5.0 (X11; Linux; rv:120) Gecko/20100101 Firefox/120' });
+  assert.match(env.api.manualSteps().text, /browser menu/);
+  assert.equal(env.api.manualSteps().platform, 'firefox');
+});
+
+test('the studio script is inserted from install.js own asset directory', () => {
+  const script = { src: 'https://app.test/wp-content/plugins/pursae-app/assets/js/install.js?ver=0.1.0-rc.3' };
+  const env = makeEnv({ island: ISLAND, currentScript: script });
+  assert.equal(env.created.length, 1);
+  const extra = env.created[0];
+  assert.equal(extra.tagName, 'SCRIPT');
+  assert.equal(extra.src, 'https://app.test/wp-content/plugins/pursae-app/assets/js/studio-public.js?ver=0.1.0-rc.3');
+  assert.equal(extra.attrs['data-pwa-studio'], '');
+  assert.equal(extra.defer, true);
+  assert.equal(env.created.filter(el => 'data-pwa-studio' in el.attrs).length, 1);
+});
+
+test('no island or no currentScript adds no second request', () => {
+  assert.equal(makeEnv().created.length, 0);
+  assert.equal(makeEnv({ island: ISLAND }).created.length, 0);
+});
+
+test('a broken island is ignored', () => {
+  const env = makeEnv({ currentScript: { src: 'https://app.test/x/assets/js/install.js' } });
+  env.api; // controller still exists
+  assert.equal(env.created.length, 0);
+});
