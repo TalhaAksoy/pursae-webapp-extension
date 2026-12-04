@@ -18,6 +18,22 @@ function load() {
 }
 
 const L = load();
+
+// The shared Media Library URL rule (assets/js/media-url.js), the same one the
+// admin pickers and internal/config.Upload use.
+function loadMediaURL() {
+  const code = fs.readFileSync(new URL('../assets/js/media-url.js', import.meta.url), 'utf8');
+  const context = { URL };
+  context.globalThis = context;
+  vm.runInNewContext(code, context);
+  return context.pursaeMediaURL;
+}
+
+const MEDIA = loadMediaURL().create({
+  home: 'https://example.test',
+  uploads: '/wp-content/uploads/',
+  rest: '/wp-json/wp/v2/media',
+});
 // Values created inside the vm context have that realm's prototypes, so compare
 // structurally after a JSON round trip.
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -253,4 +269,31 @@ test('formatBytes reports the exported file size the way the UI shows it', () =>
   assert.equal(L.formatBytes(999), '999 B');
   assert.equal(L.formatBytes(2048), '2.0 KB');
   assert.equal(L.formatBytes(3.5 * 1024 * 1024), '3.5 MB');
+});
+
+test('S3: a stored design source is validated with the shared media URL rule before any fetch', () => {
+  // A stored design.source is re-checked with exactly the rule the Go validator
+  // uses (internal/config upload). A hand-edited cross-origin value must be
+  // dropped instead of driving a request from the administrator's browser.
+  assert.equal(L.safeSource(MEDIA, '/wp-content/uploads/shot.png'), '/wp-content/uploads/shot.png');
+  assert.equal(L.safeSource(MEDIA, 'https://example.test/wp-content/uploads/shot.jpg?v=abc123'),
+    '/wp-content/uploads/shot.jpg?v=abc123');
+  for (const bad of [
+    'https://evil.example/shot.png',
+    '//evil.example/shot.png',
+    'javascript:alert(1)',
+    'data:image/png;base64,AAAA',
+    '/wp-content/uploads/../secret.png',
+    '/wp-content/uploads/shot.gif',
+    '',
+  ]) {
+    assert.equal(L.safeSource(MEDIA, bad), '', `accepted ${JSON.stringify(bad)}`);
+  }
+  assert.equal(L.safeSource(null, '/wp-content/uploads/shot.png'), '', 'no validator bound: refuse');
+  // Every stored-source fetch in the shipped designer goes through the gate.
+  const designer = fs.readFileSync(new URL('../assets/js/studio-screenshot-designer.js', import.meta.url), 'utf8');
+  assert.equal(designer.includes('fetch(design.source'), false, 'a stored source is fetched without validation');
+  assert.equal(designer.includes('fetch(source.url'), false, 'a library URL is fetched without validation');
+  assert.ok(designer.match(/L\.safeSource\(media, design\.source\)/g).length >= 2,
+    'the stored source is not validated with the shared rule before the fetch');
 });

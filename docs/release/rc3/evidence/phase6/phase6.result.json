@@ -1,8 +1,8 @@
 {
   "name": "phase6",
   "command": "bash /home/alha/Projects/denemelik/pursae-extension/tests/studio/run-phase6.sh",
-  "started_utc": "2026-12-04T15:57:25Z",
-  "finished_utc": "2026-12-04T15:58:46Z",
+  "started_utc": "2026-12-04T18:13:41Z",
+  "finished_utc": "2026-12-04T18:15:05Z",
   "exit": 0,
   "log": "phase6.log",
   "note": "Phase 6 on signed package pursae-web-app-0.1.0-rc.3.zip",

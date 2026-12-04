@@ -85,7 +85,10 @@ type Data struct {
 	QR         string
 	// QRURL is the URL the published code encodes. It is rendered as escaped
 	// text in the caption, so the same destination is readable without a camera.
-	QRURL   string
+	QRURL string
+	// QRLevel is the stored error-correction level of QR; it is part of the
+	// verification gate (the matrix depends on it), never rendered.
+	QRLevel string
 	Manual  []ManualStep
 	Strings Text
 	// ShowQR gates the Phase 5 slot. When false (or QR is empty) nothing renders.
@@ -370,7 +373,7 @@ func Render(d Data) string {
 	if support := safeSupport(d.SupportURL, d.Site.Home); support != "" {
 		b.WriteString(`<p class="pwa-landing__support"><a href="` + esc(support) + `">` + esc(t.Support) + `</a></p>`)
 	}
-	if d.ShowQR && safeQR(d.QR) {
+	if d.ShowQR && safeQR(d) {
 		b.WriteString(`<figure class="pwa-landing__qr"><div class="pwa-landing__qr-image">` + d.QR + `</div><figcaption>` + esc(t.ScanToOpen))
 		if u := strings.TrimSpace(d.QRURL); u != "" {
 			b.WriteString(` <code class="pwa-landing__qr-url">` + esc(u) + `</code>`)
@@ -419,12 +422,12 @@ func writeFAQ(b *strings.Builder, d Data, t Text) {
 	b.WriteString(`</section>`)
 }
 
-// safeQR only accepts the Go-generated SVG the Studio QR module stores. The
-// value is inlined as markup, so it is checked against the generator's own
-// grammar (qr.Allowed: exact element/attribute allowlist, colours, numeric
-// ranges) instead of a "looks harmless" heuristic; anything else renders
-// nothing.
-func safeQR(svg string) bool { return qr.Allowed(svg) }
+// safeQR only accepts the Go-generated SVG the Studio QR module stores, and only
+// when it still encodes the stored URL at the stored level. The value is inlined
+// as markup, so it goes through the same shared gate as the
+// shortcode/block/widget path (qr.Verified: generator grammar plus matrix)
+// instead of a "looks harmless" heuristic; anything else renders nothing.
+func safeQR(d Data) bool { return qr.Verified(d.QR, d.QRURL, d.QRLevel) }
 
 func maxInt(a, b int) int {
 	if a > b {

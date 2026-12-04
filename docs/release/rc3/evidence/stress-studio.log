@@ -1,4 +1,4 @@
-ok 1 - published all-on app for the stress run; Media Library counted (7 items)
+ok 1 - published all-on app for the stress run; Media Library counted (11 items)
 ok 2 - 50 draft saves accepted
 ok 3 - 20 publish cycles accepted; the live manifest is the last publication
 ok 4 - 20 screenshot exports produced a real canvas blob
@@ -6,9 +6,9 @@ ok 5 - 10 template changes saved
 ok 6 - 50 QR regenerations ran; the published manifest did not change
 ok 7 - 200 landing visits answered 200
 ok 8 - 100 banner show/dismiss cycles left no duplicate surface
-before: {"heap_used_bytes":2937412,"heap_total_bytes":3284992,"dom_nodes":494,"document_listeners":39,"window_listeners":18}
-after : {"heap_used_bytes":3146892,"heap_total_bytes":3809280,"dom_nodes":495,"document_listeners":39,"window_listeners":18}
-delta : {"heap_used_bytes":209480,"heap_total_bytes":524288,"dom_nodes":1,"document_listeners":0,"window_listeners":0,"media_items":0}
+before: {"heap_used_bytes":3106020,"heap_total_bytes":3547136,"dom_nodes":485,"document_listeners":39,"window_listeners":18}
+after : {"heap_used_bytes":3154052,"heap_total_bytes":3547136,"dom_nodes":486,"document_listeners":39,"window_listeners":18}
+delta : {"heap_used_bytes":48032,"heap_total_bytes":0,"dom_nodes":1,"document_listeners":0,"window_listeners":0,"media_items":0}
 ok 9 - admin DOM nodes, document/window listeners and JS heap stay bounded after the run
 ok 10 - the Media Library did not grow during the measured run (only explicit uploads add media)
-{"counts":{"saves":50,"publishes":20,"exports":20,"template_changes":10,"qr_regenerations":50,"landing_visits":200,"banner_cycles":100},"delta":{"heap_used_bytes":209480,"heap_total_bytes":524288,"dom_nodes":1,"document_listeners":0,"window_listeners":0,"media_items":0},"console_errors":0,"checks":10}
+{"counts":{"saves":50,"publishes":20,"exports":20,"template_changes":10,"qr_regenerations":50,"landing_visits":200,"banner_cycles":100},"delta":{"heap_used_bytes":48032,"heap_total_bytes":0,"dom_nodes":1,"document_listeners":0,"window_listeners":0,"media_items":0},"console_errors":0,"checks":10}

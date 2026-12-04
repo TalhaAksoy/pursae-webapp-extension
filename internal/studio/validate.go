@@ -532,6 +532,65 @@ func ValidateLanding(l Landing, home string) []FieldError {
 	return errs
 }
 
+// ValidateDesign checks one install-design section against every limit. It is
+// split out of Validate so the public JSON island can re-check the published
+// design with the same rules the admin save uses (and so the designer tab can
+// validate exactly the section it saves). A disabled section is never validated:
+// it emits no public output, so a leftover value cannot block anything.
+func ValidateDesign(d Design) []FieldError {
+	var errs []FieldError
+	if !d.Enabled {
+		return errs
+	}
+	for _, field := range []struct{ name, value string }{
+		{"design.colors.background", d.Colors.Background},
+		{"design.colors.text", d.Colors.Text},
+		{"design.colors.accent", d.Colors.Accent},
+		{"design.colors.button", d.Colors.Button},
+		{"design.colors.button_text", d.Colors.ButtonText},
+	} {
+		if !hexColor(field.value) {
+			errs = append(errs, fe(field.name, "color"))
+		}
+	}
+	if !Allowed(d.Template, DesignTemplateChoices) {
+		errs = append(errs, fe("design.template", "enum"))
+	}
+	if !Allowed(d.Theme, DesignThemes) {
+		errs = append(errs, fe("design.theme", "enum"))
+	}
+	if !Allowed(d.Align, DesignAligns) {
+		errs = append(errs, fe("design.align", "enum"))
+	}
+	if d.MobileTemplate != "" && !Allowed(d.MobileTemplate, DesignTemplates) {
+		errs = append(errs, fe("design.mobile_template", "enum"))
+	}
+	if d.DesktopTemplate != "" && !Allowed(d.DesktopTemplate, DesignTemplates) {
+		errs = append(errs, fe("design.desktop_template", "enum"))
+	}
+	if d.Radius < 0 || d.Radius > 32 {
+		errs = append(errs, fe("design.radius", "range"))
+	}
+	if len(d.Benefits) > MaxBenefits {
+		errs = append(errs, fe("design.benefits", "count"))
+	}
+	for i, b := range d.Benefits {
+		if b == "" || !text(b, MaxBenefitRunes) {
+			errs = append(errs, fe(fieldIndex("design.benefits", i), "length"))
+		}
+	}
+	if !text(d.ButtonLabel, MaxButtonLabelRunes) {
+		errs = append(errs, fe("design.button_label", "length"))
+	}
+	if ratio, ok := ContrastRatio(d.Colors.Text, d.Colors.Background); ok && ratio < MinBodyContrast {
+		errs = append(errs, fe("design.colors.text", "contrast"))
+	}
+	if ratio, ok := ContrastRatio(d.Colors.ButtonText, d.Colors.Button); ok && ratio < MinBodyContrast {
+		errs = append(errs, fe("design.colors.button_text", "contrast"))
+	}
+	return errs
+}
+
 // Validate checks an already normalized value against every limit. It returns
 // one error per offending field and never mutates the input.
 //
@@ -542,55 +601,7 @@ func ValidateLanding(l Landing, home string) []FieldError {
 func Validate(s Sections, home string) []FieldError {
 	var errs []FieldError
 
-	if d := s.Design; d.Enabled {
-		for _, field := range []struct{ name, value string }{
-			{"design.colors.background", d.Colors.Background},
-			{"design.colors.text", d.Colors.Text},
-			{"design.colors.accent", d.Colors.Accent},
-			{"design.colors.button", d.Colors.Button},
-			{"design.colors.button_text", d.Colors.ButtonText},
-		} {
-			if !hexColor(field.value) {
-				errs = append(errs, fe(field.name, "color"))
-			}
-		}
-		if !Allowed(d.Template, DesignTemplateChoices) {
-			errs = append(errs, fe("design.template", "enum"))
-		}
-		if !Allowed(d.Theme, DesignThemes) {
-			errs = append(errs, fe("design.theme", "enum"))
-		}
-		if !Allowed(d.Align, DesignAligns) {
-			errs = append(errs, fe("design.align", "enum"))
-		}
-		if d.MobileTemplate != "" && !Allowed(d.MobileTemplate, DesignTemplates) {
-			errs = append(errs, fe("design.mobile_template", "enum"))
-		}
-		if d.DesktopTemplate != "" && !Allowed(d.DesktopTemplate, DesignTemplates) {
-			errs = append(errs, fe("design.desktop_template", "enum"))
-		}
-		if d.Radius < 0 || d.Radius > 32 {
-			errs = append(errs, fe("design.radius", "range"))
-		}
-		if len(d.Benefits) > MaxBenefits {
-			errs = append(errs, fe("design.benefits", "count"))
-		}
-		for i, b := range d.Benefits {
-			if b == "" || !text(b, MaxBenefitRunes) {
-				errs = append(errs, fe(fieldIndex("design.benefits", i), "length"))
-			}
-		}
-		if !text(d.ButtonLabel, MaxButtonLabelRunes) {
-			errs = append(errs, fe("design.button_label", "length"))
-		}
-		if ratio, ok := ContrastRatio(d.Colors.Text, d.Colors.Background); ok && ratio < MinBodyContrast {
-			errs = append(errs, fe("design.colors.text", "contrast"))
-		}
-		if ratio, ok := ContrastRatio(d.Colors.ButtonText, d.Colors.Button); ok && ratio < MinBodyContrast {
-			errs = append(errs, fe("design.colors.button_text", "contrast"))
-		}
-
-	}
+	errs = append(errs, ValidateDesign(s.Design)...)
 
 	errs = append(errs, ValidateScreenshotDesigns(s.ScreenshotDesigns, home)...)
 

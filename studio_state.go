@@ -202,17 +202,33 @@ func studioAppData(site string) studioApp {
 
 // studioHead emits the public JSON island, or "" when no public module is
 // enabled. json.Marshal escapes <, >, & (and U+2028/U+2029), so the payload can
-// never close the script element or inject markup (verified by test).
+// never close the script element or inject markup (verified by test). The
+// published design and promotion are cleaned and re-validated with the same
+// Normalize/Validate the admin save uses: a hand-edited or restored live value
+// that the admin could not have saved (bidi controls, a bad colour, an
+// out-of-range number) is normalized, and a value that still does not validate
+// is never emitted at all.
 func studioHead() string {
 	st, err := loadStudio()
 	if err != nil || st.Live == nil || !st.Live.PublicEnabled() {
 		return ""
 	}
+	clean := studio.Normalize(studio.Sections{Design: st.Live.Design, Promotion: st.Live.Promotion}, home())
+	design, promotion := clean.Design, clean.Promotion
+	if len(studio.ValidateDesign(design)) > 0 {
+		design = studio.Design{}
+	}
+	if len(studio.ValidatePromotion(promotion)) > 0 {
+		promotion = studio.Promotion{}
+	}
+	if !design.Enabled && !promotion.Enabled {
+		return ""
+	}
 	payload := studioPayload{
 		Version:   1,
 		Base:      base(),
-		Design:    st.Live.Design,
-		Promotion: st.Live.Promotion,
+		Design:    design,
+		Promotion: promotion,
 		App:       studioAppData(home()),
 		Strings:   publicStrings(),
 	}

@@ -177,6 +177,7 @@ func TestRenderQRSlot(t *testing.T) {
 		t.Fatalf("generating the fixture QR failed: %v", err)
 	}
 	d.QR, d.QRURL = generated, "https://example.test/app/"
+	d.QRLevel = "M"
 	out := Render(d)
 	if !strings.Contains(out, "pwa-landing__qr") || !strings.Contains(out, generated) {
 		t.Fatal("generated QR code was not rendered")
@@ -195,6 +196,18 @@ func TestRenderQRSlot(t *testing.T) {
 		d.QR = foreign
 		if strings.Contains(Render(d), "pwa-landing__qr") {
 			t.Fatalf("unsafe QR markup was rendered: %.60s", foreign)
+		}
+	}
+	// S1: a grammar-valid artifact that encodes a different URL than the caption
+	// is refused by the matrix gate; the same gate the shortcode path uses.
+	d.QR = generated
+	for _, tampered := range []struct{ url, level string }{
+		{"https://example.test/tampered-target/", "M"},
+		{"https://example.test/app/", "H"},
+	} {
+		d.QRURL, d.QRLevel = tampered.url, tampered.level
+		if strings.Contains(Render(d), "pwa-landing__qr") {
+			t.Fatalf("tampered QR (%s, level %s) was rendered", tampered.url, tampered.level)
 		}
 	}
 }

@@ -110,3 +110,16 @@ func parseRuns(d string) (map[[2]int]bool, error) {
 	}
 	return black, nil
 }
+
+// Verified is the single gate every public surface applies to a stored QR
+// artifact before inlining it: the SVG must match the generator grammar
+// (Allowed, repeated inside Verify) and must still encode text at the stored
+// error-correction level. The shortcode/block/widget path and the landing QR
+// slot both call this function, so they can never disagree about an artifact.
+func Verified(svg, text, level string) bool {
+	l, err := ParseLevel(level)
+	if err != nil {
+		return false
+	}
+	return Verify(svg, text, l) == nil
+}

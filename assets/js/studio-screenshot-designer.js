@@ -916,7 +916,13 @@
           setStatus(`${cached.meta.width} × ${cached.meta.height} · ${cached.meta.mime} · ${S('source')}`);
           return;
         }
-        const response = await fetch(source.url, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
+        // A stored or library URL is re-validated with the shared Media Library
+        // rule before the browser requests it (assets/js/media-url.js, the same
+        // set as internal/config upload); an edited option cannot drive a
+        // cross-origin GET from the administrator's session.
+        const src = L.safeSource(media, source.url);
+        if (!src) throw Error('url');
+        const response = await fetch(src, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
         if (!response.ok) throw Error('fetch');
         const length = Number(response.headers.get('content-length'));
         if (Number.isFinite(length) && length > limits.maxInputBytes) throw Error('size');
@@ -956,6 +962,7 @@
       if (token !== sourceToken) return;
       const code = String(error && error.message);
       const messages = {
+        url: S('invalid_url'),
         size: S('too_large'),
         pixels: S('too_many_pixels'),
         type: S('bad_type'),
@@ -989,7 +996,9 @@
       const entry = urlCache.get(design.source);
       if (entry) { activeBitmap = entry.bitmap; paint(); return; }
       try {
-        const response = await fetch(design.source, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
+        const src = L.safeSource(media, design.source);
+        if (!src) throw Error('url');
+        const response = await fetch(src, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
         if (!response.ok) throw Error('fetch');
         const blob = await response.blob();
         const header = L.parseImageHeader(await blob.slice(0, 65536).arrayBuffer());
@@ -1685,7 +1694,9 @@
           activeBitmap = cached.bitmap;
         } else if (design.source && design.source !== 'local') {
           try {
-            const response = await fetch(design.source, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
+            const src = L.safeSource(media, design.source);
+            if (!src) throw Error('source');
+            const response = await fetch(src, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
             const blob = await response.blob();
             const header = L.parseImageHeader(await blob.slice(0, 65536).arrayBuffer());
             if (!header || L.validateSource({ size: blob.size, mime: header.mime, width: header.width, height: header.height })) throw Error('source');

@@ -48,10 +48,10 @@
   // designed interface, and only when the administrator enabled it and
   // published it (the island is published data, never the draft).
   const designOn = !!(studio && studio.design && studio.design.enabled);
-  // rc.2 behaviour: a page with no install link and no Studio consumer keeps the
-  // browser's own install UI. Intercepting (preventDefault) without a consumer
-  // would suppress the native mini-infobar for nothing.
-  if (!links.length && !studio) return;
+  // A consumer must exist: an install link (rc.2 shortcode/block, landing CTA) or
+  // an enabled promotion banner. A page that only carries the island keeps the
+  // browser's own install UI, exactly like rc.2 (F1).
+  if (!links.length && !(studio && studio.promotion && studio.promotion.enabled === true)) return;
 
   const modes = ['standalone', 'fullscreen', 'minimal-ui'].map(mode => matchMedia('(display-mode: ' + mode + ')'));
   let installed = false;
@@ -93,6 +93,10 @@
     return { platform: key, text: publishedSteps(key) };
   };
 
+  // F4: a lazy asset that never answers must not leave the control inert; a
+  // bounded wait resolves null so the rc.2 help path still runs.
+  const bounded = promise => Promise.race([promise, new Promise(resolve => setTimeout(() => resolve(null), 2500))]);
+
   // The manual help dialog and its platform wording live in a separate file
   // requested only when a visitor actually needs them. That keeps the rc.2
   // string table off the critical path of every page load. A failed request is
@@ -118,9 +122,16 @@
         parent.appendChild(script);
       });
     }
-    helpPromise.then(help => {
-      if (help && typeof help.open === 'function') help.open(trigger, helpOptions());
-      else helpPromise = null;
+    bounded(helpPromise).then(help => {
+      if (help && typeof help.open === 'function') { help.open(trigger, helpOptions()); return; }
+      helpPromise = null; // a later click may retry the asset
+      // Last resort (F4): one honest line replaces the dead control.
+      if (typeof trigger.replaceWith !== 'function') return;
+      const message = document.createElement('p');
+      message.setAttribute('role', 'status');
+      message.textContent = /^tr(?:-|$)/i.test(document.documentElement.lang || '')
+        ? 'Yüklemek için tarayıcı menüsünü kullanın.' : 'Use your browser menu to install.';
+      trigger.replaceWith(message);
     });
   }
 
@@ -220,7 +231,7 @@
     if (standalone()) { setState('standalone'); return Promise.resolve(null); }
     if (opening) return Promise.resolve(null);
     opening = true;
-    return studioReady.then(studioUI => {
+    return bounded(studioReady).then(studioUI => {
       opening = false;
       if (studioUI && typeof studioUI.openInstallUI === 'function') {
         return studioUI.openInstallUI({ trigger }).then(element => element || requestPrompt(trigger));

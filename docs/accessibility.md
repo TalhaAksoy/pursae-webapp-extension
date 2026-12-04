@@ -15,7 +15,7 @@ inside the browser harnesses, at the sizes noted:
 | Installation Designer admin preview, public dialog, all five templates at 390 px, dark variants | `tests/studio-designer-browser.mjs` (Phase 2) | 0 violations, 0 serious/critical |
 | Landing page (templates, widths, no-JS, Turkish) | `tests/studio-landing-browser.mjs` (Phase 4) | 0 violations in the recorded run |
 | Smart Install Banner, every placement at 390 px | `tests/studio-banner-browser.mjs` (Phase 6) | 0 serious/critical |
-| rc.2 admin tabs 0–5 | `tests/release/axe.mjs` | 7 pages scanned, 0 failing pages in the rc.3 dry run |
+| Plugin admin steps 0–6 (7 pages; step 6 is the Installation Designer in rc.3, the last rc.2 tab is step 5) | `tests/release/axe.mjs` | 7 pages scanned, 0 failing pages in the rc.3 run |
 | Public install dialog, light and dark, at 390 px | `tests/studio-visual-browser.mjs` (Phase 7) | 0 serious/critical |
 
 The Phase 7 harness also fails on document/screen horizontal overflow and on

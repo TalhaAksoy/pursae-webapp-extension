@@ -132,7 +132,9 @@ report-tests: ## Run the Go/Node suites and write docs/release/<version>/test-re
 verify-beta: sdk-check test ## Full release gate (format, vet, race, package, verification)
 	@test -f go.work || { echo "error: go.work is missing; run 'make bootstrap' first." >&2; exit 1; }
 	@test -x "$(GOFMT)" || { echo "error: gofmt not found at $(GOFMT)" >&2; exit 1; }
-	@test -z "$$($(GOFMT) -l *.go internal/config/*.go)"
+	@files=$$(find . -type f -name '*.go' -not -path './.build/*' -not -path './.tools/*'); \
+		bad=$$($(GOFMT) -l $$files); \
+		if [ -n "$$bad" ]; then echo "gofmt needed for:"; echo "$$bad"; exit 1; fi
 	bash -n tests/release/fixture.sh
 	$(GO) vet ./...
 	$(GO) test -race ./...

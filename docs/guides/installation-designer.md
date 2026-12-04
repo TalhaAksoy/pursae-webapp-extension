@@ -8,7 +8,9 @@
 Replaces rc.2's plain install help with a designed install interface that still
 belongs to the site and still uses the browser's own installation mechanism. It
 is a custom **install dialog**, not an imitation of browser chrome: the primary
-action is labelled "Install via your browser" and there is no fake browser UI.
+button reads **"Install app"** (or the custom `button_label` the administrator
+sets) and a visible **"Install via your browser"** caption sits below the button
+row, so the browser-owned step stays explicit. There is no fake browser UI.
 
 Five templates plus `auto`:
 

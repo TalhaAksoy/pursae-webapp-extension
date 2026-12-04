@@ -1,8 +1,8 @@
 {
   "name": "scenario-B",
   "command": "bash /home/alha/Projects/denemelik/pursae-extension/tests/release/studio-scenario-b.sh",
-  "started_utc": "2026-12-04T16:02:51Z",
-  "finished_utc": "2026-12-04T16:03:01Z",
+  "started_utc": "2026-12-04T18:16:38Z",
+  "finished_utc": "2026-12-04T18:16:49Z",
   "exit": 0,
   "log": "scenario-B.log",
   "note": "Studio scenario B (rc.2 -> rc.3) on signed package pursae-web-app-0.1.0-rc.3.zip",

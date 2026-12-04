@@ -158,14 +158,9 @@ func publishedQRHTML(q studio.QR) string {
 		return ""
 	}
 	g := q.Generated
-	if !qr.Allowed(g.SVG) {
-		return ""
-	}
-	level, err := qr.ParseLevel(g.Level)
-	if err != nil {
-		return ""
-	}
-	if err := qr.Verify(g.SVG, g.URL, level); err != nil {
+	// One shared gate (grammar + matrix) for every public QR surface, including
+	// the landing QR slot (internal/qr.Verified).
+	if !qr.Verified(g.SVG, g.URL, g.Level) {
 		return ""
 	}
 	caption := langs("Scan this code to open the app", "Uygulamayı açmak için bu kodu okutun")

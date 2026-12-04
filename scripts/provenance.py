@@ -440,7 +440,7 @@ def main() -> None:
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, indent=2, sort_keys=False) + "\n")
-    print(f"provenance: wrote {OUT.relative_to(ROOT)}")
+    print(f"provenance: wrote {OUT.relative_to(ROOT) if OUT.is_relative_to(ROOT) else OUT}")
     print(f"provenance: plugin commit {data['plugin']['commit'][:7]} dirty={data['plugin']['dirty']}")
     print(
         "provenance: wasm %s (%d bytes), package %s (%d bytes), digest %s"

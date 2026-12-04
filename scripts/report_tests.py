@@ -32,6 +32,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -286,9 +287,13 @@ def main() -> int:
         "suites": {},
         "totals": {},
         "harnesses": [],
-        "waivers_file": str(Path(args.waivers).relative_to(ROOT)) if Path(args.waivers).is_relative_to(ROOT) else str(args.waivers),
         "evidence_directory": str(evidence.relative_to(ROOT)) if evidence.is_relative_to(ROOT) else str(evidence),
     }
+    # The waiver pointer is only recorded when the file it names exists: a field
+    # that resolves to nothing advertises a mechanism with no file behind it.
+    waivers_path = Path(args.waivers)
+    if waivers_path.is_file():
+        data["waivers_file"] = str(waivers_path.relative_to(ROOT)) if waivers_path.is_relative_to(ROOT) else str(waivers_path)
     if args.skip_suites and Path(args.out).is_file():
         previous = json.loads(Path(args.out).read_text())
         data["suites"] = previous.get("suites", {})
@@ -361,20 +366,36 @@ def main() -> int:
         "waived_runs": waived["runs"],
     }
     # The package identity is copied from provenance.json when it exists, so the
-    # two machine-generated files cannot disagree.
+    # two machine-generated files cannot disagree. A provenance that describes a
+    # different artifact (for example the pre-tag candidate record while the
+    # release commit is still being prepared) is not copied: copying it would
+    # claim the wrong ZIP for this run.
     provenance = RELEASE_DIR / "provenance.json"
     if provenance.is_file():
         recorded = json.loads(provenance.read_text())
-        data["package"] = {
-            "file": recorded["artifact"]["package"]["file"],
-            "sha256": recorded["artifact"]["package"]["sha256"],
-            "size": recorded["artifact"]["package"]["size"],
-            "content_digest": recorded["artifact"]["package"]["content_digest"],
-            "signature": recorded["artifact"]["package"]["signature"],
-            "signing_key": recorded["signing"]["fingerprint"],
-            "signing_key_label": recorded["signing"]["label"],
-            "source": str(provenance.relative_to(ROOT)) if provenance.is_relative_to(ROOT) else str(provenance),
-        }
+        recorded_package = ROOT / recorded["artifact"]["package"]["file"]
+        recorded_sha = recorded["artifact"]["package"]["sha256"]
+        current_sha = hashlib.sha256(recorded_package.read_bytes()).hexdigest() if recorded_package.is_file() else None
+        if current_sha != recorded_sha:
+            print(
+                "report-tests: provenance.json describes "
+                + (recorded_sha[:16] if recorded_sha else "no package")
+                + " but the artifact on disk is "
+                + ((current_sha[:16]) if current_sha else "missing")
+                + "; not copying it (run 'make provenance' at the release commit)",
+                file=sys.stderr,
+            )
+        else:
+            data["package"] = {
+                "file": recorded["artifact"]["package"]["file"],
+                "sha256": recorded["artifact"]["package"]["sha256"],
+                "size": recorded["artifact"]["package"]["size"],
+                "content_digest": recorded["artifact"]["package"]["content_digest"],
+                "signature": recorded["artifact"]["package"]["signature"],
+                "signing_key": recorded["signing"]["fingerprint"],
+                "signing_key_label": recorded["signing"]["label"],
+                "source": str(provenance.relative_to(ROOT)) if provenance.is_relative_to(ROOT) else str(provenance),
+            }
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

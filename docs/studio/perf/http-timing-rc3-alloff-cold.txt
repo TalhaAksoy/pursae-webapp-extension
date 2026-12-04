@@ -1,3 +1,3 @@
-{"path": "/", "n": 14, "ttfb_ms_median": 0.209, "ttfb_ms_p95": 0.259, "total_ms_median": 0.221, "body_bytes_median": 7633.0, "states": {"200/miss": 1, "200/hit": 14}}
-{"path": "/plain-page/", "n": 14, "ttfb_ms_median": 0.197, "ttfb_ms_p95": 0.28, "total_ms_median": 0.231, "body_bytes_median": 16995.0, "states": {"200/miss": 1, "200/hit": 14}}
-{"path": "/wp-json/pursae-web-app/v1/manifest", "n": 14, "ttfb_ms_median": 5.415, "ttfb_ms_p95": 6.809, "total_ms_median": 5.426, "body_bytes_median": 915.0, "states": {"200/none": 15}}
+{"path": "/", "n": 20, "ttfb_ms_median": 0.068, "ttfb_ms_p95": 0.176, "total_ms_median": 0.072, "body_bytes_median": 7633.0, "states": {"200/miss": 1, "200/hit": 20}}
+{"path": "/plain-page/", "n": 20, "ttfb_ms_median": 0.063, "ttfb_ms_p95": 0.116, "total_ms_median": 0.07, "body_bytes_median": 17008.0, "states": {"200/miss": 1, "200/hit": 20}}
+{"path": "/wp-json/pursae-web-app/v1/manifest", "n": 20, "ttfb_ms_median": 3.024, "ttfb_ms_p95": 4.317, "total_ms_median": 3.029, "body_bytes_median": 915.0, "states": {"200/none": 21}}

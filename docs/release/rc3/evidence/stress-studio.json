@@ -9,22 +9,22 @@
     "banner_cycles": 100
   },
   "before": {
-    "heap_used_bytes": 2937412,
-    "heap_total_bytes": 3284992,
-    "dom_nodes": 494,
+    "heap_used_bytes": 3106020,
+    "heap_total_bytes": 3547136,
+    "dom_nodes": 485,
     "document_listeners": 39,
     "window_listeners": 18
   },
   "after": {
-    "heap_used_bytes": 3146892,
-    "heap_total_bytes": 3809280,
-    "dom_nodes": 495,
+    "heap_used_bytes": 3154052,
+    "heap_total_bytes": 3547136,
+    "dom_nodes": 486,
     "document_listeners": 39,
     "window_listeners": 18
   },
   "delta": {
-    "heap_used_bytes": 209480,
-    "heap_total_bytes": 524288,
+    "heap_used_bytes": 48032,
+    "heap_total_bytes": 0,
     "dom_nodes": 1,
     "document_listeners": 0,
     "window_listeners": 0,

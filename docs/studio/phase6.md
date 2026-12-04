@@ -93,11 +93,13 @@ suppresses the promotion permanently on that browser.
 
 Enabled rules are still suppressed by: installed/standalone display mode,
 `appinstalled` or controller state `installed-event`, a modal (`dialog[open]`,
-`[aria-modal="true"]`) or `document.fullscreenElement` (deferred and re-checked,
-up to 10 times, 500 ms apart), the visitor typing in `input`/`textarea`/`select`/
-`contenteditable` (deferred the same way), an existing promotion surface, and an
-open designed install dialog. The surface never takes focus; only an explicitly
-opened dialog focuses its primary action.
+`[aria-modal="true"]`) or `document.fullscreenElement` (deferred, not rejected:
+re-evaluated when the dialog closes / fullscreen ends and by a slow 4 s safety-net
+retry for as long as the state lasts), the visitor typing in `input`/`textarea`/
+`select`/`contenteditable` (deferred the same way, re-evaluated on `focusout`),
+an existing promotion surface, and an open designed install dialog. One evaluation
+timer is ever pending, so the deferral cannot become a timer storm. The surface
+never takes focus; only an explicitly opened dialog focuses its primary action.
 
 ## Layout safety
 
@@ -167,7 +169,11 @@ request occurs before the promotion is published.
   fallback; storage round trip/reset; no network/cookie/fingerprint/focus calls
   in either source; every placement's renderer output (plain-text message, open
   and install controls, three dismissal kinds, hidden manual block, floating
-  menu), and the dark/invalid-value handling.
+  menu), and the dark/invalid-value handling. `tests/studio-promotion-dom.test.mjs`
+  loads the shipped module against a fake DOM for the two rc.3 audit findings:
+  Details keeps the banner and reveals the manual steps when `openInstallUI`
+  resolves `null`, and a dialog open for 8 s no longer cancels the deferred
+  banner (one pending timer, re-evaluated on the dialog's `close`).
 * Browser (`tests/studio-banner-browser.mjs`, 40 checks after the Phase 7
   compaction, disposable fixture,
   `csp_mode=enforce`): default off with no extra request; each placement at 390

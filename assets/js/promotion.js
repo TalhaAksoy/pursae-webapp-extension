@@ -238,7 +238,9 @@
   const startedAt = Date.now();
   const memory = { pageDismissed: false, sessionDismissed: false, fallbackShown: false, shown: false };
   let timer = null;
-  let retries = 0;
+  let deferWatching = false;
+  // Slow safety-net retry while a modal/typing state lasts (see evaluate()).
+  const DEFER_RETRY_MS = 4000;
 
   const sessionValue = key => {
     try { return sessionStore ? sessionStore.getItem(key) : null; } catch { return null; }
@@ -370,15 +372,21 @@
   };
 
   const openDetails = () => {
-    closeSurface();
+    const surface = document.querySelector('[data-pwa-promo]');
     if (studio && typeof studio.openInstallUI === 'function') {
-      // The designed interface is the only dialog; the promotion surface is
-      // removed first so two dialogs can never stack.
-      Promise.resolve(studio.openInstallUI({ template: rules.opens_template })).catch(() => {});
+      // The designed interface is the only dialog, so the promotion surface is
+      // removed once it exists. A null result means the replacement UI could not
+      // open (design module off, renderer unavailable): the surface is kept and
+      // the manual steps are shown inside it instead of leaving a dead end.
+      Promise.resolve(studio.openInstallUI({ template: rules.opens_template })).then(element => {
+        if (element) closeSurface();
+        else showManual(surface);
+      }, () => showManual(surface));
       return;
     }
     // Without the Studio module (for example a renderer that failed to load)
     // fall back to the controller's own help dialog rather than a second UI.
+    closeSurface();
     if (controller && typeof controller.prompt === 'function' && controllerState() !== 'available') {
       try { controller.prompt(); } catch { /* the user gesture is already used */ }
     }
@@ -519,10 +527,34 @@
       timer = setTimeout(evaluate, Math.max(50, Math.min(60000, wait)));
       return;
     }
-    if (decision.defer && retries < 10) {
-      retries += 1;
-      timer = setTimeout(evaluate, 500);
+    if (decision.defer) {
+      // Deferral is time-based while the modal/typing state lasts, so a visitor
+      // who reads a dialog for longer than a few seconds still gets the banner
+      // when it closes. The slow interval is only a safety net; the state end
+      // events below re-evaluate immediately. A single `timer` is ever pending,
+      // so this can never become a timer storm.
+      watchDeferral();
+      timer = setTimeout(evaluate, DEFER_RETRY_MS);
     }
+  };
+
+  // watchDeferral registers the events that end a deferral exactly once: a
+  // dialog closing, a field losing focus (typing) and fullscreen ending. The
+  // listener is passive: it only schedules a re-evaluation when nothing is shown
+  // yet, and recheck() keeps at most one timer pending.
+  const recheck = () => {
+    if (memory.shown || document.querySelector('[data-pwa-promo]')) return;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(evaluate, 50);
+  };
+  const watchDeferral = () => {
+    if (deferWatching) return;
+    deferWatching = true;
+    try {
+      document.addEventListener('close', recheck, true);
+      document.addEventListener('focusout', recheck, true);
+      document.addEventListener('fullscreenchange', recheck, true);
+    } catch { /* the slow retry in evaluate() still fires */ }
   };
 
   // The native event can arrive after this script (install.js owns the single

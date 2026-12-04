@@ -4,15 +4,35 @@
   "raw": 985
  },
  "assets/css/landing.css": {
-  "gzip9": 3536,
+  "gzip9": 3530,
   "raw": 12788
  },
  "assets/css/qr.css": {
   "gzip9": 189,
   "raw": 287
  },
+ "assets/css/studio.css": {
+  "gzip9": 5830,
+  "raw": 24719
+ },
+ "assets/js/install-help.js": {
+  "gzip9": 1755,
+  "raw": 3989
+ },
  "assets/js/install.js": {
-  "gzip9": 3582,
-  "raw": 10541
+  "gzip9": 3907,
+  "raw": 11371
+ },
+ "assets/js/promotion.js": {
+  "gzip9": 7943,
+  "raw": 26083
+ },
+ "assets/js/renderer.js": {
+  "gzip9": 6801,
+  "raw": 24785
+ },
+ "assets/js/studio-public.js": {
+  "gzip9": 4014,
+  "raw": 13022
  }
 }

@@ -7,7 +7,7 @@ Success: Installed pursae-web-app 0.1.0-rc.2.
 Running servers pick up a new version of an active plugin within about 20 seconds.
 Success: Plugin 'pursae-web-app' activated.
 Running servers load it within about 20 seconds.
-Importing into /tmp/pursae-beta-KlyfaG/uploads.
+Importing into /tmp/pursae-beta-IqSv4h/uploads.
 Imported icon192.png as attachment ID 4.
 Imported icon512.png as attachment ID 5.
 Imported mobile.png as attachment ID 6.
@@ -51,7 +51,7 @@ ok 17 - media route serves 512x512
 ok 18 - media route serves 720x1280
 ok 19 - media route serves 1280x720
 cache observation before explicit purge: hit manifest linked: False
-Removed 1 persisted page file(s) from /tmp/pursae-beta-KlyfaG/wpgo-cache.
+Removed 1 persisted page file(s) from /tmp/pursae-beta-IqSv4h/wpgo-cache.
 Success: The page cache was flushed.
 {"create_page": "plain-page", "status": 201, "id": 8}
 == leave a differing draft on rc.2 ==
@@ -59,9 +59,9 @@ Success: The page cache was flushed.
 Success: The page cache was flushed.
 == capture rc.2 ==
 {
- "captured": "/home/alha/Projects/denemelik/pursae-extension/.build/studio-scenarios-mChb57/b-18922/before.json",
+ "captured": "/home/alha/Projects/denemelik/pursae-extension/.build/studio-scenarios-rZGsn9/b-18924/before.json",
  "plugin": "| version          | 0.1.0-rc.2                                                                                                                   |",
- "core_option_sha256": "c3bd2a9693e5c41338e5f13250e505f09817d772e1c7fa93cca2475296b306d7",
+ "core_option_sha256": "3378de19229a0e7a793565360841ce13849fb9b2382ef0d3604b4b60cbc638ac",
  "studio_option": {
   "present": false,
   "sha256": null,
@@ -101,9 +101,9 @@ Success: The page cache was flushed.
 +------------------+------------------------------------------------------------------------------------------------------------------------------+
 == capture rc.3 ==
 {
- "captured": "/home/alha/Projects/denemelik/pursae-extension/.build/studio-scenarios-mChb57/b-18922/after.json",
+ "captured": "/home/alha/Projects/denemelik/pursae-extension/.build/studio-scenarios-rZGsn9/b-18924/after.json",
  "plugin": "| version          | 0.1.0-rc.3                                                                                                                   |",
- "core_option_sha256": "c3bd2a9693e5c41338e5f13250e505f09817d772e1c7fa93cca2475296b306d7",
+ "core_option_sha256": "3378de19229a0e7a793565360841ce13849fb9b2382ef0d3604b4b60cbc638ac",
  "studio_option": {
   "present": false,
   "sha256": null,
@@ -120,14 +120,14 @@ Success: The page cache was flushed.
  }
 }
 == compare ==
-left : /home/alha/Projects/denemelik/pursae-extension/.build/studio-scenarios-mChb57/b-18922/before.json (| version          | 0.1.0-rc.2                                                                                                                   |)
-right: /home/alha/Projects/denemelik/pursae-extension/.build/studio-scenarios-mChb57/b-18922/after.json (| version          | 0.1.0-rc.3                                                                                                                   |)
+left : /home/alha/Projects/denemelik/pursae-extension/.build/studio-scenarios-rZGsn9/b-18924/before.json (| version          | 0.1.0-rc.2                                                                                                                   |)
+right: /home/alha/Projects/denemelik/pursae-extension/.build/studio-scenarios-rZGsn9/b-18924/after.json (| version          | 0.1.0-rc.3                                                                                                                   |)
 SAME core option bytes
-    left : c3bd2a9693e5c41338e5f13250e505f09817d772e1c7fa93cca2475296b306d7
-    right: c3bd2a9693e5c41338e5f13250e505f09817d772e1c7fa93cca2475296b306d7
+    left : 3378de19229a0e7a793565360841ce13849fb9b2382ef0d3604b4b60cbc638ac
+    right: 3378de19229a0e7a793565360841ce13849fb9b2382ef0d3604b4b60cbc638ac
 SAME core state identity
-    left : {"draft_name": "Draft saved on rc.2", "identity": "/", "live_name": "Pursae Test App", "schema": 1, "updated": "2026-12-04T16:02:56Z"}
-    right: {"draft_name": "Draft saved on rc.2", "identity": "/", "live_name": "Pursae Test App", "schema": 1, "updated": "2026-12-04T16:02:56Z"}
+    left : {"draft_name": "Draft saved on rc.2", "identity": "/", "live_name": "Pursae Test App", "schema": 1, "updated": "2026-12-04T18:16:43Z"}
+    right: {"draft_name": "Draft saved on rc.2", "identity": "/", "live_name": "Pursae Test App", "schema": 1, "updated": "2026-12-04T18:16:43Z"}
 SAME manifest identity (id/scope/start_url/icons/screenshots/shortcuts)
     left : {"display": "standalone", "icons": [{"purpose": "any", "sizes": "192x192", "src": "/wp-content/uploads/2026/12/icon192.png", "type": "image/png"}, {"purpose": "any", "sizes": "512x512", "src": "/wp-content/uploads/2026/12/icon512.png", "type": "image/png"}], "id": "/", "name": "Pursae Test App", "scope": "/", "screenshots": [{"form_factor": "narrow", "label": "Mobile preview", "sizes": "720x1280", "src": "/wp-content/uploads/2026/12/mobile.png", "type": "image/png"}, {"form_factor": "wide", "label": "Desktop preview", "sizes": "1280x720", "src": "/wp-content/uploads/2026/12/desktop.png", "type": "image/png"}], "shortcuts": [{"name": "Latest", "url": "/category/news/"}], "start_url": "/"}
     right: {"display": "standalone", "icons": [{"purpose": "any", "sizes": "192x192", "src": "/wp-content/uploads/2026/12/icon192.png", "type": "image/png"}, {"purpose": "any", "sizes": "512x512", "src": "/wp-content/uploads/2026/12/icon512.png", "type": "image/png"}], "id": "/", "name": "Pursae Test App", "scope": "/", "screenshots": [{"form_factor": "narrow", "label": "Mobile preview", "sizes": "720x1280", "src": "/wp-content/uploads/2026/12/mobile.png", "type": "image/png"}, {"form_factor": "wide", "label": "Desktop preview", "sizes": "1280x720", "src": "/wp-content/uploads/2026/12/desktop.png", "type": "image/png"}], "shortcuts": [{"name": "Latest", "url": "/category/news/"}], "start_url": "/"}
@@ -138,8 +138,8 @@ SAME manifest status/content type
     left : 200 application/json; charset=UTF-8
     right: 200 application/json; charset=UTF-8
 SAME public HTML without rc.3 shortcodes (normalised)
-    left : {"/": "a923013c034ec97a0bbc57d65bf957c1556431897bea62e8a8cdd16e444da628"}
-    right: {"/": "a923013c034ec97a0bbc57d65bf957c1556431897bea62e8a8cdd16e444da628"}
+    left : {"/": "4731ddcfecf8214470143ba849123353bcbc502841fad4d31caa3b59d7b6b673"}
+    right: {"/": "4731ddcfecf8214470143ba849123353bcbc502841fad4d31caa3b59d7b6b673"}
 SAME Studio option untouched by the upgrade (present before=False after=False)
 SAME draft name preserved ('Draft saved on rc.2')
 SAME public HTML on / (byte-identical after nonce/asset-version normalisation)

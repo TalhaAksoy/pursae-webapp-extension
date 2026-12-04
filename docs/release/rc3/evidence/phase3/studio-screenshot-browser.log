@@ -5,47 +5,47 @@ ok 3 - screenshot designer tab renders controls, preview and an empty saved list
 ok 4 - the existing Media Library picker opens from the designer, closes and restores focus
 ok 5 - a non-image file is refused with a friendly error
 ok 6 - a corrupted PNG is refused at decode time
-40 MP refusal: 6 ms from selecting the file to the status text (includes the harness's own setInputFiles round trip)
+40 MP refusal: 21 ms from selecting the file to the status text (includes the harness's own setInputFiles round trip)
 ok 7 - an image above 40 megapixels is refused before decoding
 ok 8 - a file above 25 MiB is refused before decoding
 ok 9 - a cross-origin image URL is refused by the shared URL validator
 ok 10 - a local file becomes the source without being uploaded
 ok 11 - reset restores the style defaults but keeps the source and the text
-export timing: 720x1280 image/png 57 ms (click to exported state)
-export timing: 720x1280 image/png 52 ms (click to exported state)
+export timing: 720x1280 image/png 55 ms (click to exported state)
+export timing: 720x1280 image/png 50 ms (click to exported state)
 ok 12 - the optional two-stop gradient changes the exported image
-export timing: 720x1280 image/png 59 ms (click to exported state)
-export timing: 1280x720 image/png 69 ms (click to exported state)
+export timing: 720x1280 image/png 57 ms (click to exported state)
+export timing: 1280x720 image/png 55 ms (click to exported state)
 ok 13 - template pure exports at 720x1280 and 1280x720 and the files match
-export timing: 720x1280 image/png 63 ms (click to exported state)
-export timing: 1280x720 image/png 62 ms (click to exported state)
+export timing: 720x1280 image/png 58 ms (click to exported state)
+export timing: 1280x720 image/png 54 ms (click to exported state)
 ok 14 - template device exports at 720x1280 and 1280x720 and the files match
-export timing: 720x1280 image/png 54 ms (click to exported state)
-export timing: 1280x720 image/png 71 ms (click to exported state)
+export timing: 720x1280 image/png 56 ms (click to exported state)
+export timing: 1280x720 image/png 76 ms (click to exported state)
 ok 15 - template feature exports at 720x1280 and 1280x720 and the files match
-export timing: 720x1280 image/png 54 ms (click to exported state)
-export timing: 1280x720 image/jpeg 60 ms (click to exported state)
+export timing: 720x1280 image/png 71 ms (click to exported state)
+export timing: 1280x720 image/jpeg 57 ms (click to exported state)
 ok 16 - template split exports at 720x1280 and 1280x720 and the files match
-export timing: 720x1280 image/png 63 ms (click to exported state)
-export timing: 1280x720 image/png 58 ms (click to exported state)
+export timing: 720x1280 image/png 72 ms (click to exported state)
+export timing: 1280x720 image/png 59 ms (click to exported state)
 ok 17 - template fullbleed exports at 720x1280 and 1280x720 and the files match
 exported files: pure-mobile-720.png 720x1280 image/png 322923B | pure-desktop-720.png 1280x720 image/png 455695B | device-mobile-720.png 720x1280 image/png 329831B | device-desktop-720.png 1280x720 image/png 456163B | feature-mobile-720.png 720x1280 image/png 394278B | feature-desktop-720.png 1280x720 image/png 466155B | split-mobile-720.png 720x1280 image/png 375323B | split-desktop-720.jpg 1280x720 image/jpeg 38753B | fullbleed-mobile-720.png 720x1280 image/png 45989B | fullbleed-desktop-720.png 1280x720 image/png 43698B
 Turkish headline band standard deviation: 0.2024
 ok 18 - the Turkish headline is rendered into real pixels
-export timing: 1080x1920 image/png 56 ms (click to exported state)
-export timing: 1080x2160 image/png 56 ms (click to exported state)
-export timing: 1920x1080 image/png 56 ms (click to exported state)
+export timing: 1080x1920 image/png 70 ms (click to exported state)
+export timing: 1080x2160 image/png 55 ms (click to exported state)
+export timing: 1920x1080 image/png 57 ms (click to exported state)
 ok 19 - the 1080x2160 and 1920x1080 presets export at exactly their size
 ok 20 - undo and redo restore the previous and next design state
 ok 21 - the preview accepts arrow keys and +/- as a keyboard alternative to dragging
 ok 22 - the screenshot design list saves through the existing nonce form
 ok 23 - reopening a design restores it and asks for the local file again
 ok 24 - re-selecting the local file re-enables preview and export
-export timing: 720x1280 image/png 67 ms (click to exported state)
+export timing: 720x1280 image/png 86 ms (click to exported state)
 ok 25 - Save to Media Library creates a new attachment and leaves the original file byte-identical
 ok 26 - Add to draft stores real width/height/MIME in the draft and leaves the manifest untouched
 ok 27 - after Publish the manifest entry matches the uploaded file size and MIME
-export timing: 720x1280 image/png 88 ms (click to exported state)
+export timing: 720x1280 image/png 77 ms (click to exported state)
 ok 28 - a simulated upload failure shows an error, offers Download and changes nothing
 ok 29 - a 403 upload explains the missing permission and keeps Download available
 ok 30 - batch apply copies the active template and background to every selected design and the grid previews them

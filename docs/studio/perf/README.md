@@ -8,6 +8,21 @@ Chromium 158 via the unmodified `docs/studio/baseline/` scripts
 `tests/live.py`. Every file below is the script's own output; nothing is
 hand-typed except the summary tables in this README.
 
+> **rc.3 audit re-measurement.** The footprint rows of this README and of
+> `docs/release/known-limitations.md` were re-measured from the final signed
+> candidate after the rc.3 runtime/security audit fixes changed `install.js`,
+> `promotion.js` and `screenshot-layout.js` (`assets-rc3-alloff.json` and
+> `assets-rc3-allon.json` were regenerated from the shipped files with the same
+> `gzip -9 -n` method). The served-gzip values in the `/` table were read back
+> over HTTP from that candidate (`Accept-Encoding: gzip`, `size_download`).
+> The **all-off** timing rows (TTFB, DCL, load, script/task time, CLS) were
+> re-measured on the final candidate with the same baseline scripts
+> (`measure-rc3-alloff.json`/`.txt`, `http-timing-rc3-alloff-{warm,cold}.txt`).
+> The **all-on** timing column is still the Phase 8a browser measurement: its
+> fixture needs the generated all-on Studio state, which was not regenerated for
+> this fix set. The all-on *footprint* rows were re-measured from the shipped
+> files and served bytes, as above.
+
 | Variant | Package | Configuration |
 | --- | --- | --- |
 | **rc.2** | signed `release/rc.2/pursae-web-app-0.1.0-rc.2.zip` | `tests/live.py` (all Studio modules do not exist) |
@@ -28,30 +43,37 @@ Files:
 
 | Metric | rc.2 | rc.3 all off | rc.3 all on |
 | --- | --- | --- | --- |
-| `install.js` raw / gzip served | 4,457 B / **1,808 B** | 10,541 B / **3,631 B** | 10,541 B / 3,631 B |
+| `install.js` raw / gzip served | 4,457 B / **1,808 B** | 11,371 B / **3,964 B** | 11,371 B / 3,964 B |
 | `install.css` raw / gzip served | 985 B / 985 B (not compressed) | 985 B / 985 B (not compressed) | 985 B / 985 B |
-| Other plugin assets | — | — | `landing.css` 12,788 / 3,576; `qr.css` 287 / 287; `studio-public.js` 13,022 / 4,125; `renderer.js` 24,785 / 6,983; `studio.css` 24,719 / 6,032; `promotion.js` 24,408 / 7,592 |
-| Plugin public bytes, raw / gzip served | 5,442 / 2,793 | 11,526 / 4,616 | 111,535 / 33,211 |
+| Other plugin assets | — | — | `landing.css` 12,788 / 3,576; `qr.css` 287 / 287; `studio-public.js` 13,022 / 4,125; `renderer.js` 24,785 / 6,983; `studio.css` 24,719 / 6,032; `promotion.js` 26,083 / 8,135 |
+| Plugin public bytes, raw / gzip served | 5,442 / 2,793 | 12,356 / 4,949 | 114,040 / 34,087 |
 | Requests total / plugin | 6 / 2 | 6 / 2 | 15 / 8 |
-| TTFB (browser) | 1.2 ms | 1.4 ms | 1.4 ms |
-| DCL | 16.2 ms | 20.45 ms | 21.7 ms |
-| Load | 16.45 ms | 20.85 ms | 44.85 ms |
-| Main-thread script time | 1.6 ms | 2.5 ms | 8.5 ms |
-| Main-thread task time | 18.25 ms | 23.5 ms | 45.55 ms |
+| TTFB (browser) | 1.2 ms | 1.1 ms | 1.4 ms |
+| DCL | 16.2 ms | 15.85 ms | 21.7 ms |
+| Load | 16.45 ms | 16.0 ms | 44.85 ms |
+| Main-thread script time | 1.6 ms | 1.6 ms | 8.5 ms |
+| Main-thread task time | 18.25 ms | 17.2 ms | 45.55 ms |
 | CLS median / max | 0.005 / 0.005 | 0.005 / 0.005 | 0.088 / 0.1852 |
 
 Page-cache-hit TTFB (`http_timing.py`, warm): sub-millisecond in every variant
-(rc.2 0.064 ms; all off 0.177 ms; all on 0.159 ms in these runs — run-to-run host
-noise dominates at this scale). The manifest route stays ~3–5 ms (no-store,
-validated by the plugin) in all three variants and is unchanged by rc.3.
+(rc.2 0.064 ms; all off 0.062 ms re-measured on the final candidate; all on
+0.159 ms — run-to-run host noise dominates at this scale). The manifest route
+stays ~3–5 ms (no-store, validated by the plugin) in all three variants and is
+unchanged by rc.3 (all off re-measured: 3.3 ms).
 
 **Footprint result.** The always-loaded public controller grew from 4,457 B raw
-/ 1,808 B gzip (rc.2) to 10,541 B raw / **3,631 B gzip** — **+1,823 B gzip**, under
-the +2 KiB (2,048 B) target. `install.css` is back to rc.2's exact 985 B: the QR
-rules moved to `qr.css` (287 B) and are requested only on a page that actually
-renders `.pwa-qr`. The rc.2 wording table and help dialog moved to
-`install-help.js` (3,826 B raw), requested only when a visitor opens the manual
-help. The Studio interface itself (`studio-public.js` → `renderer.js`,
+/ 1,808 B gzip (rc.2) to 11,371 B raw / **3,964 B gzip** — **+2,156 B gzip**, which
+is **108 B above** the +2 KiB (2,048 B) target the Phase 8a build met at +1,823 B.
+The overage is the two rc.3 audit fixes in `install.js`: the consumer check that
+stops intercepting `beforeinstallprompt` on a design-only page with no install
+control (F1) and the bounded 2.5 s wait on both lazy loaders plus the one-line
+fallback when even the help asset never answers (F4). Both were added after the
+Phase 8a measurement; the numbers here are the shipped file, re-measured, not the
+older build. `install.css` is back to rc.2's exact 985 B: the QR rules moved to
+`qr.css` (287 B) and are requested only on a page that actually renders
+`.pwa-qr`. The rc.2 wording table and help dialog moved to `install-help.js`
+(3,989 B raw / 1,755 B gzip9, 1,759 B served), requested only when a visitor
+opens the manual help. The Studio interface itself (`studio-public.js` → `renderer.js`,
 `promotion.js`, `studio.css`, `landing.css`, `qr.css`) is requested only when a
 published Studio module renders on that page. Per-file raw/gzip (local `gzip -9`)
 is in `assets-rc3-alloff.json` and `assets-rc3-allon.json`.
@@ -61,9 +83,9 @@ is in `assets-rc3-alloff.json` and `assets-rc3-allon.json`.
 | Metric | rc.2 | rc.3 all off | rc.3 all on |
 | --- | --- | --- | --- |
 | Requests total / plugin | 7 / 2 | 7 / 2 | 11 / 6 |
-| TTFB (browser) | 1.1 ms | 1.5 ms | 1.5 ms |
-| DCL / load | 15.5 / 19.65 ms | 18.45 / 25.85 ms | 19.8 / 34.9 ms |
-| Script / task time | 1.55 / 20.6 ms | 2.45 / 26.7 ms | 7.35 / 33.95 ms |
+| TTFB (browser) | 1.1 ms | 1.2 ms | 1.5 ms |
+| DCL / load | 15.5 / 19.65 ms | 14.75 / 19.75 ms | 19.8 / 34.9 ms |
+| Script / task time | 1.55 / 20.6 ms | 1.85 / 21.25 ms | 7.35 / 33.95 ms |
 | CLS median / max | 0 / 0 | 0 / 0 | 0 / 0 |
 
 An all-off page still loads exactly `install.js` + `install.css` (same two
@@ -79,17 +101,20 @@ sections load their own scripts/styles only when opened.
 
 | Asset | rc.2 raw / gzip9 | rc.3 raw / gzip9 |
 | --- | --- | --- |
-| `assets/css/admin.css` | 14,485 / 3,196 | 25,358 / 5,658 |
-| `assets/js/media-url.js` | 5,736 / 2,211 | 5,736 / 2,211 |
-| `assets/js/admin.js` | 25,428 / 7,941 | 29,132 / 9,010 |
-| `assets/js/admin-experience.js` | 9,713 / 3,626 | 13,958 / 5,297 |
-| `assets/js/admin-live-check.js` | 52,673 / 15,318 | 53,671 / 15,688 |
-| **total** | **108,035 / 32,292** | **127,855 / 37,864** |
+| `assets/css/admin.css` | 14,485 / 3,196 | 26,824 / 6,136 |
+| `assets/js/media-url.js` | 5,736 / 2,211 | 5,736 / 2,209 |
+| `assets/js/admin.js` | 25,428 / 7,941 | 29,132 / 9,014 |
+| `assets/js/admin-experience.js` | 9,713 / 3,626 | 13,958 / 5,285 |
+| `assets/js/admin-live-check.js` | 52,673 / 15,318 | 53,671 / 15,580 |
+| **total** | **108,035 / 32,292** | **129,321 / 38,224** |
 
 rc.2's baseline table reported the same raw total (108,035 B) and 33,136 B gzip
 from the server's encoder; the 32,292 B here is local `gzip -9` of the same
-served bytes, applied identically to both variants. This is admin-only growth
-(the eleven Studio sections), not public-page growth.
+served bytes, applied identically to both variants. The rc.3 column was
+re-measured from the **shipped** `assets/css/admin.css` (26,824 B; the earlier
+25,358 B was a superseded file) and the other four shipped admin assets, so the
+totals are 129,321 B raw / 38,224 B gzip9, not the superseded 127,855 / 37,864.
+This is admin-only growth (the eleven Studio sections), not public-page growth.
 
 ## Screenshot export and large-image refusal
 
@@ -199,7 +224,7 @@ above the landing section sees 0.
   That is a public-rendering measurement, not an admin-save test; the save and
   publish paths are covered by the Go tests and the Phase 2–7 browser harnesses.
 * **Evidence counts (signed candidate).** `docs/release/rc3/test-results.json`
-  records the signed rc.3 run: **874 countable checks passed / 0 failed** and 8
+  records the signed rc.3 run: **884 countable checks passed / 0 failed** and 8
   exit-code-only runs ok / 0 failed. Studio phase 2–7: 47/39/18/10/40/17; rc.2:
   live-standard 19, live-stale 5, live-withdraw 5, live-subscriber 2,
   admin-browser 17, axe 7 pages, browser 8; Phase 8b scenarios A–H:

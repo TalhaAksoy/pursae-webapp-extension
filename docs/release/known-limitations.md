@@ -37,9 +37,9 @@ items it changes are marked.
    clearing site data resets the cooldown. This is deliberate (no cookies, no
    fingerprinting, no analytics).
 6. **Admin pages got heavier.** The always-loaded admin assets grew from
-   108,035 B raw / 32,292 B gzip (rc.2) to 127,855 B / 37,864 B because of the
+   108,035 B raw / 32,292 B gzip (rc.2) to 129,321 B / 38,224 B because of the
    eleven Studio sections; section-specific scripts/styles stay lazy. Public
-   pages are unaffected when modules are off. Measured in
+   pages are unaffected when modules are off. Measured from the shipped files in
    [docs/studio/perf](../studio/perf/README.md).
 7. **QR limits.** The SVG budget (8 KiB) bounds the encoded URL length (192/162/
    130/98 characters at L/M/Q/H); an internationalised host is Punycode-encoded

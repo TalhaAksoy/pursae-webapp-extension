@@ -1,3 +1,3 @@
 package: /home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.3.zip
-sha256: 64750deef1ebc0d45ea315b35f8602f2cc5c13df9d60badbed7e67774ab1c6f5
+sha256: f4c8db57b67ceac89994ddced6242c7a0d922f5bb92542ba4423f8fdcbdfedf6
 kind: signed package pursae-web-app-0.1.0-rc.3.zip

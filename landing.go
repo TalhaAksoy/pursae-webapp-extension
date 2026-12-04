@@ -93,6 +93,7 @@ func buildLandingData(app config.Config, sections studio.Sections, l studio.Land
 	if data.ShowQR && sections.QR.Enabled {
 		data.QR = sections.QR.Generated.SVG
 		data.QRURL = sections.QR.Generated.URL
+		data.QRLevel = sections.QR.Generated.Level
 	}
 	return data
 }

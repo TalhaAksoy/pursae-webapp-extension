@@ -74,11 +74,19 @@ no duplicate content store is introduced.
 
 ## Public entry
 
-`install.js` keeps rc.2's early return, single `beforeinstallprompt` listener and
-no-auto-prompt rule. It inserts `studio-public.js` only for a parsed island (as
-in phase 1) and, when the published design is enabled, routes the existing
-`a.pwa-install` click to `openInstallUI` instead of the plain help dialog. If the
-Studio module or the renderer cannot load, it falls back to rc.2's help dialog.
+`install.js` keeps a single `beforeinstallprompt` listener and the
+no-auto-prompt rule. Its early return is narrowed to *consumers*: rc.3 intercepts
+the event only when an install link is on the page (rc.2's shortcode/block and the
+landing CTA) or the published promotion banner is enabled; a page that merely
+carries the island (design module published, promotion off, no install control)
+keeps the browser's own install UI exactly like rc.2, because nothing there could
+consume a deferred event. It inserts `studio-public.js` only for a parsed island
+with such a consumer (as in phase 1) and, when the published design is enabled,
+routes the existing `a.pwa-install` click to `openInstallUI` instead of the plain
+help dialog. If the Studio module or the renderer does not load — including a
+request that never answers, which is bounded at 2.5 s — it falls back to rc.2's
+help dialog; if even the help asset never answers, one honest line replaces the
+control so it is never inert.
 
 ## Admin designer
 

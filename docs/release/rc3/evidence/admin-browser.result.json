@@ -1,8 +1,8 @@
 {
   "name": "admin-browser",
   "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/admin-browser.mjs",
-  "started_utc": "2026-12-04T15:59:47Z",
-  "finished_utc": "2026-12-04T15:59:50Z",
+  "started_utc": "2026-12-04T18:16:06Z",
+  "finished_utc": "2026-12-04T18:16:08Z",
   "exit": 0,
   "log": "admin-browser.log",
   "note": "signed package pursae-web-app-0.1.0-rc.3.zip",

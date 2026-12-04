@@ -1,8 +1,8 @@
 {
   "name": "live-withdraw",
   "command": "python3 /home/alha/Projects/denemelik/pursae-extension/tests/live.py --withdraw-only",
-  "started_utc": "2026-12-04T15:59:41Z",
-  "finished_utc": "2026-12-04T15:59:41Z",
+  "started_utc": "2026-12-04T18:16:00Z",
+  "finished_utc": "2026-12-04T18:16:00Z",
   "exit": 0,
   "log": "live-withdraw.log",
   "note": "signed package pursae-web-app-0.1.0-rc.3.zip",

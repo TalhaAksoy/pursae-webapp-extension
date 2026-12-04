@@ -5,15 +5,34 @@ import vm from 'node:vm';
 
 const code = fs.readFileSync(new URL('../assets/js/install.js', import.meta.url), 'utf8');
 const helpCode = fs.readFileSync(new URL('../assets/js/install-help.js', import.meta.url), 'utf8');
-const ISLAND = { v: 1, strings: { manual: { android_chrome: 'Chrome steps', ios_safari: 'Safari steps', other: 'Other steps' } } };
+const STRINGS = { manual: { android_chrome: 'Chrome steps', ios_safari: 'Safari steps', other: 'Other steps' } };
+const ISLAND = { v: 1, strings: STRINGS };
+// The shapes the published path can actually emit: the island exists only when
+// the design module or the promotion is enabled (studio.Sections.PublicEnabled).
+const DESIGN_ISLAND = { v: 1, design: { enabled: true, template: 'minimal' }, strings: STRINGS };
+const PROMO_ISLAND = { v: 1, promotion: { enabled: true, placement: 'bottom', delay_s: 0 }, strings: STRINGS };
 
 class Element {}
 Element.prototype.closest = function () { return this; };
 
-function makeEnv({ secure = true, manifests = 1, links = 1, island = null, currentScript = null, standalone = false, userAgent = 'Mozilla/5.0 Chrome/120' } = {}) {
+function makeEnv({ secure = true, manifests = 1, links = 1, island = null, currentScript = null, standalone = false, userAgent = 'Mozilla/5.0 Chrome/120', help = true } = {}) {
   const globalListeners = {};
   const docListeners = {};
   const created = [];
+  // Fake clock: no real timer outlives a test, and a bounded lazy-loader wait
+  // (install.js) can be observed without sleeping.
+  let now = 0;
+  let seq = 0;
+  const timers = [];
+  const setTimeoutFn = (fn, ms) => {
+    const entry = { id: ++seq, at: now + Math.max(0, Number(ms) || 0), fn };
+    timers.push(entry);
+    return entry.id;
+  };
+  const clearTimeoutFn = id => {
+    const index = timers.findIndex(entry => entry.id === id);
+    if (index >= 0) timers.splice(index, 1);
+  };
   function makeEl(tag) {
     const el = Object.assign(Object.create(Element.prototype), {
       tagName: String(tag).toUpperCase(),
@@ -68,14 +87,29 @@ function makeEnv({ secure = true, manifests = 1, links = 1, island = null, curre
     navigator: { standalone: false, userAgent, platform: standalone ? 'Linux' : 'Linux', maxTouchPoints: 0 },
     matchMedia: query => ({ matches: standalone && query.includes('standalone'), addEventListener() {} }),
     addEventListener(name, fn) { (globalListeners[name] ||= []).push(fn); },
+    setTimeout: setTimeoutFn,
+    clearTimeout: clearTimeoutFn,
     console,
   };
-  // The manual help dialog is a separate, lazily requested asset now.
-  vm.runInNewContext(helpCode, sandbox);
+  // The manual help dialog is a separate, lazily requested asset now; tests that
+  // simulate a *hung* asset start without it.
+  if (help) vm.runInNewContext(helpCode, sandbox);
   vm.runInNewContext(code, sandbox);
   return {
     api: window.PursaeWebApp,
-    link, created, docListeners, globalListeners,
+    link, created, docListeners, globalListeners, timers,
+    advance(ms) {
+      const end = now + Math.max(0, ms);
+      for (;;) {
+        timers.sort((a, b) => a.at - b.at || a.id - b.id);
+        const next = timers[0];
+        if (!next || next.at > end) break;
+        timers.shift();
+        now = next.at;
+        next.fn();
+      }
+      now = end;
+    },
     click() {
       return docListeners.click({ target: link, preventDefault() {} });
     },
@@ -91,6 +125,10 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
+// Flush the microtask queue (a fake timer resolves a promise; its .then chains
+// are microtasks, not timers).
+const tick = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
+
 test('a page with no install link and no island keeps the native install UI', () => {
   const env = makeEnv({ links: 0 });
   assert.equal(env.api, undefined, 'no controller is exposed without a consumer');
@@ -101,11 +139,29 @@ test('a page with no install link and no island keeps the native install UI', ()
   assert.equal(env.created.length, 0);
 });
 
-test('a studio island without an install link is still a consumer', () => {
-  const env = makeEnv({ links: 0, island: ISLAND, currentScript: { src: 'https://app.test/assets/js/install.js?ver=1' } });
-  assert.ok(env.api, 'controller exists for the Studio UI');
+test('F1: a design-only island without an install link has no consumer', () => {
+  // The reachable published shape: design.enabled true, promotion off, and a page
+  // that carries no install shortcode/block/landing markup. Nothing can consume a
+  // deferred event, so the browser keeps its own install UI (rc.2 behaviour).
+  const env = makeEnv({ links: 0, island: DESIGN_ISLAND, currentScript: { src: 'https://app.test/assets/js/install.js?ver=1' } });
+  assert.equal(env.api, undefined, 'no controller is exposed without a consumer');
+  assert.equal(env.globalListeners.beforeinstallprompt, undefined, 'no listener is registered');
+  let prevented = 0;
+  env.fire('beforeinstallprompt', { preventDefault() { prevented++; }, prompt() {} });
+  assert.equal(prevented, 0, 'defaultPrevented must stay false on a design-only island page');
+  assert.equal(env.created.length, 0, 'no Studio asset is requested for a consumer that cannot run');
+});
+
+test('F1: an enabled promotion banner is a consumer even without an install link', () => {
+  // The banner can appear on its own and its Install action needs the deferred
+  // event, so a promotion-only island still intercepts it.
+  const env = makeEnv({ links: 0, island: PROMO_ISLAND, currentScript: { src: 'https://app.test/assets/js/install.js?ver=1' } });
+  assert.ok(env.api, 'controller exists for the promotion');
   assert.equal(env.globalListeners.beforeinstallprompt.length, 1);
-  assert.equal(env.created.length, 1, 'the studio script is still loaded');
+  assert.equal(env.created.filter(el => 'data-pwa-studio' in el.attrs).length, 1, 'the studio script is loaded for the banner');
+  let prevented = 0;
+  env.fire('beforeinstallprompt', { preventDefault() { prevented++; }, prompt() {} });
+  assert.equal(prevented, 1);
 });
 
 test('an install link keeps one listener that prevents the default', () => {
@@ -262,4 +318,31 @@ test('a broken island is ignored', () => {
   const env = makeEnv({ currentScript: { src: 'https://app.test/x/assets/js/install.js' } });
   env.api; // controller still exists
   assert.equal(env.created.length, 0);
+});
+
+test('F4: a hung studio bundle cannot leave the install link inert', async () => {
+  const env = makeEnv({ island: DESIGN_ISLAND, currentScript: { src: 'https://app.test/assets/js/install.js?ver=1' } });
+  assert.equal(env.created.filter(el => 'data-pwa-studio' in el.attrs).length, 1, 'the studio script was requested');
+  // The request never answers: neither load nor error fires on the created script.
+  const started = env.click();
+  assert.equal(env.link.replaced, null, 'nothing happened before the bounded wait');
+  env.advance(2600);
+  await tick();
+  assert.ok(env.link.replaced, 'the install control stayed inert after the studio bundle hung');
+  assert.match(env.link.replaced.textContent, /browser menu/i);
+  assert.equal(env.api.state(), 'unsupported-manual');
+  void started; // the designed path may stay pending; it must not gate the help path
+});
+
+test('F4: a hung install-help asset still tells the visitor where to look', async () => {
+  const env = makeEnv({ help: false, currentScript: { src: 'https://app.test/assets/js/install.js?ver=1' } });
+  const started = env.click();
+  assert.equal(env.link.replaced, null);
+  env.advance(2600);
+  await tick();
+  assert.ok(env.link.replaced, 'a hung help asset left the install control inert');
+  assert.match(env.link.replaced.textContent, /browser menu/i);
+  assert.equal(env.link.replaced.getAttribute('role'), 'status');
+  assert.equal(env.api.state(), 'unsupported-manual');
+  void started;
 });

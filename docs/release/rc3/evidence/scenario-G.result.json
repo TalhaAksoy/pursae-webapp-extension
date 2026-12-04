@@ -1,8 +1,8 @@
 {
   "name": "scenario-G",
   "command": "env SCENARIO=G node /home/alha/Projects/denemelik/pursae-extension/tests/release/studio_scenarios.mjs",
-  "started_utc": "2026-12-04T16:01:49Z",
-  "finished_utc": "2026-12-04T16:02:17Z",
+  "started_utc": "2026-12-04T18:17:58Z",
+  "finished_utc": "2026-12-04T18:18:26Z",
   "exit": 0,
   "log": "scenario-G.log",
   "note": "Studio scenario scenario-G on signed package pursae-web-app-0.1.0-rc.3.zip",

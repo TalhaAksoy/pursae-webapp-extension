@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "generated_utc": "2026-12-04T16:12:13Z",
+  "generated_utc": "2026-12-04T18:21:20Z",
   "generated_by": "scripts/report_tests.py (make report-tests)",
   "note": "counts are parsed from real command output; nothing here is typed by hand",
   "candidate_version": "0.1.0-rc.3",
@@ -9,17 +9,17 @@
       "command": "/home/alha/.local/opt/go1.27.4/bin/go test -json ./...",
       "exit": 0,
       "packages": {
-        "example.org/pursae-web-app/internal/landing": "pass",
-        "example.org/pursae-web-app/internal/config": "pass",
-        "example.org/pursae-web-app": "pass",
         "example.org/pursae-web-app/internal/qr/coding": "skip",
         "example.org/pursae-web-app/internal/qr/gf256": "pass",
+        "example.org/pursae-web-app/internal/config": "pass",
+        "example.org/pursae-web-app/internal/landing": "pass",
+        "example.org/pursae-web-app/internal/studio": "pass",
         "example.org/pursae-web-app/internal/qr": "pass",
-        "example.org/pursae-web-app/internal/studio": "pass"
+        "example.org/pursae-web-app": "pass"
       },
       "top_level": {
-        "total": 193,
-        "passed": 193,
+        "total": 195,
+        "passed": 195,
         "failed": 0,
         "skipped": 0
       },
@@ -33,7 +33,7 @@
       "output_tail": []
     },
     "node": {
-      "command": "node --test --test-reporter=tap tests/install.test.mjs tests/landing-admin.test.mjs tests/live-check.test.mjs tests/media-url.test.mjs tests/promotion.test.mjs tests/screenshot-layout.test.mjs tests/studio-controller.test.mjs tests/studio-public.test.mjs tests/studio-renderer.test.mjs",
+      "command": "node --test --test-reporter=tap tests/install.test.mjs tests/landing-admin.test.mjs tests/live-check.test.mjs tests/media-url.test.mjs tests/promotion.test.mjs tests/screenshot-layout.test.mjs tests/studio-controller.test.mjs tests/studio-promotion-dom.test.mjs tests/studio-public.test.mjs tests/studio-renderer.test.mjs",
       "exit": 0,
       "files": [
         "tests/install.test.mjs",
@@ -43,43 +43,44 @@
         "tests/promotion.test.mjs",
         "tests/screenshot-layout.test.mjs",
         "tests/studio-controller.test.mjs",
+        "tests/studio-promotion-dom.test.mjs",
         "tests/studio-public.test.mjs",
         "tests/studio-renderer.test.mjs"
       ],
       "counters": {
-        "tests": 151,
-        "pass": 151,
+        "tests": 159,
+        "pass": 159,
         "fail": 0,
         "skipped": 0
       },
       "failed_tests": [],
       "failed_lines": [],
       "output_tail": [
-        "  duration_ms: 0.168494",
+        "  duration_ms: 0.209881",
         "  type: 'test'",
         "  ...",
-        "1..151",
-        "# tests 151",
+        "1..159",
+        "# tests 159",
         "# suites 0",
-        "# pass 151",
+        "# pass 159",
         "# fail 0",
         "# cancelled 0",
         "# skipped 0",
         "# todo 0",
-        "# duration_ms 141.253484"
+        "# duration_ms 150.404767"
       ]
     }
   },
   "totals": {
     "go": {
-      "total": 392,
-      "passed": 392,
+      "total": 394,
+      "passed": 394,
       "failed": 0,
       "skipped": 0
     },
     "node": {
-      "total": 151,
-      "passed": 151,
+      "total": 159,
+      "passed": 159,
       "failed": 0,
       "skipped": 0
     },
@@ -105,7 +106,7 @@
     },
     "ok": true,
     "all": {
-      "checks_passed": 874,
+      "checks_passed": 884,
       "checks_failed": 0,
       "skipped": 0,
       "exit_code_only_runs_ok": 8,
@@ -117,8 +118,8 @@
     {
       "name": "admin-browser",
       "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/admin-browser.mjs",
-      "started_utc": "2026-12-04T15:59:47Z",
-      "finished_utc": "2026-12-04T15:59:50Z",
+      "started_utc": "2026-12-04T18:16:06Z",
+      "finished_utc": "2026-12-04T18:16:08Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/admin-browser.log",
       "unit": "assertion",
@@ -135,8 +136,8 @@
     {
       "name": "admin-visual",
       "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/admin-visual.mjs after",
-      "started_utc": "2026-12-04T15:59:35Z",
-      "finished_utc": "2026-12-04T15:59:41Z",
+      "started_utc": "2026-12-04T18:15:53Z",
+      "finished_utc": "2026-12-04T18:15:59Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/admin-visual.log",
       "unit": "run",
@@ -153,8 +154,8 @@
     {
       "name": "axe",
       "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/release/axe.mjs",
-      "started_utc": "2026-12-04T15:59:32Z",
-      "finished_utc": "2026-12-04T15:59:35Z",
+      "started_utc": "2026-12-04T18:15:51Z",
+      "finished_utc": "2026-12-04T18:15:53Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/axe.log",
       "unit": "page",
@@ -171,8 +172,8 @@
     {
       "name": "browser",
       "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/browser.mjs",
-      "started_utc": "2026-12-04T15:59:31Z",
-      "finished_utc": "2026-12-04T15:59:31Z",
+      "started_utc": "2026-12-04T18:15:49Z",
+      "finished_utc": "2026-12-04T18:15:50Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/browser.log",
       "unit": "check",
@@ -191,8 +192,8 @@
     {
       "name": "live-check-node",
       "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/live-check-browser.mjs",
-      "started_utc": "2026-12-04T15:59:31Z",
-      "finished_utc": "2026-12-04T15:59:32Z",
+      "started_utc": "2026-12-04T18:15:50Z",
+      "finished_utc": "2026-12-04T18:15:51Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/live-check-node.log",
       "unit": "run",
@@ -212,8 +213,8 @@
     {
       "name": "live-stale",
       "command": "python3 /home/alha/Projects/denemelik/pursae-extension/tests/live.py --stale",
-      "started_utc": "2026-12-04T15:59:41Z",
-      "finished_utc": "2026-12-04T15:59:41Z",
+      "started_utc": "2026-12-04T18:15:59Z",
+      "finished_utc": "2026-12-04T18:16:00Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/live-stale.log",
       "unit": "assertion",
@@ -230,8 +231,8 @@
     {
       "name": "live-standard",
       "command": "python3 /home/alha/Projects/denemelik/pursae-extension/tests/live.py",
-      "started_utc": "2026-12-04T15:59:30Z",
-      "finished_utc": "2026-12-04T15:59:30Z",
+      "started_utc": "2026-12-04T18:15:48Z",
+      "finished_utc": "2026-12-04T18:15:48Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/live-standard.log",
       "unit": "assertion",
@@ -248,8 +249,8 @@
     {
       "name": "live-subscriber",
       "command": "python3 /home/alha/Projects/denemelik/pursae-extension/tests/live.py --subscriber",
-      "started_utc": "2026-12-04T15:59:55Z",
-      "finished_utc": "2026-12-04T15:59:56Z",
+      "started_utc": "2026-12-04T18:16:14Z",
+      "finished_utc": "2026-12-04T18:16:14Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/live-subscriber.log",
       "unit": "assertion",
@@ -266,8 +267,8 @@
     {
       "name": "live-withdraw",
       "command": "python3 /home/alha/Projects/denemelik/pursae-extension/tests/live.py --withdraw-only",
-      "started_utc": "2026-12-04T15:59:41Z",
-      "finished_utc": "2026-12-04T15:59:41Z",
+      "started_utc": "2026-12-04T18:16:00Z",
+      "finished_utc": "2026-12-04T18:16:00Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/live-withdraw.log",
       "unit": "assertion",
@@ -284,8 +285,8 @@
     {
       "name": "phase2",
       "command": "bash /home/alha/Projects/denemelik/pursae-extension/tests/studio/run-phase2.sh",
-      "started_utc": "2026-12-04T15:55:39Z",
-      "finished_utc": "2026-12-04T15:56:00Z",
+      "started_utc": "2026-12-04T18:11:55Z",
+      "finished_utc": "2026-12-04T18:12:16Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/phase2/phase2.log",
       "unit": "run",
@@ -302,8 +303,8 @@
     {
       "name": "studio-designer-browser",
       "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/studio-designer-browser.mjs",
-      "started_utc": "2026-12-04T15:55:44Z",
-      "finished_utc": "2026-12-04T15:56:00Z",
+      "started_utc": "2026-12-04T18:12:00Z",
+      "finished_utc": "2026-12-04T18:12:16Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/phase2/studio-designer-browser.log",
       "unit": "assertion",
@@ -322,8 +323,8 @@
     {
       "name": "phase3",
       "command": "bash /home/alha/Projects/denemelik/pursae-extension/tests/studio/run-phase3.sh",
-      "started_utc": "2026-12-04T15:56:00Z",
-      "finished_utc": "2026-12-04T15:56:20Z",
+      "started_utc": "2026-12-04T18:12:16Z",
+      "finished_utc": "2026-12-04T18:12:36Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/phase3/phase3.log",
       "unit": "run",
@@ -340,8 +341,8 @@
     {
       "name": "studio-screenshot-browser",
       "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/studio-screenshot-browser.mjs",
-      "started_utc": "2026-12-04T15:56:06Z",
-      "finished_utc": "2026-12-04T15:56:20Z",
+      "started_utc": "2026-12-04T18:12:23Z",
+      "finished_utc": "2026-12-04T18:12:36Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/phase3/studio-screenshot-browser.log",
       "unit": "assertion",
@@ -360,8 +361,8 @@
     {
       "name": "phase4",
       "command": "bash /home/alha/Projects/denemelik/pursae-extension/tests/studio/run-phase4.sh",
-      "started_utc": "2026-12-04T15:56:20Z",
-      "finished_utc": "2026-12-04T15:56:58Z",
+      "started_utc": "2026-12-04T18:12:36Z",
+      "finished_utc": "2026-12-04T18:13:14Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/phase4/phase4.log",
       "unit": "run",
@@ -378,8 +379,8 @@
     {
       "name": "studio-landing-browser",
       "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/studio-landing-browser.mjs",
-      "started_utc": "2026-12-04T15:56:27Z",
-      "finished_utc": "2026-12-04T15:56:58Z",
+      "started_utc": "2026-12-04T18:12:43Z",
+      "finished_utc": "2026-12-04T18:13:14Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/phase4/studio-landing-browser.log",
       "unit": "assertion",
@@ -398,8 +399,8 @@
     {
       "name": "phase5",
       "command": "bash /home/alha/Projects/denemelik/pursae-extension/tests/studio/run-phase5.sh",
-      "started_utc": "2026-12-04T15:56:58Z",
-      "finished_utc": "2026-12-04T15:57:25Z",
+      "started_utc": "2026-12-04T18:13:14Z",
+      "finished_utc": "2026-12-04T18:13:41Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/phase5/phase5.log",
       "unit": "run",
@@ -416,8 +417,8 @@
     {
       "name": "studio-qr-browser",
       "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/studio-qr-browser.mjs",
-      "started_utc": "2026-12-04T15:57:04Z",
-      "finished_utc": "2026-12-04T15:57:25Z",
+      "started_utc": "2026-12-04T18:13:21Z",
+      "finished_utc": "2026-12-04T18:13:41Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/phase5/studio-qr-browser.log",
       "unit": "assertion",
@@ -436,8 +437,8 @@
     {
       "name": "phase6",
       "command": "bash /home/alha/Projects/denemelik/pursae-extension/tests/studio/run-phase6.sh",
-      "started_utc": "2026-12-04T15:57:25Z",
-      "finished_utc": "2026-12-04T15:58:46Z",
+      "started_utc": "2026-12-04T18:13:41Z",
+      "finished_utc": "2026-12-04T18:15:05Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/phase6/phase6.log",
       "unit": "run",
@@ -454,8 +455,8 @@
     {
       "name": "studio-banner-browser",
       "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/studio-banner-browser.mjs",
-      "started_utc": "2026-12-04T15:57:32Z",
-      "finished_utc": "2026-12-04T15:58:46Z",
+      "started_utc": "2026-12-04T18:13:48Z",
+      "finished_utc": "2026-12-04T18:15:05Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/phase6/studio-banner-browser.log",
       "unit": "assertion",
@@ -472,8 +473,8 @@
     {
       "name": "phase7",
       "command": "bash /home/alha/Projects/denemelik/pursae-extension/tests/studio/run-phase7.sh",
-      "started_utc": "2026-12-04T15:58:47Z",
-      "finished_utc": "2026-12-04T15:59:24Z",
+      "started_utc": "2026-12-04T18:15:05Z",
+      "finished_utc": "2026-12-04T18:15:43Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/phase7/phase7.log",
       "unit": "run",
@@ -490,8 +491,8 @@
     {
       "name": "studio-visual-browser",
       "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/studio-visual-browser.mjs",
-      "started_utc": "2026-12-04T15:58:53Z",
-      "finished_utc": "2026-12-04T15:59:24Z",
+      "started_utc": "2026-12-04T18:15:12Z",
+      "finished_utc": "2026-12-04T18:15:42Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/phase7/studio-visual-browser.log",
       "unit": "assertion",
@@ -508,8 +509,8 @@
     {
       "name": "scenario-A",
       "command": "env SCENARIO=A node /home/alha/Projects/denemelik/pursae-extension/tests/release/studio_scenarios.mjs",
-      "started_utc": "2026-12-04T16:00:18Z",
-      "finished_utc": "2026-12-04T16:00:29Z",
+      "started_utc": "2026-12-04T18:16:27Z",
+      "finished_utc": "2026-12-04T18:16:38Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/scenario-A.log",
       "unit": "assertion",
@@ -526,8 +527,8 @@
     {
       "name": "scenario-B",
       "command": "bash /home/alha/Projects/denemelik/pursae-extension/tests/release/studio-scenario-b.sh",
-      "started_utc": "2026-12-04T16:02:51Z",
-      "finished_utc": "2026-12-04T16:03:01Z",
+      "started_utc": "2026-12-04T18:16:38Z",
+      "finished_utc": "2026-12-04T18:16:49Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/scenario-B.log",
       "unit": "assertion",
@@ -544,8 +545,8 @@
     {
       "name": "scenario-C",
       "command": "env SCENARIO=C node /home/alha/Projects/denemelik/pursae-extension/tests/release/studio_scenarios.mjs",
-      "started_utc": "2026-12-04T16:00:45Z",
-      "finished_utc": "2026-12-04T16:01:03Z",
+      "started_utc": "2026-12-04T18:16:54Z",
+      "finished_utc": "2026-12-04T18:17:12Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/scenario-C.log",
       "unit": "assertion",
@@ -562,8 +563,8 @@
     {
       "name": "scenario-D",
       "command": "env SCENARIO=D node /home/alha/Projects/denemelik/pursae-extension/tests/release/studio_scenarios.mjs",
-      "started_utc": "2026-12-04T16:01:08Z",
-      "finished_utc": "2026-12-04T16:01:19Z",
+      "started_utc": "2026-12-04T18:17:17Z",
+      "finished_utc": "2026-12-04T18:17:28Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/scenario-D.log",
       "unit": "assertion",
@@ -580,8 +581,8 @@
     {
       "name": "scenario-E",
       "command": "env SCENARIO=E node /home/alha/Projects/denemelik/pursae-extension/tests/release/studio_scenarios.mjs",
-      "started_utc": "2026-12-04T16:01:24Z",
-      "finished_utc": "2026-12-04T16:01:29Z",
+      "started_utc": "2026-12-04T18:17:33Z",
+      "finished_utc": "2026-12-04T18:17:38Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/scenario-E.log",
       "unit": "assertion",
@@ -598,8 +599,8 @@
     {
       "name": "scenario-F",
       "command": "env SCENARIO=F node /home/alha/Projects/denemelik/pursae-extension/tests/release/studio_scenarios.mjs",
-      "started_utc": "2026-12-04T16:01:35Z",
-      "finished_utc": "2026-12-04T16:01:43Z",
+      "started_utc": "2026-12-04T18:17:44Z",
+      "finished_utc": "2026-12-04T18:17:52Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/scenario-F.log",
       "unit": "assertion",
@@ -616,8 +617,8 @@
     {
       "name": "scenario-G",
       "command": "env SCENARIO=G node /home/alha/Projects/denemelik/pursae-extension/tests/release/studio_scenarios.mjs",
-      "started_utc": "2026-12-04T16:01:49Z",
-      "finished_utc": "2026-12-04T16:02:17Z",
+      "started_utc": "2026-12-04T18:17:58Z",
+      "finished_utc": "2026-12-04T18:18:26Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/scenario-G.log",
       "unit": "assertion",
@@ -634,8 +635,8 @@
     {
       "name": "scenario-H",
       "command": "env SCENARIO=H node /home/alha/Projects/denemelik/pursae-extension/tests/release/studio_scenarios.mjs",
-      "started_utc": "2026-12-04T16:02:23Z",
-      "finished_utc": "2026-12-04T16:02:35Z",
+      "started_utc": "2026-12-04T18:18:32Z",
+      "finished_utc": "2026-12-04T18:18:44Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/scenario-H.log",
       "unit": "assertion",
@@ -652,8 +653,8 @@
     {
       "name": "stress-studio",
       "command": "node tests/release/studio_stress.mjs",
-      "started_utc": "2026-12-04T16:10:51Z",
-      "finished_utc": "2026-12-04T16:12:08Z",
+      "started_utc": "2026-12-04T18:19:11Z",
+      "finished_utc": "2026-12-04T18:20:38Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/stress-studio.log",
       "unit": "assertion",
@@ -670,8 +671,8 @@
     {
       "name": "upgrade-rollback-studio",
       "command": "bash tests/release/studio-rollback.sh",
-      "started_utc": "2026-12-04T16:10:08Z",
-      "finished_utc": "2026-12-04T16:10:40Z",
+      "started_utc": "2026-12-04T18:20:44Z",
+      "finished_utc": "2026-12-04T18:21:16Z",
       "exit": 0,
       "log": "docs/release/rc3/evidence/upgrade-rollback-studio.log",
       "unit": "assertion",
@@ -686,16 +687,6 @@
       "note": "Studio rollback rc.3 -> rc.2 -> rc.3 on signed package pursae-web-app-0.1.0-rc.3.zip"
     }
   ],
-  "waivers_file": "docs/release/rc3/waivers.json",
   "evidence_directory": "docs/release/rc3/evidence",
-  "package": {
-    "file": "dist/pursae-web-app-0.1.0-rc.3.zip",
-    "sha256": "64750deef1ebc0d45ea315b35f8602f2cc5c13df9d60badbed7e67774ab1c6f5",
-    "size": 2691535,
-    "content_digest": "6347a66854b5be30af7b7e25fbfe778c91661abe1798b0178af76e00e799e167",
-    "signature": "OK",
-    "signing_key": "sha256:c509f3e2b5b4f867518b2e775aa23fdf7b6b88179aa238837c5334f8bb148dde",
-    "signing_key_label": "test key, not distribution",
-    "source": "docs/release/rc3/provenance.json"
-  }
+  "waivers_file": "docs/release/rc3/waivers.json"
 }

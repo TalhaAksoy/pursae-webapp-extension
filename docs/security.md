@@ -35,7 +35,7 @@ relaxed: no permission, hook, route or network grant was added.
 
 | Permission | Why it is requested |
 | --- | --- |
-| `admin:pages` | Dedicated setup/dashboard screen; core verifies the CSRF nonce and `manage_options`, and the callback checks the capability again. rc.3 adds the eight Studio sections inside the same page — still one admin page. |
+| `admin:pages` | Dedicated setup/dashboard screen; core verifies the CSRF nonce and `manage_options`, and the callback checks the capability again. rc.3 adds five Studio sections inside the same page (install design, screenshot designer, landing, QR, promotion), for eleven sections in total — still one admin page. |
 | `admin:scripts` | The scoped admin assets power inline media uploads, the interactions of each tab, previews and, since rc.3, the lazily loaded Studio scripts/styles of a section. Pursae enqueues admin assets globally and they load on the plugin's own settings page only (`plugins_host.go` `pluginStyleTags`); the code also checks the Web App page before running. This permission is equivalent to site control; grant only to trusted packages. |
 | `options:read`, `options:write` | Public defaults, plugin-scoped versioned configuration and, since rc.3, the separate Studio option. The plugin reads and writes only its own `wasm:pursae-web-app:*` options plus the fixed core allow-list. |
 | `rest:routes` | One read-only public manifest endpoint, no write route. rc.3 adds no route; every Studio save/publish is the existing admin POST. |
@@ -128,8 +128,9 @@ session after a confirmed slug check.
   covered by tests). The QR slot is the verified published artifact.
 * **Page creation**: explicit and confirmed, through the administrator's own core
   REST session; slug conflicts are refused.
-* **CSS**: `landing.css` is a package file inserted lazily; no administrator
-  stylesheet or inline `<style>`.
+* **CSS**: `landing.css` is a package file emitted immediately before the
+  landing markup, once per page (lazy insertion remains only as a
+  no-duplicate fallback); no administrator stylesheet or inline `<style>`.
 
 ### QR Code Generator
 

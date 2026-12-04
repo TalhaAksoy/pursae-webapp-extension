@@ -463,3 +463,69 @@ func TestAdminStudioOnlyPublishLeavesCoreUntouched(t *testing.T) {
 		t.Fatalf("revision %q does not match a fresh page %q", got, want)
 	}
 }
+
+// S2 (rc.3 security audit): the public JSON island was marshalled straight from
+// the stored live value, so a hand-edited/restored value could carry bidi
+// overrides (or any other value the admin save would refuse) into the visitor
+// DOM. The island now emits only the normalized, validated modules; a module
+// that still does not validate is never emitted, and if nothing survives the
+// island is omitted entirely.
+func TestStudioHeadNormalizesAndGatesTheLiveValue(t *testing.T) {
+	h := wpgotest.New(t)
+	h.SetOption("home", "https://example.test")
+	h.SetOption("WPLANG", "en_US")
+	raw, _ := json.Marshal(publishedCore(t))
+	h.SetOption(settingsKey, json.RawMessage(raw))
+
+	// 1) Bidi control characters are stripped, not emitted raw.
+	live := studio.DefaultSections()
+	live.Design.Enabled = true
+	live.Design.Benefits = []string{"e\u202ef", "safe\u202ee"}
+	seedStudio(t, h, studio.State{Schema: studio.Schema, Draft: live, Live: &live})
+	markup := head(wpgo.Context{}, "", nil)
+	if strings.Contains(markup, "\u202e") {
+		t.Fatal("the island emitted a raw bidi override")
+	}
+	payload := studioHeadPayload(t, markup)
+	design, _ := payload["design"].(map[string]any)
+	benefits, _ := design["benefits"].([]any)
+	if len(benefits) != 2 || benefits[0] != "ef" || benefits[1] != "safee" {
+		t.Fatalf("benefits were not normalized: %#v", design["benefits"])
+	}
+
+	// 2) A design value the admin save would refuse is dropped; with no other
+	//    module enabled the island is not emitted at all.
+	bad := studio.DefaultSections()
+	bad.Design.Enabled = true
+	bad.Design.Colors.Background = "red"
+	seedStudio(t, h, studio.State{Schema: studio.Schema, Draft: bad, Live: &bad})
+	if got := head(wpgo.Context{}, "", nil); strings.Contains(got, "pwa-studio-data") {
+		t.Fatalf("an invalid live design was emitted: %q", got)
+	}
+
+	// 3) A valid module next to an invalid one is still emitted, and the invalid
+	//    one is not.
+	mixed := studio.DefaultSections()
+	mixed.Design.Enabled = true
+	mixed.Design.Radius = 99
+	mixed.Promotion.Enabled = true
+	seedStudio(t, h, studio.State{Schema: studio.Schema, Draft: mixed, Live: &mixed})
+	payload = studioHeadPayload(t, head(wpgo.Context{}, "", nil))
+	design, _ = payload["design"].(map[string]any)
+	promotion, _ := payload["promotion"].(map[string]any)
+	if design["enabled"] != false {
+		t.Fatalf("an invalid design was emitted: %#v", design)
+	}
+	if promotion["enabled"] != true {
+		t.Fatalf("the valid promotion was dropped: %#v", promotion)
+	}
+
+	// 4) An out-of-range promotion is dropped and, alone, omits the island.
+	badPromo := studio.DefaultSections()
+	badPromo.Promotion.Enabled = true
+	badPromo.Promotion.DelayS = 5000
+	seedStudio(t, h, studio.State{Schema: studio.Schema, Draft: badPromo, Live: &badPromo})
+	if got := head(wpgo.Context{}, "", nil); strings.Contains(got, "pwa-studio-data") {
+		t.Fatalf("an invalid live promotion was emitted: %q", got)
+	}
+}

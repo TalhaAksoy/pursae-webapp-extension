@@ -1,8 +1,8 @@
 {
   "name": "live-subscriber",
   "command": "python3 /home/alha/Projects/denemelik/pursae-extension/tests/live.py --subscriber",
-  "started_utc": "2026-12-04T15:59:55Z",
-  "finished_utc": "2026-12-04T15:59:56Z",
+  "started_utc": "2026-12-04T18:16:14Z",
+  "finished_utc": "2026-12-04T18:16:14Z",
   "exit": 0,
   "log": "live-subscriber.log",
   "note": "signed package pursae-web-app-0.1.0-rc.3.zip",

@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"example.org/pursae-web-app/internal/config"
+	"example.org/pursae-web-app/internal/qr"
 	"example.org/pursae-web-app/internal/studio"
 	"wpgo/sdk/go/wpgo"
 	"wpgo/sdk/go/wpgo/wpgotest"
@@ -253,3 +254,56 @@ func TestLandingAppDataIsValidated(t *testing.T) {
 		t.Fatal("off-site image URL reached the landing page")
 	}
 }
+
+// S1 (rc.3 security audit): the landing QR slot skipped the matrix check that the
+// shortcode/block path applies, so a grammar-valid stored SVG that encodes a
+// different URL than Generated.URL was still rendered under the stored caption.
+// Every public surface now goes through the one shared gate (qr.Verified).
+func TestLandingQRslotAppliesTheSharedMatrixGate(t *testing.T) {
+	h := wpgotest.New(t)
+	h.SetOption("home", "https://example.test")
+	generated := testGeneratedQR(t, "https://example.test/", "M")
+	tampered := generated
+	tampered.URL = "https://example.test/tampered-target/"
+	// The SVG is untouched, so it still passes the grammar check; only the matrix
+	// comparison against the stored URL can refuse it.
+	if !qrAllowedForTest(tampered.SVG) {
+		t.Fatal("fixture SVG does not pass the grammar gate")
+	}
+	st := publishedLandingStudio(t, func(s *studio.Sections) {
+		s.Landing.Template = "minimal"
+		s.Landing.ShowQR = true
+		s.QR.Enabled = true
+		s.QR.Generated = tampered
+	})
+	out := landingPage(t, h, st)
+	if strings.Contains(out, "pwa-landing__qr") {
+		t.Fatal("the landing QR slot rendered an artifact whose matrix does not match the stored URL")
+	}
+	if strings.Contains(out, "tampered-target") {
+		t.Fatal("the tampered caption was rendered")
+	}
+	// The shortcode path already refuses the same artifact; the two surfaces must
+	// agree.
+	if got := qrHTML(); strings.Contains(got, `class="pwa-qr"`) {
+		t.Fatalf("the QR shortcode rendered a tampered artifact: %.80s", got)
+	}
+	// The genuine artifact still renders on both surfaces.
+	good := publishedLandingStudio(t, func(s *studio.Sections) {
+		s.Landing.Template = "minimal"
+		s.Landing.ShowQR = true
+		s.QR.Enabled = true
+		s.QR.Generated = generated
+	})
+	if out := landingPage(t, h, good); !strings.Contains(out, "pwa-landing__qr") {
+		t.Fatal("the landing QR slot stopped rendering a genuine artifact")
+	}
+	if got := qrHTML(); !strings.Contains(got, `class="pwa-qr"`) {
+		t.Fatal("the QR shortcode stopped rendering a genuine artifact")
+	}
+}
+
+// qrAllowedForTest reports the grammar-only gate, used to prove the tampered
+// fixture is *not* rejected by the cheap check (so the matrix check is what the
+// test exercises).
+func qrAllowedForTest(svg string) bool { return qr.Allowed(svg) }

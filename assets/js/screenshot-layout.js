@@ -224,6 +224,17 @@
     return '';
   }
 
+  // safeSource is the shared media-URL gate for a source the designer did not
+  // just get from its own picker (a stored design.source in the data island).
+  // It re-uses assets/js/media-url.js, the same rule as the Go validator
+  // (internal/config upload), so an edited option can never make the
+  // administrator's browser request a foreign URL. Returns '' when the value
+  // must be dropped (never fetched).
+  function safeSource(media, raw) {
+    if (!media || typeof media.upload !== 'function' || typeof raw !== 'string' || raw === '') return '';
+    return media.upload(raw) || '';
+  }
+
   function formatBytes(value) {
     const bytes = Math.max(0, number(value, 0));
     if (bytes < 1024) return bytes + ' B';
@@ -340,7 +351,7 @@
   const api = {
     LIMITS, PRESETS, TEMPLATES, FORMATS, FITS, ALIGNS, TEXT_POSITIONS, WEIGHTS, SHARED_STYLE,
     ratioOk, validateOutput, preset, sameRatio, groupFor, fitRect, wrapText,
-    parseImageHeader, validateSource, formatBytes, clampDesign, nextDesignId,
+    parseImageHeader, validateSource, safeSource, formatBytes, clampDesign, nextDesignId,
     createHistory, applyStyle, displayWarning, text, hex, number, clamp,
   };
   root.PursaeScreenshotLayout = api;
