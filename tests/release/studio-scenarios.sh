@@ -95,7 +95,7 @@ for scenario in $list; do
       stop_fixture
       ;;
     B)
-      echo "studio-scenarios: scenario B (rc.2 -> rc.3 upgrade)"
+      echo "studio-scenarios: scenario B (rc.2 -> candidate upgrade)"
       if [ -z "${PUBLIC_KEY:-}" ] || [ ! -f "${PUBLIC_KEY:-}" ]; then
         echo "studio-scenarios: scenario B needs PUBLIC_KEY plus RC2_PACKAGE (release/rc.2/...) and a signed PACKAGE; skipped" >&2
         failed+=("scenario-B(not run: signed packages required)")
@@ -105,7 +105,7 @@ for scenario in $list; do
         if [ ! -f "$rc2" ]; then
           echo "studio-scenarios: RC2_PACKAGE=$rc2 does not exist" >&2
           failed+=("scenario-B"); fail=$((fail + 1))
-        elif ! EVIDENCE_DIR="$evidence" EVIDENCE_NOTE="Studio scenario B (rc.2 -> rc.3) on $PACKAGE_KIND" \
+        elif ! EVIDENCE_DIR="$evidence" EVIDENCE_NOTE="Studio scenario B (rc.2 -> candidate) on $PACKAGE_KIND" \
           WORK="$work/b-$port" PWA_PORT="$port" PWA_PGPORT="$((port + 20000))" \
           RC2_PACKAGE="$rc2" bash "$root/scripts/run-evidence.sh" scenario-B \
           bash "$root/tests/release/studio-scenario-b.sh"; then

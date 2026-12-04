@@ -1,0 +1,10 @@
+ok 1 - a valid published app with a valid Studio option exists
+ok 2 - invalid JSON: the public site serves the core app with Studio off and no errors
+ok 3 - invalid JSON: the admin reports the problem and leaves the stored raw value untouched
+ok 4 - wrong studio_schema: the public site serves the core app with Studio off and no errors
+ok 5 - wrong studio_schema: the admin reports the problem and leaves the stored raw value untouched
+ok 6 - oversized option: the public site serves the core app with Studio off and no errors
+ok 7 - oversized option: the admin reports the problem and leaves the stored raw value untouched
+ok 8 - a server restart mid-session keeps the public core app working and Studio off
+ok 9 - an explicit reset stores a readable default and the public site stays a core-only app
+{"scenario":"H","checks":9,"passed":9,"failed":0}

@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "description": [
+    "Known-failing harness runs that are recorded but never counted as passing.",
+    "report_tests.py reads only this file: a sidecar under evidence/ cannot waive itself.",
+    "Every entry needs a run name (the evidence sidecar name) and a reviewer-visible reason;",
+    "an entry that does not match a recorded run is an error, so the list cannot be used to hide",
+    "work that was never done. Waived runs stay visible in test-results.json under totals.waived.",
+    "rc.4 has NO waivers: every recorded run passed. The list is empty on purpose (it is not missing);",
+    "report_tests.py omits the waivers_file field entirely when this file is absent."
+  ],
+  "waivers": []
+}

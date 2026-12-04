@@ -4,11 +4,15 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../assets/js/promotion.js', import.meta.url), 'utf8');
+const rulesSource = fs.readFileSync(new URL('../assets/js/promotion-rules.js', import.meta.url), 'utf8');
 
-// The rule engine must be usable without a browser: promotion.js exports it
-// before the DOM bootstrap and returns immediately when there is no document.
+// The rule engine has ONE home: promotion-rules.js exports it as
+// window.PursaePromotionRules; install.js and promotion.js both consume it. Both
+// files are run in the same bare context (no document), which is how the page
+// orders them.
 function loadEngine() {
   const sandbox = {};
+  vm.runInNewContext(rulesSource, sandbox);
   vm.runInNewContext(source, sandbox);
   return sandbox.PursaePromotion;
 }
@@ -247,6 +251,10 @@ test('the module makes no network, cookie or fingerprinting calls', () => {
     assert.equal(source.includes(forbidden), false, 'promotion.js must not contain ' + forbidden);
   }
   assert.equal(source.includes('localStorage.setItem'), false, 'storage access goes through the guarded helpers');
-  assert.ok(source.includes("'pwa-studio-promo-v1'"));
-  assert.ok(source.includes(SESSION_KEY) && source.includes(DISMISS_KEY));
+  // The engine has one home (install.js); promotion.js must not carry a second
+  // copy of the storage keys or rules.
+  assert.equal(source.includes("'pwa-studio-promo-v1'"), false, 'promotion.js duplicated the storage key');
+  assert.ok(rulesSource.includes("'pwa-studio-promo-v1'"));
+  assert.ok(rulesSource.includes(SESSION_KEY) && rulesSource.includes(DISMISS_KEY));
+  assert.ok(rulesSource.includes('PursaePromotionRules'), 'the shared engine export is missing');
 });

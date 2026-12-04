@@ -1,0 +1,71 @@
+{
+  "checks": 10,
+  "decoded": [
+    {
+      "label": "Download SVG (home)",
+      "file": "qr-home.svg",
+      "text": "http://localhost:18840/"
+    },
+    {
+      "label": "Download PNG 512 (home)",
+      "file": "qr-home-512.png",
+      "text": "http://localhost:18840/",
+      "width": 512,
+      "height": 512
+    },
+    {
+      "label": "Download PNG 1024 (home)",
+      "file": "qr-home-1024.png",
+      "text": "http://localhost:18840/",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "label": "Download SVG with logo",
+      "file": "qr-logo.svg",
+      "text": "http://localhost:18840/"
+    },
+    {
+      "label": "Download PNG 1024 with logo",
+      "file": "qr-logo-1024.png",
+      "text": "http://localhost:18840/",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "label": "landing page QR",
+      "file": "landing-page-QR.svg",
+      "text": "http://localhost:18840/app/"
+    },
+    {
+      "label": "shortcode page QR",
+      "file": "shortcode-page-QR.svg",
+      "text": "http://localhost:18840/app/"
+    },
+    {
+      "label": "Download PNG 512 (landing disabled → home)",
+      "file": "qr-fallback-home-512.png",
+      "text": "http://localhost:18840/"
+    }
+  ],
+  "axe": [
+    {
+      "label": "admin QR tab",
+      "passes": 21,
+      "incomplete": 1,
+      "violations": []
+    },
+    {
+      "label": "landing page with QR",
+      "passes": 18,
+      "incomplete": 0,
+      "violations": []
+    },
+    {
+      "label": "page with the QR shortcode",
+      "passes": 11,
+      "incomplete": 0,
+      "violations": []
+    }
+  ]
+}

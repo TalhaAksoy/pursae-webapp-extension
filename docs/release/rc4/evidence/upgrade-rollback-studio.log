@@ -1,0 +1,271 @@
+== start the rc.3 candidate fixture ==
+waiting for server to start.... done
+server started
+Success: Key c509f3e2b5b4f867518b2e775aa23fdf is now trusted.
+Warning: running servers read the trusted keys at start-up: restart the server to apply
+Success: Installed pursae-web-app 0.1.0-rc.4.
+Running servers pick up a new version of an active plugin within about 20 seconds.
+Success: Plugin 'pursae-web-app' activated.
+Running servers load it within about 20 seconds.
+Importing into /tmp/pursae-beta-58GSmf/uploads.
+Imported icon192.png as attachment ID 4.
+Imported icon512.png as attachment ID 5.
+Imported mobile.png as attachment ID 6.
+Imported desktop.png as attachment ID 7.
+Success: Imported 4 item(s).
+Success: Updated post 1.
+Success: Updated 'csp_mode' option.
++------------------+------------------------------------------------------------------------------------------------------------------------------+
+| Field            | Value                                                                                                                        |
++------------------+------------------------------------------------------------------------------------------------------------------------------+
+| name             | pursae-web-app                                                                                                               |
+| title            | Pursae Web App                                                                                                               |
+| status           | active                                                                                                                       |
+| version          | 0.1.0-rc.4                                                                                                                   |
+| source           | upload                                                                                                                       |
+| native           | false                                                                                                                        |
+| author           |                                                                                                                              |
+| description      | Publish an installable web app with browser-native screenshots and an accessible install button.                             |
+| permissions      | admin:pages,admin:scripts,options:read,options:write,rest:routes,content:filter,content:html,blocks:register,builder:widgets |
+| requires_plugins |                                                                                                                              |
+| signer           | 07c60443b3a94357d5cc9cdcc09338430912766cc5bbbc563e137661d1caec60                                                             |
++------------------+------------------------------------------------------------------------------------------------------------------------------+
+== publish an all-on rc.3 site through the real admin UI (scenario A) ==
+ok 1 - admin signed in on a clean, unpublished fixture
+ok 2 - identity saved through the Identity section
+ok 3 - one source image generated and uploaded the 192/512/180 icon set
+ok 4 - screenshot designer exported, uploaded to the Media Library and added it to the draft
+ok 5 - install design, landing page, QR and banner saved as a draft
+ok 6 - nothing Studio-related is public before Publish
+ok 7 - Create landing page created a draft page and publishing that page made /app/ public
+ok 8 - two normal pages now carry the QR and the inline banner shortcode
+ok 9 - published once from Publish after every module was configured
+ok 10 - manifest is valid JSON with the published identity, icons and the designer screenshot
+ok 11 - public / carries the island and requests no landing/QR stylesheet without that markup
+ok 12 - clicking the install control opens the designed interface with the published name and benefits
+ok 13 - the created /app/ page renders the landing section and QR slot with exactly one server-emitted landing.css before the markup
+ok 14 - zbarimg decodes the published QR to http://localhost:18924/app/
+ok 15 - the inline banner renders once, with the published message, on the page that carries its shortcode
+ok 16 - the inline banner does not appear on a page without its shortcode
+ok 17 - no page or console errors in the admin session
+{"scenario":"A","checks":17,"passed":17,"failed":0}
+Removed 5 persisted page file(s) from /tmp/pursae-beta-58GSmf/wpgo-cache.
+Success: The page cache was flushed.
+== capture rc.3 (before rollback) ==
+{
+ "captured": "/home/alha/Projects/denemelik/pursae-extension/.build/rollback-work/state-rc3-before.json",
+ "core_option_sha256": "a69eb2fb022d4349e4a89dfc1342c885028f69f737db10c8cab0e486e3a1602d",
+ "studio_option": {
+  "present": true,
+  "sha256": "8b06cc2f52061edd80adc15d534eb207c9c0b047d4f5f02898fa775faea526b0",
+  "bytes": 4888
+ },
+ "manifest_status": 200,
+ "manifest_sha256": "17959e4dd12e9267253b56c2dcb1dffbb4b2004372054370a0b2db618074baca",
+ "pages": {
+  "/": {
+   "status": 200,
+   "markers": [
+    "studio_island"
+   ]
+  },
+  "/app/": {
+   "status": 200,
+   "markers": [
+    "landing_markup",
+    "studio_island",
+    "landing_stylesheet"
+   ]
+  },
+  "/qr/": {
+   "status": 200,
+   "markers": [
+    "qr_markup",
+    "studio_island",
+    "qr_stylesheet"
+   ]
+  },
+  "/promo/": {
+   "status": 200,
+   "markers": [
+    "banner_markup",
+    "studio_island"
+   ]
+  }
+ }
+}
+== force-rollback to rc.2 (older version, same test key) ==
+== before (the plugin must already be active) ==
+| status           | active                                                                                                                       |
+| version          | 0.1.0-rc.4                                                                                                                   |
+== deactivate ==
+Success: Plugin 'pursae-web-app' deactivated.
+== install /home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.2.zip --force ==
+Success: Updated pursae-web-app to 0.1.0-rc.2.
+Running servers pick up a new version of an active plugin within about 20 seconds.
+== activate ==
+Success: Plugin 'pursae-web-app' activated.
+Running servers load it within about 20 seconds.
+== restart server ==
+server healthy
+== after (must be active again) ==
+| status           | active                                                                                                                       |
+| version          | 0.1.0-rc.2                                                                                                                   |
+== cache flush ==
+Success: The page cache was flushed.
+== capture rc.2 (after rollback) ==
+{
+ "captured": "/home/alha/Projects/denemelik/pursae-extension/.build/rollback-work/state-rc2.json",
+ "core_option_sha256": "a69eb2fb022d4349e4a89dfc1342c885028f69f737db10c8cab0e486e3a1602d",
+ "studio_option": {
+  "present": true,
+  "sha256": "8b06cc2f52061edd80adc15d534eb207c9c0b047d4f5f02898fa775faea526b0",
+  "bytes": 4888
+ },
+ "manifest_status": 200,
+ "manifest_sha256": "17959e4dd12e9267253b56c2dcb1dffbb4b2004372054370a0b2db618074baca",
+ "pages": {
+  "/": {
+   "status": 200,
+   "markers": []
+  },
+  "/app/": {
+   "status": 200,
+   "markers": [
+    "raw_landing_shortcode"
+   ]
+  },
+  "/qr/": {
+   "status": 200,
+   "markers": [
+    "raw_qr_shortcode"
+   ]
+  },
+  "/promo/": {
+   "status": 200,
+   "markers": [
+    "raw_banner_shortcode"
+   ]
+  }
+ }
+}
+== compare rc.3 -> rc.2 ==
+SAME core option bytes (state round-trip)
+SAME Studio option bytes (preserved untouched) — {'present': True, 'sha256': '8b06cc2f52061edd80adc15d534eb207c9c0b047d4f5f02898fa775faea526b0', 'bytes': 4888} -> {'present': True, 'sha256': '8b06cc2f52061edd80adc15d534eb207c9c0b047d4f5f02898fa775faea526b0', 'bytes': 4888}
+SAME public manifest bytes
+SAME locked identity
+page /: status 200 -> 200
+  markers before: ['studio_island']
+  markers after : []
+SAME /: no rc.3 public surface after rollback
+page /app/: status 200 -> 200
+  markers before: ['landing_markup', 'studio_island', 'landing_stylesheet']
+  markers after : ['raw_landing_shortcode']
+SAME /app/: no rc.3 public surface after rollback
+page /qr/: status 200 -> 200
+  markers before: ['qr_markup', 'studio_island', 'qr_stylesheet']
+  markers after : ['raw_qr_shortcode']
+SAME /qr/: no rc.3 public surface after rollback
+page /promo/: status 200 -> 200
+  markers before: ['banner_markup', 'studio_island']
+  markers after : ['raw_banner_shortcode']
+SAME /promo/: no rc.3 public surface after rollback
+{"mode": "rollback", "comparison": "identical", "differences": 0}
+== re-upgrade to rc.3 (newer version, same signer) ==
+== before (the plugin must already be active) ==
+| status           | active                                                                                                                       |
+| version          | 0.1.0-rc.2                                                                                                                   |
+== deactivate ==
+Success: Plugin 'pursae-web-app' deactivated.
+== install /home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.4.zip  ==
+Success: Updated pursae-web-app to 0.1.0-rc.4.
+Running servers pick up a new version of an active plugin within about 20 seconds.
+== activate ==
+Success: Plugin 'pursae-web-app' activated.
+Running servers load it within about 20 seconds.
+== restart server ==
+server healthy
+== after (must be active again) ==
+| status           | active                                                                                                                       |
+| version          | 0.1.0-rc.4                                                                                                                   |
+== cache flush ==
+Success: The page cache was flushed.
+== capture rc.3 (after re-upgrade) ==
+{
+ "captured": "/home/alha/Projects/denemelik/pursae-extension/.build/rollback-work/state-rc3-after.json",
+ "core_option_sha256": "a69eb2fb022d4349e4a89dfc1342c885028f69f737db10c8cab0e486e3a1602d",
+ "studio_option": {
+  "present": true,
+  "sha256": "8b06cc2f52061edd80adc15d534eb207c9c0b047d4f5f02898fa775faea526b0",
+  "bytes": 4888
+ },
+ "manifest_status": 200,
+ "manifest_sha256": "17959e4dd12e9267253b56c2dcb1dffbb4b2004372054370a0b2db618074baca",
+ "pages": {
+  "/": {
+   "status": 200,
+   "markers": [
+    "studio_island"
+   ]
+  },
+  "/app/": {
+   "status": 200,
+   "markers": [
+    "landing_markup",
+    "studio_island",
+    "landing_stylesheet"
+   ]
+  },
+  "/qr/": {
+   "status": 200,
+   "markers": [
+    "qr_markup",
+    "studio_island",
+    "qr_stylesheet"
+   ]
+  },
+  "/promo/": {
+   "status": 200,
+   "markers": [
+    "banner_markup",
+    "studio_island"
+   ]
+  }
+ }
+}
+== compare rc.3 before -> rc.3 after ==
+SAME core option bytes (state round-trip)
+SAME Studio option bytes (preserved untouched) — {'present': True, 'sha256': '8b06cc2f52061edd80adc15d534eb207c9c0b047d4f5f02898fa775faea526b0', 'bytes': 4888} -> {'present': True, 'sha256': '8b06cc2f52061edd80adc15d534eb207c9c0b047d4f5f02898fa775faea526b0', 'bytes': 4888}
+SAME public manifest bytes
+SAME locked identity
+page /: status 200 -> 200
+  markers before: ['studio_island']
+  markers after : ['studio_island']
+SAME /: the rc.3 surface is back — before=['studio_island'] after=['studio_island']
+SAME /: page bytes identical after nonce/asset-version normalisation
+  raw sha before/after: cf1cde028ad1cc06 / 72060a355df202b7 (per-request nonces differ)
+page /app/: status 200 -> 200
+  markers before: ['landing_markup', 'studio_island', 'landing_stylesheet']
+  markers after : ['landing_markup', 'studio_island', 'landing_stylesheet']
+SAME /app/: the rc.3 surface is back — before=['landing_markup', 'studio_island', 'landing_stylesheet'] after=['landing_markup', 'studio_island', 'landing_stylesheet']
+SAME /app/: page bytes identical after nonce/asset-version normalisation
+  raw sha before/after: 8e74c84bc0c72849 / c4aecec0741b9cdc (per-request nonces differ)
+page /qr/: status 200 -> 200
+  markers before: ['qr_markup', 'studio_island', 'qr_stylesheet']
+  markers after : ['qr_markup', 'studio_island', 'qr_stylesheet']
+SAME /qr/: the rc.3 surface is back — before=['qr_markup', 'studio_island', 'qr_stylesheet'] after=['qr_markup', 'studio_island', 'qr_stylesheet']
+SAME /qr/: page bytes identical after nonce/asset-version normalisation
+  raw sha before/after: 83f1eca48ed628a5 / d68b5f0540a2a948 (per-request nonces differ)
+page /promo/: status 200 -> 200
+  markers before: ['banner_markup', 'studio_island']
+  markers after : ['banner_markup', 'studio_island']
+SAME /promo/: the rc.3 surface is back — before=['banner_markup', 'studio_island'] after=['banner_markup', 'studio_island']
+SAME /promo/: page bytes identical after nonce/asset-version normalisation
+  raw sha before/after: 24cb55cdf5c04667 / 183a88ed30476bde (per-request nonces differ)
+{"mode": "reupgrade", "comparison": "identical", "differences": 0}
+== observed rc.2 rendering of the rc.3 shortcodes ==
+/: status 200, raw rc.3 shortcode text: none
+/app/: status 200, raw rc.3 shortcode text: ['raw_landing_shortcode']
+/qr/: status 200, raw rc.3 shortcode text: ['raw_qr_shortcode']
+/promo/: status 200, raw rc.3 shortcode text: ['raw_banner_shortcode']
+studio-rollback: complete

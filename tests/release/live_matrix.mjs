@@ -62,12 +62,14 @@ try {
     && /^\/tmp\/pursae-/.test(database.searchParams.get('host')||'') && database.pathname==='/pwa_beta_tls'
     && process.env.PURSAE_ADDR==='127.0.0.1:18833','cache recovery is limited to the disposable TLS fixture');
   // Phase 7 renders only the active group's secondary nav, so a cross-group
-  // section jump uses the stable step deep link (the tab buttons still post the
-  // same pwa_tab field).
+  // section jump uses the stable step deep link. A GET (?step=) does NOT submit
+  // the form, so an unsaved step-1 edit would be discarded; the real section and
+  // group controls are submit buttons carrying pwa_tab, which saves the current
+  // step (admin.go savesDraft). Submit the same way the administrator does.
   const goTab=async step=>{
-   const url=base+admin+'&step='+step;
-   await call('Page.navigate',{url});
-   await wait(`location.href===${JSON.stringify(url)} && document.querySelector('input[name=pwa_step]')?.value===${JSON.stringify(String(step))} && document.querySelector('#pwa-admin-screen')?.classList.contains('pwa-enhanced')`);
+   const submitted=await ev(`(()=>{const screen=document.querySelector('#pwa-admin-screen');if(!screen)return false;const form=screen.closest('form');if(!form)return false;const b=document.createElement('button');b.type='submit';b.name='pwa_tab';b.value=${JSON.stringify(String(step))};b.hidden=true;form.append(b);form.requestSubmit(b);return true})()`);
+   if(!submitted) throw Error('the admin form is missing; cannot navigate to step '+step);
+   await wait(`document.querySelector('input[name=pwa_step]')?.value===${JSON.stringify(String(step))} && document.querySelector('#pwa-admin-screen')?.classList.contains('pwa-enhanced') && document.readyState==='complete'`);
   };
   const publicManifest=()=>ev(`fetch(${JSON.stringify(path)},{credentials:'omit'}).then(r=>r.text())`);
   // Fail the second of three variant uploads. Published configuration and draft URL must not move.

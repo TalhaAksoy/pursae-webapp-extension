@@ -1,0 +1,3 @@
+{"path": "/", "n": 20, "ttfb_ms_median": 0.165, "ttfb_ms_p95": 0.271, "total_ms_median": 0.184, "body_bytes_median": 19306.0, "states": {"200/hit": 21}}
+{"path": "/plain-page/", "n": 20, "ttfb_ms_median": 0.158, "ttfb_ms_p95": 0.243, "total_ms_median": 0.188, "body_bytes_median": 20419.0, "states": {"200/hit": 21}}
+{"path": "/wp-json/pursae-web-app/v1/manifest", "n": 20, "ttfb_ms_median": 3.225, "ttfb_ms_p95": 3.368, "total_ms_median": 3.233, "body_bytes_median": 694.0, "states": {"200/none": 21}}

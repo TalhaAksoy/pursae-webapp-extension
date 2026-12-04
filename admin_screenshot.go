@@ -365,6 +365,7 @@ func shotStrings(l translator) map[string]string {
 		"too_large":         l("That file is larger than 25 MiB. Choose a smaller image.", "Bu dosya 25 MiB’den büyük. Daha küçük bir görsel seçin."),
 		"too_many_pixels":   l("That image has more than 40 megapixels. Choose a smaller image.", "Bu görsel 40 megapikselden büyük. Daha küçük bir görsel seçin."),
 		"bad_type":          l("Choose a PNG or JPEG image.", "PNG veya JPEG bir görsel seçin."),
+		"header_unreadable": l("The image header could not be read within the first 1 MiB. Re-save the file as PNG or JPEG and try again.", "Görsel başlığı ilk 1 MiB içinde okunamadı. Dosyayı PNG veya JPEG olarak yeniden kaydedin ve tekrar deneyin."),
 		"decode_failed":     l("That image could not be decoded. It may be corrupt or not really a PNG/JPEG file.", "Bu görsel çözülemedi. Bozuk olabilir veya gerçekten PNG/JPEG olmayabilir."),
 		"tainted":           l("The image could not be read because it comes from another site. Use a same-site Media Library image or a local file.", "Görsel başka bir siteden geldiği için okunamadı. Site içi bir Medya Kitaplığı görseli veya yerel dosya kullanın."),
 		"invalid_url":       l("Use a same-site Media Library PNG or JPEG URL.", "Site içi bir Medya Kitaplığı PNG veya JPEG adresi kullanın."),

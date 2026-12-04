@@ -1,0 +1,14 @@
+{
+  "name": "stress",
+  "command": "python3 /home/alha/Projects/denemelik/pursae-extension/tests/release/stress.py",
+  "started_utc": "2026-12-04T20:20:38Z",
+  "finished_utc": "2026-12-04T20:20:50Z",
+  "exit": 0,
+  "log": "stress.log",
+  "note": "bounded stress on the rc.4 fixture: 100 draft saves, 75 separate draft edits + publications, 25 withdraw/republish cycles, 270 concurrent public reads",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

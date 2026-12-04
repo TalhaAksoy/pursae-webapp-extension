@@ -1,0 +1,14 @@
+{
+  "name": "stress-studio",
+  "command": "bash tests/release/studio-stress-rc4.sh",
+  "started_utc": "2026-12-04T20:32:55Z",
+  "finished_utc": "2026-12-04T20:34:39Z",
+  "exit": 0,
+  "log": "stress-studio.log",
+  "note": "",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

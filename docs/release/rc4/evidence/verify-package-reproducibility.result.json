@@ -1,0 +1,14 @@
+{
+  "name": "verify-package-reproducibility",
+  "command": "make -C /home/alha/Projects/denemelik/pursae-extension verify-package-reproducibility GO=/home/alha/.local/opt/go1.27.4/bin/go SIGNING_KEY=/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.key",
+  "started_utc": "2026-12-04T20:21:33Z",
+  "finished_utc": "2026-12-04T20:21:34Z",
+  "exit": 0,
+  "log": "verify-package-reproducibility.log",
+  "note": "make verify-package-reproducibility: two independent signed builds must equal dist/",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

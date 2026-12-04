@@ -1,0 +1,14 @@
+{
+  "name": "studio-screenshot-browser",
+  "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/studio-screenshot-browser.mjs",
+  "started_utc": "2026-12-04T20:09:40Z",
+  "finished_utc": "2026-12-04T20:09:55Z",
+  "exit": 0,
+  "log": "studio-screenshot-browser.log",
+  "note": "Phase 3 screenshot designer (signed package pursae-web-app-0.1.0-rc.4.zip)",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

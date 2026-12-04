@@ -1,0 +1,14 @@
+{
+  "name": "subdirectory-probe",
+  "command": "bash /home/alha/Projects/denemelik/pursae-extension/tests/release/subdirectory_probe.sh",
+  "started_utc": "2026-12-04T20:20:32Z",
+  "finished_utc": "2026-12-04T20:20:32Z",
+  "exit": 0,
+  "log": "subdirectory-probe.log",
+  "note": "subdirectory-install probe on the disposable rc.4 fixture: home is switched to /sub, requested, then restored",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

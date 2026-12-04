@@ -1,0 +1,5 @@
+pursae-web-app 0.1.0-rc.4 (Pursae Web App): signature OK, digest 38a648466cb00fae629032873817fc37afe133cf1ef9d27f49abbec1f2d377ed
+  permissions: [admin:pages admin:scripts options:read options:write rest:routes content:filter content:html blocks:register builder:widgets]
+  hooks: [wp_head]
+  shortcodes: [pursae_web_app_install pursae_web_app_landing pursae_web_app_qr pursae_web_app_banner]
+  assets: 24

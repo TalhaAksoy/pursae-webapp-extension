@@ -311,9 +311,13 @@ test('promotion: every placement reuses the install-interface components', () =>
     const open = findPromo(el, node => node.attrs && node.attrs['data-pwa-promo-open'] !== undefined);
     assert.ok(open, placement + ' has no open/details control');
     if (placement === 'floating') {
-      assert.equal(findAllPromo(el, node => node.attrs && node.attrs['data-pwa-promo-install'] !== undefined).length, 0);
+      // D3: the FAB opens an expanded panel that carries the real install action
+      // and the manual steps, so the placement is never a dead button.
+      assert.equal(findAllPromo(el, node => node.attrs && node.attrs['data-pwa-promo-expand'] !== undefined).length, 1, 'the floating fallback panel is missing');
+      assert.equal(findAllPromo(el, node => node.attrs && node.attrs['data-pwa-promo-install'] !== undefined).length, 1, 'floating has no install action');
+      assert.equal(findAllPromo(el, node => node.attrs && node.attrs['data-pwa-promo-manual'] !== undefined).length, 1, 'floating has no manual steps');
       const kinds = findAllPromo(el, node => node.attrs && node.attrs['data-pwa-promo-dismiss'] !== undefined).map(node => node.attrs['data-pwa-promo-dismiss']);
-      assert.deepEqual(kinds, ['page', 'session', 'never'], 'floating dismissal choices');
+      assert.deepEqual(kinds, ['page', 'session', 'never', 'never', 'default'], 'floating dismissal choices');
       continue;
     }
     const message = findPromo(el, node => node.className === 'pwa-studio-message');

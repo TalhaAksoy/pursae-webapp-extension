@@ -1,0 +1,10 @@
+make: Entering directory '/home/alha/Projects/denemelik/pursae-extension'
+sdk-check: SDK ../pursae at v0.6.6 (869ab73a0e28bd1f41cf3357fcf4761d766ea4d4), clean, used by go.work
+package-reproducibility: candidate 0.1.0-rc.4, signing key rc2-test-signing.key
+package-reproducibility: building in /home/alha/Projects/denemelik/pursae-extension/.build/repro/package/a
+package-reproducibility:   a: wasm aae047f6d44f7641af84d328e9b2a90eac0ad82309b769d4569ddd124cc2ee3f  zip 476cc6ce6570ec9bf9b4964951b2eb96739b01b2b24ad7bd13b858f7c39328c7  (2698614 bytes)
+package-reproducibility: building in /home/alha/Projects/denemelik/pursae-extension/.build/repro/package/b
+package-reproducibility:   b: wasm aae047f6d44f7641af84d328e9b2a90eac0ad82309b769d4569ddd124cc2ee3f  zip 476cc6ce6570ec9bf9b4964951b2eb96739b01b2b24ad7bd13b858f7c39328c7  (2698614 bytes)
+package-reproducibility: in-tree package: 476cc6ce6570ec9bf9b4964951b2eb96739b01b2b24ad7bd13b858f7c39328c7
+package-reproducibility: PASS: two independent builds are byte-identical (wasm aae047f6d44f7641af84d328e9b2a90eac0ad82309b769d4569ddd124cc2ee3f, zip 476cc6ce6570ec9bf9b4964951b2eb96739b01b2b24ad7bd13b858f7c39328c7)
+make: Leaving directory '/home/alha/Projects/denemelik/pursae-extension'

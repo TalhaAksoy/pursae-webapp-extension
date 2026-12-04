@@ -8,6 +8,54 @@ Chromium 158 via the unmodified `docs/studio/baseline/` scripts
 `tests/live.py`. Every file below is the script's own output; nothing is
 hand-typed except the summary tables in this README.
 
+> **rc.4 re-measurement (post-tag audit fixes).** Re-run on the shipped
+> `dist/pursae-web-app-0.1.0-rc.4.zip` and the frozen rc.2 package with the same
+> Phase 0 scripts (`tests/release/footprint-rc4.sh` → `measure.py`,
+> `http_timing.py`; assets read back over HTTP with `Accept-Encoding: gzip`).
+> Variants: **rc.2** (`tests/live.py`), **rc.4 all off** (`tests/live.py`),
+> **rc.4 all on** (scenario A through the admin UI, then `/` updated to carry the
+> install, landing, QR and inline-banner shortcodes — the rc.3 all-on shape).
+> Files: `measure-rc2-refresh.{json,txt}`, `measure-rc4-alloff.{json,txt}`,
+> `measure-rc4-allon.{json,txt}`, `http-timing-rc2-refresh-{warm,cold}.txt`,
+> `http-timing-rc4-alloff-{warm,cold}.txt`, `http-timing-rc4-allon-{warm,cold}.txt`,
+> and `assets-rc2-refresh.json` / `assets-rc4-alloff.json` / `assets-rc4-allon.json`.
+>
+> | Metric (public `/`, median of 12 cold-context runs) | rc.2 | rc.4 all off | rc.4 all on |
+> | --- | --- | --- | --- |
+> | `install.js` raw / gzip served | 4,457 / **1,808** | 15,585 / **5,192** | 15,585 / 5,192 |
+> | `install.css` served | 985 (identity) | 985 (identity) | 985 (identity) |
+> | Other plugin assets served (gzip) | — | — | `landing.css` 3,576; `qr.css` 287 (identity); `studio-public.js` 4,125; `renderer.js` 7,260; `studio.css` 6,302; `promotion.js` 5,952; `promotion-rules.js` 4,581 |
+> | Plugin bytes on the page, gzip served | 2,793 | **6,177** | 38,260 |
+> | Requests total / plugin | 6 / 2 | 6 / 2 | 15 / 9 |
+> | TTFB (browser) | 1.4 ms | 1.3 ms | 1.45 ms |
+> | DCL / load | 17.5 / 18.6 ms | 18.3 / 18.95 ms | 27.25 / 44.55 ms |
+> | Main-thread script / task time | 2.0 / 23.55 ms | 2.05 / 23.4 ms | 8.2 / 44.15 ms |
+> | CLS median / max | 0.0025 / 0.005 | 0.005 / 0.005 | 0.0142 / 0.0142 |
+>
+> | Metric (public `/plain-page/`) | rc.2 | rc.4 all off | rc.4 all on |
+> | --- | --- | --- | --- |
+> | Requests total / plugin | 7 / 2 | 7 / 2 | 12 / 7 |
+> | DCL / load | 18.0 / 27.3 ms | 17.6 / 24.9 ms | 23.8 / 38.7 ms |
+> | Script / task time | 2.05 / 27.95 ms | 2.4 / 27.4 ms | 7.5 / 35.2 ms |
+> | CLS median / max | 0 / 0 | 0 / 0 | 0 / 0 |
+>
+> **Footprint result.** An all-off page still requests exactly `install.js` +
+> `install.css`. `install.js` is **5,192 B gzip served** (15,585 B raw), up from
+> rc.3's 3,964 B (11,371 B) and rc.2's 1,808 B (4,457 B): **+1,228 B over rc.3**
+> and **+3,384 B over rc.2**. The increase is the consumer pre-check
+> (`promotionWillShow` + the shared engine call) and the non-destructive help
+> fallback. The engine itself lives in `promotion-rules.js` (13,616 B raw /
+> 4,581 B served gzip), requested **only** on a page whose published
+> promotion is on, where `promotion.js` also shrank from 26,083 B / 8,135 B
+> (rc.3) to 18,319 B / 5,952 B. An all-on page therefore has **9** plugin
+> requests instead of rc.3's 8 (one added lazy script), and 38,260 B gzip of
+> plugin assets instead of 34,087 B. The all-on `/` CLS is 0.0142
+> (the same residual as rc.3: rc.2's install button is revealed after first paint);
+> `/plain-page/` is 0. Page-cache TTFB stays sub-millisecond
+> (`http-timing-rc4-alloff-warm.txt`: `/` 0.145 ms) and the manifest route
+> 4.3 ms. Admin assets are byte-identical to rc.3 (no admin asset changed in
+> rc.4), so the admin table below still applies.
+
 > **rc.3 audit re-measurement.** The footprint rows of this README and of
 > `docs/release/known-limitations.md` were re-measured from the final signed
 > candidate after the rc.3 runtime/security audit fixes changed `install.js`,

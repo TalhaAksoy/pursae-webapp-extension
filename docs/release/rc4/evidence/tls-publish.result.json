@@ -1,0 +1,14 @@
+{
+  "name": "tls-publish",
+  "command": "env PWA_TEST_URL=https://localhost:18443 PWA_TEST_USER=test-admin PWA_TEST_PASSWORD=g8_Q27PFJYKp1YDymO8 SSL_CERT_FILE=/home/alha/Projects/denemelik/pursae-extension/.build/rc2-evidence-Tp1lsL/tls/ca.pem python3 /home/alha/Projects/denemelik/pursae-extension/tests/live.py",
+  "started_utc": "2026-12-04T20:21:12Z",
+  "finished_utc": "2026-12-04T20:21:13Z",
+  "exit": 0,
+  "log": "tls-publish.log",
+  "note": "live.py standard publish flow over the loopback HTTPS reverse proxy (https://localhost:18443 -> 127.0.0.1:18833) on the rc.4 candidate; TLS trusted via the local test CA only",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

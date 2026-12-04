@@ -1,0 +1,14 @@
+{
+  "name": "scenario-A",
+  "command": "env SCENARIO=A node /home/alha/Projects/denemelik/pursae-extension/tests/release/studio_scenarios.mjs",
+  "started_utc": "2026-12-04T20:30:38Z",
+  "finished_utc": "2026-12-04T20:30:49Z",
+  "exit": 0,
+  "log": "scenario-A.log",
+  "note": "Studio scenario scenario-A on signed package pursae-web-app-0.1.0-rc.4.zip",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

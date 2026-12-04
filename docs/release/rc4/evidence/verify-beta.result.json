@@ -1,0 +1,14 @@
+{
+  "name": "verify-beta",
+  "command": "make -C /home/alha/Projects/denemelik/pursae-extension verify-beta GO=/home/alha/.local/opt/go1.27.4/bin/go PUBLIC_KEY=/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.pub SIGNING_KEY=/home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.key",
+  "started_utc": "2026-12-04T20:21:29Z",
+  "finished_utc": "2026-12-04T20:21:32Z",
+  "exit": 0,
+  "log": "verify-beta.log",
+  "note": "full release gate: gofmt, vet, go test -race, node --check, python compile, package, verify, package_check.py",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

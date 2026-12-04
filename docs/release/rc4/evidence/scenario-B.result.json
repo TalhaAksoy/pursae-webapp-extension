@@ -1,0 +1,14 @@
+{
+  "name": "scenario-B",
+  "command": "bash /home/alha/Projects/denemelik/pursae-extension/tests/release/studio-scenario-b.sh",
+  "started_utc": "2026-12-04T20:30:49Z",
+  "finished_utc": "2026-12-04T20:31:00Z",
+  "exit": 0,
+  "log": "scenario-B.log",
+  "note": "Studio scenario B (rc.2 -> candidate) on signed package pursae-web-app-0.1.0-rc.4.zip",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

@@ -1,6 +1,6 @@
 # Security
 
-This file covers the rc.3 Web App Studio additions. The rc.2 audit remains in
+This file covers the rc.3 Web App Studio additions and the rc.4 post-tag audit fixes. The rc.2 audit remains in
 [docs/release/security-audit.md](release/security-audit.md); the permission set is
 unchanged, so its controls still apply.
 
@@ -111,12 +111,30 @@ session after a confirmed slug check.
 
 * **Input**: local file or Media Library image only; cross-origin URLs are
   refused by the shared validator. PNG/JPEG header is checked for 25 MiB and
-  40 MP **before decoding**; corrupt images are rejected at decode.
+  40 MP **before decoding**; corrupt images are rejected at decode. The header is
+  scanned from a growing buffer (64 KiB → 256 KiB → 1 MiB) because a camera JPEG
+  can carry several 64 KiB APP segments before its frame header; a file whose
+  header cannot be read within 1 MiB is refused with an explicit "header could
+  not be read" message, not as a wrong type.
 * **Output**: canvas → Blob → explicit upload through core REST with the admin's
   cookie + nonce. No plugin upload endpoint, no server-side image decoding of
   administrator files, no filename/path supplied by the client.
 * **Form payload**: validated and clamped server-side; unvalidated values never
   reach CSS.
+* **Screenshot manifest claims (rc.4, documented limitation).** The server cannot
+  decode the bytes: no host API exposes attachment metadata, and the Wasm save
+  callback validates configuration, not attachment bytes. A screenshot add is
+  therefore checked for plausibility only — same-site uploads URL, PNG/JPEG
+  extension, claimed MIME agreeing with that extension, 320–3840 px sides, one
+  aspect ratio per group, group limits. A crafted admin request can still claim
+  a size/MIME (or point at a file that is not an image) and the published
+  manifest will advertise exactly that claim. This is not privilege escalation:
+  the same `manage_options` account can already upload arbitrary files and edit
+  pages. The admin UI's own add path does not rely on a claim — it stores the
+  read-back `media_details` dimensions/MIME of the Blob it exported and drops a
+  mismatch (`uploadResult`). A server-side `media_details` cross-check is not
+  possible in rc.4; if the core ever exposes attachment metadata it should be
+  added here.
 
 ### Landing Page
 
@@ -183,7 +201,7 @@ Verified on the fixture with `csp_mode=enforce`:
 
 ## rc.1-era control notes (retained)
 
-These controls were verified on the rc.1 alpha and are unchanged by rc.3:
+These controls were verified on the rc.1 alpha and are unchanged by rc.3 and rc.4:
 
 * Admin writes require the core CSRF nonce, `manage_options` and the saved-state
   revision; shortcode/block output is static markup.

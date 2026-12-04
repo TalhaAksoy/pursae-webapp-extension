@@ -20,196 +20,19 @@
 // no DOM, which is how tests/promotion.test.mjs exercises it).
 (() => {
   'use strict';
-  const STORE_KEY = 'pwa-studio-promo-v1';
-  // sessionStorage marker: one visit (new session) and one "Later" dismissal.
-  const SESSION_KEY = 'pwa-studio-promo-session-v1';
-  const DISMISS_KEY = 'pwa-studio-promo-later-v1';
-  const PLACEMENTS = ['top', 'bottom', 'floating', 'inline', 'sheet'];
-  const TEMPLATES = ['minimal', 'appstore', 'sheet', 'dialog', 'banner'];
-  const DEVICES = ['all', 'mobile', 'desktop'];
-  const DISMISS_ACTIONS = ['page', 'session', 'cooldown'];
-  const DAY_MS = 86400000;
-  // ARCHITECTURE §10.5: these paths are always excluded, relative to the site
-  // base path, before the administrator's own exclude list is considered.
-  const HARD_EXCLUSIONS = ['/wp-admin', '/wp-login', '/login', '/wp-json', '/checkout', '/cart', '/account', '/my-account', '/lost-password', '/reset-password', '/register'];
-
-  const number = (value, fallback, min, max) => {
-    if (typeof value !== 'number' || !isFinite(value)) return fallback;
-    return Math.min(max, Math.max(min, Math.round(value)));
-  };
-  const integer = value => typeof value === 'number' && isFinite(value) && Math.floor(value) === value && value >= 0;
-
-  function emptyState() {
-    return { views: 0, visits: 0, impressions: 0, dismissedUntil: 0, never: false, lastSession: 0, installed: false };
-  }
-
-  // validState is deliberately strict: a value with a wrong type (for example a
-  // string counter from an older build or an unrelated script) is treated as
-  // corrupted and reset, never used to decide who sees a promotion.
-  function validState(value) {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-    if (!integer(value.views) || !integer(value.visits) || !integer(value.impressions)) return false;
-    if (typeof value.dismissedUntil !== 'number' || !isFinite(value.dismissedUntil) || value.dismissedUntil < 0) return false;
-    if (typeof value.lastSession !== 'number' || !isFinite(value.lastSession) || value.lastSession < 0) return false;
-    if (typeof value.never !== 'boolean' || typeof value.installed !== 'boolean') return false;
-    return true;
-  }
-
-  function readStore(storage) {
-    try {
-      if (!storage || typeof storage.getItem !== 'function') {
-        return { state: emptyState(), ok: false, fallback: true };
-      }
-      const raw = storage.getItem(STORE_KEY);
-      if (!raw) return { state: emptyState(), ok: true };
-      let parsed;
-      try { parsed = JSON.parse(raw); } catch { parsed = null; }
-      if (!validState(parsed)) {
-        // Reset the corrupted value safely so the next page view starts clean.
-        try { storage.removeItem(STORE_KEY); } catch { /* nothing else we can do */ }
-        return { state: emptyState(), ok: false, corrupted: true, fallback: true };
-      }
-      return { state: parsed, ok: true };
-    } catch {
-      return { state: emptyState(), ok: false, fallback: true };
-    }
-  }
-
-  function writeStore(storage, state) {
-    try {
-      if (!storage || typeof storage.setItem !== 'function') return false;
-      storage.setItem(STORE_KEY, JSON.stringify(state));
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  function normalizeRules(raw) {
-    const p = raw && typeof raw === 'object' ? raw : {};
-    const list = value => (Array.isArray(value) ? value : [])
-      .filter(item => typeof item === 'string')
-      .map(item => normalizePath(item))
-      .filter(Boolean)
-      .slice(0, 16);
-    const pick = (value, allowed, fallback) => allowed.indexOf(value) >= 0 ? value : fallback;
-    return {
-      enabled: p.enabled === true,
-      placement: pick(p.placement, PLACEMENTS, 'bottom'),
-      opens_template: pick(p.opens_template, TEMPLATES, 'minimal'),
-      message: typeof p.message === 'string' ? p.message.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 140) : '',
-      delay_s: number(p.delay_s, 5, 0, 600),
-      min_pageviews: number(p.min_pageviews, 1, 0, 50),
-      min_visits: number(p.min_visits, 1, 0, 50),
-      devices: pick(p.devices, DEVICES, 'all'),
-      only_native: p.only_native !== false,
-      include_paths: list(p.include_paths),
-      exclude_paths: list(p.exclude_paths),
-      cooldown_days: number(p.cooldown_days, 7, 0, 365),
-      // 0 means "no limit", matching the admin field's help text.
-      max_impressions: number(p.max_impressions, 3, 0, 20),
-      // What the compact row's × does. "cooldown" is the shipped default.
-      dismiss_action: pick(p.dismiss_action, DISMISS_ACTIONS, 'cooldown'),
-    };
-  }
-
-  function normalizePath(value) {
-    let path = typeof value === 'string' ? value.trim().split(/[?#]/)[0] : '';
-    if (!path) return '';
-    if (path.charAt(0) !== '/') path = '/' + path;
-    path = path.replace(/\/{2,}/g, '/');
-    if (path.length > 1) path = path.replace(/\/+$/, '');
-    return path;
-  }
-
-  // relativePath removes the site base directory ("/sub") from a pathname so a
-  // subdirectory install matches the same rules as a root install.
-  function relativePath(pathname, base) {
-    const raw = normalizePath(pathname) || '/';
-    let prefix = normalizePath(base);
-    if (!prefix) prefix = '/';
-    if (prefix === '/') return raw;
-    if (raw === prefix) return '/';
-    if (raw.indexOf(prefix + '/') === 0) return raw.slice(prefix.length) || '/';
-    return raw;
-  }
-
-  function matches(relative, rule, base) {
-    const target = relativePath(rule, base);
-    if (!target) return false;
-    if (relative === target) return true;
-    return relative.indexOf(target === '/' ? '/' : target + '/') === 0;
-  }
-
-  function hardExcluded(relative) {
-    return HARD_EXCLUSIONS.some(rule => {
-      if (matches(relative, rule, '')) return true;
-      // The spec names /wp-login* explicitly: the login page and its variants
-      // (for example /wp-login.php) are excluded without matching /loginx.
-      return rule === '/wp-login' && relative.indexOf('/wp-login') === 0;
-    });
-  }
-
-  function allowedPath(env, rules) {
-    const relative = relativePath(env.path, env.base);
-    if (hardExcluded(relative)) return false;
-    if (rules.exclude_paths.some(rule => matches(relative, rule, env.base))) return false;
-    if (rules.include_paths.length && !rules.include_paths.some(rule => matches(relative, rule, env.base))) return false;
-    return true;
-  }
-
-  function cooldownUntil(now, days) {
-    const d = number(days, 0, 0, 365);
-    return Math.max(0, Math.round(now)) + d * DAY_MS;
-  }
-
-  // eligible is the single decision point. It is pure: every clock, viewport,
-  // controller and DOM fact arrives through env, so the Node tests can pin each
-  // rule without a browser. Returns {ok} or {ok:false, reason, defer?, waitMs?}.
-  function eligible(state, rules, env) {
-    const e = env && typeof env === 'object' ? env : {};
-    const s = state && typeof state === 'object' ? state : emptyState();
-    const now = typeof e.now === 'number' ? e.now : 0;
-    if (!rules || rules.enabled !== true) return { ok: false, reason: 'disabled' };
-    if (s.installed || e.installed) return { ok: false, reason: 'installed' };
-    if (s.never || e.never) return { ok: false, reason: 'never' };
-    if (e.standalone) return { ok: false, reason: 'standalone' };
-    if (e.pageDismissed) return { ok: false, reason: 'page-dismissed' };
-    if (e.sessionDismissed) return { ok: false, reason: 'session-dismissed' };
-    if (s.dismissedUntil && s.dismissedUntil > now) return { ok: false, reason: 'cooldown', until: s.dismissedUntil };
-    const elapsedMs = typeof e.elapsedMs === 'number' ? e.elapsedMs : 0;
-    const delayMs = rules.delay_s * 1000;
-    if (e.fallback) {
-      // Conservative fallback: at most one surface per page view/session, after
-      // the delay, independent of counters that could not be read safely.
-      if (e.fallbackShown) return { ok: false, reason: 'fallback-shown' };
-      if (elapsedMs < delayMs) return { ok: false, reason: 'delay', defer: true, waitMs: delayMs - elapsedMs };
-    } else {
-      if (rules.max_impressions > 0 && s.impressions >= rules.max_impressions) return { ok: false, reason: 'impressions' };
-      if (s.views < rules.min_pageviews) return { ok: false, reason: 'views' };
-      if (s.visits < rules.min_visits) return { ok: false, reason: 'visits' };
-      if (elapsedMs < delayMs) return { ok: false, reason: 'delay', defer: true, waitMs: delayMs - elapsedMs };
-    }
-    const mobile = e.mobile === true;
-    if (rules.devices === 'mobile' && !mobile) return { ok: false, reason: 'device' };
-    if (rules.devices === 'desktop' && mobile) return { ok: false, reason: 'device' };
-    if (rules.only_native && e.controllerState !== 'available') return { ok: false, reason: 'native-only' };
-    if (!allowedPath(e, rules)) return { ok: false, reason: 'path' };
-    if (e.modal || e.fullscreen) return { ok: false, reason: 'blocked', defer: true };
-    if (e.typing) return { ok: false, reason: 'typing', defer: true };
-    if (rules.placement === 'inline' && !e.hasInline) return { ok: false, reason: 'no-inline' };
-    return { ok: true, reason: 'ok' };
-  }
-
-  const engine = {
-    STORE_KEY, SESSION_KEY, DISMISS_KEY, DAY_MS, HARD_EXCLUSIONS,
-    PLACEMENTS, TEMPLATES, DEVICES, DISMISS_ACTIONS,
-    emptyState, validState, readStore, writeStore, normalizeRules, normalizePath,
-    relativePath, matches, hardExcluded, allowedPath, cooldownUntil, eligible,
-  };
+  // The pure rule engine lives in install.js (window.PursaePromotionRules), so
+  // the every-page controller and this banner share ONE decision function
+  // instead of two copies that could drift. install.js always runs first (this
+  // file is inserted by studio-public.js, which install.js inserts), so the
+  // engine is present; without it there is nothing safe to decide.
+  const shared = (typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : {})).PursaePromotionRules;
+  const engine = shared && shared.engine ? shared.engine : null;
   const root = typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : {});
+  if (!engine) return;
   root.PursaePromotion = { version: 1, engine };
   if (typeof document === 'undefined') return;
+  const { normalizeRules, readStore, writeStore, cooldownUntil, eligible, STORE_KEY, SESSION_KEY, DISMISS_KEY } = engine;
+
 
   // ------------------------------------------------------------- bootstrap --
   let data = null;
@@ -366,22 +189,36 @@
   };
 
   const showManual = surface => {
-    const manual = surface && surface.querySelector('[data-pwa-promo-manual]');
-    if (!manual) return;
-    manual.removeAttribute('hidden');
+    if (!surface) return;
+    // The floating placement reveals an expanded panel first (D3); the compact
+    // row only needs its manual block.
+    const panel = surface.querySelector('[data-pwa-promo-expand]');
+    if (panel) panel.removeAttribute('hidden');
+    const manual = surface.querySelector('[data-pwa-promo-manual]');
+    if (manual) manual.removeAttribute('hidden');
   };
 
   const openDetails = () => {
     const surface = document.querySelector('[data-pwa-promo]');
-    if (studio && typeof studio.openInstallUI === 'function') {
+    const designEnabled = !!(data && data.design && data.design.enabled);
+    if (studio && designEnabled && typeof studio.openInstallUI === 'function') {
       // The designed interface is the only dialog, so the promotion surface is
       // removed once it exists. A null result means the replacement UI could not
-      // open (design module off, renderer unavailable): the surface is kept and
-      // the manual steps are shown inside it instead of leaving a dead end.
+      // open (renderer unavailable): the surface is kept and the manual steps are
+      // shown inside it instead of leaving a dead end.
       Promise.resolve(studio.openInstallUI({ template: rules.opens_template })).then(element => {
         if (element) closeSurface();
         else showManual(surface);
       }, () => showManual(surface));
+      return;
+    }
+    // D3: without a designed interface the details action must still install or
+    // explain, inside the same user gesture. A live native prompt() is the
+    // cheapest real path (F2/F4); if the capability is gone, the surface expands
+    // with the manual steps — the floating placement included.
+    if (controllerState() === 'available') { install(surface); return; }
+    if (surface && surface.querySelector('[data-pwa-promo-manual], [data-pwa-promo-expand]')) {
+      showManual(surface);
       return;
     }
     // Without the Studio module (for example a renderer that failed to load)

@@ -1,0 +1,70 @@
+regression: installing the signed package /home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.4.zip
+regression: trusting /home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.pub (no unsigned switch)
+regression: starting a disposable fixture
+waiting for server to start.... done
+server started
+Success: Key c509f3e2b5b4f867518b2e775aa23fdf is now trusted.
+Warning: running servers read the trusted keys at start-up: restart the server to apply
+Success: Installed pursae-web-app 0.1.0-rc.4.
+Running servers pick up a new version of an active plugin within about 20 seconds.
+Success: Plugin 'pursae-web-app' activated.
+Running servers load it within about 20 seconds.
+Importing into /tmp/pursae-beta-YTIxXE/uploads.
+Imported icon192.png as attachment ID 4.
+Imported icon512.png as attachment ID 5.
+Imported mobile.png as attachment ID 6.
+Imported desktop.png as attachment ID 7.
+Success: Imported 4 item(s).
+Success: Updated post 1.
+Success: Updated 'csp_mode' option.
+regression: publishing a clean app
+# D4 help-asset fallback
+# D4 failed asset: {"installLink":1,"note":"The install help could not be loaded. Try the link again, or use your browser menu.","role":"status","dialogs":0}
+ok 1 - D4: a failed help asset keeps the link clickable and retries into the dialog
+# D4 slow asset: {"early":{"link":1,"dialogs":0},"afterWait":{"link":1,"note":true,"dialogs":0},"late":{"link":1,"helpLoaded":true,"dialogs":0}}
+ok 2 - D4: a slow (4 s) help asset keeps the control and opens on the next click
+# D4 hung asset: {"link":1,"note":"The install help could not be loaded. Try the link again, or use your browser menu."}
+ok 3 - D4: a hung help asset leaves a retryable control
+# D2 beforeinstallprompt gating
+# D2 config eligible: {"designSave":"unchanged","promoSave":"saved","pub":"published"}
+# D2 eligible page: {"defaultPrevented":true,"controllerState":"available","installLinks":0,"surface":true}
+ok 4 - D2: an eligible page keeps the event and shows the banner
+# D2 link page: {"defaultPrevented":true,"controllerState":"available","installLinks":1,"surface":false}
+ok 5 - D2: a page with an install link keeps the event
+# D2 stored never: {"result":{"defaultPrevented":false,"controllerState":"unknown","installLinks":0,"surface":false},"later":{"surface":false,"controls":0}}
+# D2 stored cooldown: {"result":{"defaultPrevented":false,"controllerState":"unknown","installLinks":0,"surface":false},"later":{"surface":false,"controls":0}}
+# D2 stored impressions: {"result":{"defaultPrevented":false,"controllerState":"unknown","installLinks":0,"surface":false},"later":{"surface":false,"controls":0}}
+# D2 stored views: {"result":{"defaultPrevented":false,"controllerState":"unknown","installLinks":0,"surface":false},"later":{"surface":false,"controls":0}}
+# D2 stored visits: {"result":{"defaultPrevented":false,"controllerState":"unknown","installLinks":0,"surface":false},"later":{"surface":false,"controls":0}}
+ok 6 - D2: never, cooldown, impression, view and visit ineligibility leave the browser UI intact
+# D2 hard-excluded path: {"defaultPrevented":false,"controllerState":"unknown","installLinks":0,"surface":false}
+ok 7 - D2: the hard-excluded /checkout/ path leaves the browser UI intact
+# D2 config paths: {"designSave":"unchanged","promoSave":"saved","pub":"published"}
+# D2 path rule /regression-plain/: {"defaultPrevented":false,"controllerState":"unknown","installLinks":0,"surface":false}
+# D2 path rule /regression-excluded/: {"defaultPrevented":false,"controllerState":"unknown","installLinks":0,"surface":false}
+ok 8 - D2: include-path miss and exclude-path match leave the browser UI intact
+# D2 config device: {"designSave":"unchanged","promoSave":"saved","pub":"published"}
+# D2 device mismatch: {"defaultPrevented":false,"controllerState":"unknown","installLinks":0,"surface":false}
+ok 9 - D2: a device mismatch leaves the browser UI intact
+# D2 config inline: {"designSave":"unchanged","promoSave":"saved","pub":"published"}
+# D2 inline without slot: {"defaultPrevented":false,"controllerState":"unknown","installLinks":0,"surface":false}
+ok 10 - D2: inline placement without a slot leaves the browser UI intact
+# D3 floating placement with the design module off
+# D3 config floating: {"designSave":"unchanged","promoSave":"saved","pub":"published"}
+# D3 floating no prompt: {"expand":true,"manual":true,"install":true,"dialogs":0}
+ok 11 - D3: floating Details expands real manual steps when no prompt is available
+# D3 floating with prompt: {"prevented":true,"promptCalls":1,"state":"dismissed"}
+ok 12 - D3: floating Details installs through the native prompt inside the click
+# D3 config floating design on: {"designSave":"saved","promoSave":"unchanged","pub":"published"}
+# D3 floating design on: {"dialogs":1}
+ok 13 - D3: floating Details opens the designed dialog when the design module is on
+# D1 re-select: {"reselect":{"status":"720 × 1280 · image/png · 1. Source screenshot","source":{"width":720,"height":1280},"errors":[]},"before":[24,77,171,255],"after":[0,255,0,255],"errors":[]}
+ok 14 - D1: A, B, A re-select keeps a live bitmap and the canvas repaints
+# D1 duplicate delete: {"afterDelete":{"source":{"width":720,"height":1280},"designs":[{"id":"design-2","source":"/wp-content/uploads/2026/12/mobile.png"}],"errors":[]},"before":[24,77,171,255],"after":[255,0,255,255],"errors":[]}
+ok 15 - D1: duplicate then delete keeps the surviving design live
+# D5 big EXIF JPEG: {"bytes":81607,"chromium":"400x200","status":"app1-app2-82kb.jpg · 400 × 200 · JPEG · 79.7 KB","source":{"width":400,"height":200},"decodeCalls":1}
+ok 16 - D5: a valid JPEG with APP1/APP2 beyond 64 KiB is accepted
+# D6 batch add failed: {"status":"Batch finished: 1 exported, 1 failed. Export failed for design-2. Select the item and retry. The batch could not be uploaded completely, so nothing was added. The downloaded files are unchanged.","retry":true,"draft":2}
+# D6 batch add retried: {"notices":["Screenshots added to the draft in batch order. Publish to include them in the manifest."],"draftBefore":2,"draftAfter":4,"added":2}
+ok 17 - D6: retry after a failed batch add completes the ordered add
+# regression-audit: 17 checks passed; scratch /home/alha/Projects/denemelik/pursae-extension/.build/regression-rc4-5etD8o

@@ -1,0 +1,14 @@
+{
+  "name": "live-check-versioned-media",
+  "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/live-check-browser.mjs",
+  "started_utc": "2026-12-04T20:20:57Z",
+  "finished_utc": "2026-12-04T20:20:58Z",
+  "exit": 0,
+  "log": "live-check-versioned-media.log",
+  "note": "real-engine live check on the rc.4 package with a Media Library ?v= image in the published manifest",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

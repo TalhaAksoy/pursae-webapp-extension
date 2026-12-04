@@ -1,0 +1,14 @@
+{
+  "name": "upgrade-rollback-studio",
+  "command": "bash tests/release/studio-rollback.sh",
+  "started_utc": "2026-12-04T20:35:23Z",
+  "finished_utc": "2026-12-04T20:35:55Z",
+  "exit": 0,
+  "log": "upgrade-rollback-studio.log",
+  "note": "",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

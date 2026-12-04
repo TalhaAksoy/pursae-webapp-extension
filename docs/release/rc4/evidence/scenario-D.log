@@ -1,0 +1,7 @@
+ok 1 - a valid published app with every module on exists before the failures
+ok 2 - a successful designer add changed only the core draft, not the Studio option
+ok 3 - a 500 media upload fails visibly, keeps the public manifest and the draft unchanged
+ok 4 - a truncated media response fails visibly and changes neither option
+cite: TestPublishOrderWritesCoreBeforeStudio (studio_test.go) injects a failing Studio write and proves the core state is written first and the Studio value is left untouched.
+ok 5 - the Go publish tests that cover a failed second write pass in this tree
+{"scenario":"D","checks":5,"passed":5,"failed":0}

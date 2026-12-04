@@ -1,0 +1,14 @@
+{
+  "name": "stock-cache-prepare",
+  "command": "python3 /home/alha/Projects/denemelik/pursae-extension/tests/live.py",
+  "started_utc": "2026-12-04T20:21:04Z",
+  "finished_utc": "2026-12-04T20:21:04Z",
+  "exit": 0,
+  "log": "stock-cache-prepare.log",
+  "note": "stock-cache fixture: live.py warms the homepage before publishing (precondition for the real Pursae Cache case)",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

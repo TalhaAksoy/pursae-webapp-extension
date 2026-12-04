@@ -134,3 +134,42 @@ A forced database write failure made the publication POST render "Settings could
 ## Limitations
 
 Automatic rollback is not provided by the host. The manual procedure above is documented and was executed. An already installed browser app was not tested through a plugin rollback; the installed desktop app was verified to launch after normal upgrade of the site.
+
+## rc.3 → rc.4 (candidate; same test key, measured)
+
+rc.4 fixes the rc.3 post-tag audit findings and keeps rc.3's option schemas
+unchanged. Evidence: `docs/release/rc4/evidence/upgrade-rc3-rc4.log`.
+
+* **Plain install, no `--force`.** An all-on rc.3 site (scenario A through the
+  real admin UI) was upgraded with
+  `pursae plugin install pursae-web-app-0.1.0-rc.4.zip`: exit 0, no `--force`,
+  `pursae plugin get` reports `0.1.0-rc.4` and `status active`, and the 4918-byte
+  Studio option is preserved with an identical sha256
+  (`9291c9f7…`). Core option bytes, the locked identity and the public manifest
+  are byte-identical, the four public pages keep exactly their markers, and the
+  normalised page bytes match (only per-request nonces and the `?ver=` cache
+  buster differ). `compare-studio --mode reupgrade`: `differences: 0`.
+* **The shared promotion rules module is a public-page asset change.** The
+  upgraded page requests `install.js`/`install.css` as before and, only because
+  the published promotion is on, `promotion-rules.js` before the Studio public
+  bundle. A page without a promotion never requests it (checked on `/` in the
+  same run: `home_does_not_preload_the_rules: true`).
+
+## rc.2 → rc.4 and rc.4 → rc.2 → rc.4 (measured)
+
+Both flows use real signed packages and the same test key.
+
+* **rc.2 → rc.4** (`docs/release/rc4/evidence/scenario-B.log`, the scenario-B
+  flow re-run with the rc.4 candidate): a plain `plugin install` replaced an
+  active rc.2 **without** `--force`; the core option, identity, manifest bytes,
+  screenshots, icons, shortcuts and the saved draft are byte-identical, the
+  Studio option is still absent (an upgraded rc.2 site starts all-off) and the
+  normalised public HTML of `/` matches. `comparison: identical`.
+* **rc.4 → rc.2 → rc.4** (`docs/release/rc4/evidence/upgrade-rollback-studio.log`):
+  the target rc.2 is older, so `--force` is required (the same key still has to
+  be trusted). Core option, Studio option (`a35be374…`, 4888 B) and public
+  manifest are byte-identical at all three steps. Under rc.2 the Studio surfaces
+  disappear and the `/app/`, `/qr/`, `/promo/` shortcodes render as raw text
+  (rc.2 does not register them); the re-upgrade restores every surface with
+  identical normalised page bytes. The rc.3 limitation and its mitigation
+  (remove/unpublish those placements before rolling back) apply unchanged.

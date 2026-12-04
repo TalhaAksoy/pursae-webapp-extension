@@ -516,7 +516,28 @@
       menu.setAttribute('hidden', '');
       dismiss.setAttribute('data-pwa-promo-menu', '');
       wrap.append(open, dismiss, menu);
-      root.append(wrap);
+      // D3: the floating FAB is the only affordance of this placement, so it
+      // needs a real fallback when the designed interface is off. The hidden
+      // panel is the same install/manual/status content the compact row uses;
+      // promotion.js reveals it (and the manual steps) when Details cannot open
+      // the designed dialog or the native prompt. Everything inside is wired by
+      // the surface's existing delegated click handler.
+      const expanded = node('div', 'pwa-promo-expand');
+      expanded.setAttribute('data-pwa-promo-expand', '');
+      expanded.setAttribute('hidden', '');
+      const head = node('div', 'pwa-promo-expand-head');
+      head.append(label('h2', 'pwa-studio-title', m.app.name));
+      head.append(label('p', 'pwa-studio-via', m.strings.via_browser));
+      const actions = node('div', 'pwa-promo-actions');
+      const install = button('pwa-studio-install', m.strings.install);
+      install.setAttribute('data-pwa-promo-install', '');
+      const never = button('pwa-promo-never', m.strings.never);
+      never.setAttribute('data-pwa-promo-dismiss', 'never');
+      const close = button('pwa-promo-close', '\u00d7', m.strings.dismiss_choices);
+      close.setAttribute('data-pwa-promo-dismiss', 'default');
+      actions.append(install, never, close);
+      expanded.append(head, actions, promoManual(m, opts.platform), promoStatus());
+      root.append(wrap, expanded);
       return root;
     }
 

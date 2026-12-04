@@ -1,0 +1,14 @@
+{
+  "name": "stock-cache",
+  "command": "env PWA_STOCK_CACHE_ONLY=1 PWA_PROXY_MODE=/tmp/pursae-beta-xElNMK/mode.json node /home/alha/Projects/denemelik/pursae-extension/tests/release/live_matrix.mjs",
+  "started_utc": "2026-12-04T20:21:04Z",
+  "finished_utc": "2026-12-04T20:21:05Z",
+  "exit": 0,
+  "log": "stock-cache.log",
+  "note": "real Pursae Cache variant: a warmed page hides the link, then the core cache flush makes the same URL serve the linked manifest",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "tls-matrix",
+  "command": "env PWA_TEST_URL=https://localhost:18443 PWA_TEST_USER=test-admin PWA_TEST_PASSWORD=g8_Q27PFJYKp1YDymO8 PWA_PROXY_MODE=/home/alha/Projects/denemelik/pursae-extension/.build/rc2-evidence-Tp1lsL/tls/mode.json PWA_PROXY_RECOVERY=1 PWA_WRONG_ICON=/home/alha/Projects/denemelik/pursae-extension/.build/rc2-evidence-Tp1lsL/tls/icon192.png DATABASE_URL=postgres://localhost/pwa_beta_tls?host=/tmp/pursae-tls-htjUYH&port=56783&sslmode=disable PWA_TEST_IMAGES=/home/alha/Projects/denemelik/pursae-extension/.build/rc2-evidence-Tp1lsL/tls PURSAE=/home/alha/Projects/denemelik/pursae-extension/.tools/bin/pursae PURSAE_ADDR=127.0.0.1:18833 SSL_CERT_FILE=/home/alha/Projects/denemelik/pursae-extension/.build/rc2-evidence-Tp1lsL/tls/ca.pem NODE_EXTRA_CA_CERTS=/home/alha/Projects/denemelik/pursae-extension/.build/rc2-evidence-Tp1lsL/tls/ca.pem node /home/alha/Projects/denemelik/pursae-extension/tests/release/live_matrix.mjs",
+  "started_utc": "2026-12-04T20:21:14Z",
+  "finished_utc": "2026-12-04T20:21:29Z",
+  "exit": 0,
+  "log": "tls-matrix.log",
+  "note": "live-check matrix through the loopback HTTPS reverse proxy in Chromium 158, plus the cache-recovery extension (partial upload, proxy-cached configuration A, purge to configuration B, withdrawal before/after purge)",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

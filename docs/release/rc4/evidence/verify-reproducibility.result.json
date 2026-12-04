@@ -1,0 +1,14 @@
+{
+  "name": "verify-reproducibility",
+  "command": "make -C /home/alha/Projects/denemelik/pursae-extension verify-reproducibility GO=/home/alha/.local/opt/go1.27.4/bin/go",
+  "started_utc": "2026-12-04T20:21:32Z",
+  "finished_utc": "2026-12-04T20:21:33Z",
+  "exit": 0,
+  "log": "verify-reproducibility.log",
+  "note": "make verify-reproducibility: HEAD built twice in different directories",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

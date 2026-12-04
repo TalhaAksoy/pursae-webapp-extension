@@ -1,0 +1,27 @@
+ok 1 - landing assets and the three-template draft preview load only on the landing tab
+ok 2 - the explicit button creates one draft page, stores its path/id and shows Edit page
+ok 3 - the FAQ editor reorders entries and the server stores the new order
+ok 4 - a published page with a draft landing section renders nothing publicly and requests no landing asset
+ok 5 - publishing the app purges Pursae Cache from the admin session
+ok 6 - the published landing page shows one h2, one manifest link, lazy screenshots, help, FAQ and support
+ok 7 - the landing install action uses the controller exactly once and never prompts on load
+ok 8 - loading the landing page with ?source=qr does not call prompt()
+axe landing showcase: 14 passes, 0 incomplete, violations []
+CLS landing showcase: 0.0000
+ok 9 - template showcase renders at 1920/1280/768/390/320px in light and dark without overflow (CLS 0.0000)
+axe landing minimal: 14 passes, 0 incomplete, violations []
+CLS landing minimal: 0.0000
+ok 10 - template minimal renders at 1920/1280/768/390/320px in light and dark without overflow (CLS 0.0000)
+axe landing editorial: 14 passes, 0 incomplete, violations []
+CLS landing editorial: 0.0000
+ok 11 - template editorial renders at 1920/1280/768/390/320px in light and dark without overflow (CLS 0.0000)
+ok 12 - the landing page renders the Turkish catalogue (help heading and continue link)
+ok 13 - the landing page is readable without JavaScript (help text, platform steps, screenshots)
+ok 14 - a real app-mode window (display-mode: standalone) hides install and shows the continue link
+ok 15 - with Pursae Cache enabled, a published change reaches the cached landing page
+ok 16 - an existing slug is refused by the pre-check and no page is created
+ok 17 - disabling the landing module renders nothing publicly and requests no landing asset
+ok 18 - a page without a landing page still loads exactly install.js + install.css
+
+Passed 18 browser checks for the Phase 4 landing page.
+Screenshots: docs/release/rc4/evidence/phase4/screens/

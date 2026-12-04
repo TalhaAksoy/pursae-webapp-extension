@@ -35,14 +35,14 @@ func wantStyleTag(file, marker string) string {
 }
 
 func TestPluginAssetURLMatchesTheServedURL(t *testing.T) {
-	if got := pluginVersion(); got != "0.1.0-rc.3" {
+	if got := pluginVersion(); got != "0.1.0-rc.4" {
 		t.Fatalf("embedded plugin.json version is %q", got)
 	}
 	// The URL the fixture serves for install.css (captured from the running
 	// fixture) is
-	//   /wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.3
+	//   /wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4
 	// and pluginAssetURL builds the same shape.
-	if got, want := pluginAssetURL("css/install.css"), "/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.3"; got != want {
+	if got, want := pluginAssetURL("css/install.css"), "/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4"; got != want {
 		t.Fatalf("pluginAssetURL = %q, want %q", got, want)
 	}
 }

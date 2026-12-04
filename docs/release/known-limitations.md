@@ -1,5 +1,55 @@
 # Known limitations
 
+## rc.4 (post-tag audit fixes)
+
+rc.4 is a follow-up to the tagged rc.3 candidate. It fixes the defects found by
+the post-tag audits (`pursae-build-scratch/audit-rc3/`) and changes nothing else
+in the five Studio modules. The rc.3 list below still applies unless an item
+here says otherwise.
+
+1. **The server cannot verify screenshot bytes (documented, unchanged).** The
+   manifest claim for an added screenshot (URL, extension/MIME, width/height,
+   group, ratio) is validated for plausibility, but the Wasm host API exposes no
+   attachment metadata, so the bytes are never decoded server-side. An
+   administrator with `manage_options` can therefore publish an entry whose URL
+   serves a non-image or whose declared size differs from the file; they can
+   already upload arbitrary files and edit pages, so this is not privilege
+   escalation, but the manifest can advertise something wrong. The admin UI's
+   own add path is not affected: it stores the read-back `media_details` of the
+   Blob it just exported and refuses a returned MIME/size that disagrees. An
+   extension/claimed-MIME disagreement is already refused (`shot_mime`). See
+   [security](../security.md).
+2. **The install-help fallback is now non-destructive, with a small race.** A
+   failed or slow `install-help.js` keeps the install link and adds a status
+   line; a failed request is retried by the next click and a late asset opens on
+   the next click. The visitor must click again for the dialog after a slow
+   asset; nothing opens automatically after the 2.5 s wait.
+3. **`beforeinstallprompt` interception is decided from the published rules.**
+   The shared engine lives in `promotion-rules.js`, requested only when a
+   promotion is published, and is inserted before the Studio public bundle. If
+   `beforeinstallprompt` somehow fires before that tiny module has executed,
+   `install.js` deliberately does **not** intercept: the browser keeps its own
+   install UI and the banner (if eligible) shows with the manual-steps fallback
+   instead of the native prompt for that page view. The event normally fires long
+   after the deferred scripts; no measured run hit this race.
+4. **Floating promotion fallback uses the shared UI.** With the design module
+   off, the floating Details action calls the native prompt when it is available
+   and otherwise expands a panel with the install action and manual steps. It is
+   not a designed dialog and does not imitate browser chrome.
+5. **Footprint grew on every page.** The all-off `install.js` is 15,585 B raw /
+   **5,192 B gzip served**, up from rc.3's 11,371 B / 3,964 B and rc.2's
+   4,457 B / 1,808 B: +1,228 B over rc.3 and +3,384 B over rc.2. The increase is
+   the page/visitor pre-check and the non-destructive help fallback. A promotion
+   page additionally requests `promotion-rules.js` (13,616 B raw / 4,581 B gzip
+   served); `promotion.js` itself shrank from 26,083 B / 8,135 B to
+   18,319 B / 5,952 B. An all-off site still loads exactly `install.js` +
+   `install.css`. Measured with the same Phase 0 scripts; raw data in
+   [docs/studio/perf](../studio/perf/README.md).
+6. **Everything else is rc.3's.** Physical devices, real screen readers, CDNs and
+   distribution-trusted signing remain unverified, as listed in the rc.3 section
+   of this file and in `docs/release/RC3_RELEASE_REPORT.md`; rc.4 is signed with
+   the same disposable test key and is not a distribution build.
+
 ## rc.3 (Web App Studio)
 
 These are the rc.3-specific limitations. The rc.2 list below still applies;

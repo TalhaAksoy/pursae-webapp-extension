@@ -1,0 +1,149 @@
+== rc.2 baseline ==
+waiting for server to start.... done
+server started
+Success: Key c509f3e2b5b4f867518b2e775aa23fdf is now trusted.
+Warning: running servers read the trusted keys at start-up: restart the server to apply
+Success: Installed pursae-web-app 0.1.0-rc.2.
+Running servers pick up a new version of an active plugin within about 20 seconds.
+Success: Plugin 'pursae-web-app' activated.
+Running servers load it within about 20 seconds.
+Importing into /tmp/pursae-beta-aJZgdY/uploads.
+Imported icon192.png as attachment ID 4.
+Imported icon512.png as attachment ID 5.
+Imported mobile.png as attachment ID 6.
+Imported desktop.png as attachment ID 7.
+Success: Imported 4 item(s).
+Success: Updated post 1.
+Success: Updated 'csp_mode' option.
++------------------+------------------------------------------------------------------------------------------------------------------------------+
+| Field            | Value                                                                                                                        |
++------------------+------------------------------------------------------------------------------------------------------------------------------+
+| name             | pursae-web-app                                                                                                               |
+| title            | Pursae Web App                                                                                                               |
+| status           | active                                                                                                                       |
+| version          | 0.1.0-rc.2                                                                                                                   |
+| source           | upload                                                                                                                       |
+| native           | false                                                                                                                        |
+| author           |                                                                                                                              |
+| description      | Publish an installable web app with browser-native screenshots and an accessible install button.                             |
+| permissions      | admin:pages,admin:scripts,options:read,options:write,rest:routes,content:filter,content:html,blocks:register,builder:widgets |
+| requires_plugins |                                                                                                                              |
+| signer           | 07c60443b3a94357d5cc9cdcc09338430912766cc5bbbc563e137661d1caec60                                                             |
++------------------+------------------------------------------------------------------------------------------------------------------------------+
+== publish the rc.2 core app ==
+ok 1 - unpublished manifest is 404
+ok 2 - anonymous admin access denied
+ok 3 - signed-in admin sees setup
+ok 4 - missing CSRF nonce rejected
+ok 5 - missing icons prevent publishing
+ok 6 - branding tab retains selected attachments
+ok 7 - wizard draft persists
+ok 8 - screenshot metadata persists
+ok 9 - optional application shortcuts and categories persist
+ok 10 - publish accepts valid draft
+ok 11 - public manifest has JSON and revalidation headers
+ok 12 - manifest identity
+ok 13 - manifest icon variants
+ok 14 - manifest has both richer install screenshot groups
+ok 15 - manifest exposes validated shortcuts and categories
+ok 16 - media route serves 192x192
+ok 17 - media route serves 512x512
+ok 18 - media route serves 720x1280
+ok 19 - media route serves 1280x720
+cache observation before explicit purge: hit manifest linked: False
+Removed 1 persisted page file(s) from /tmp/pursae-beta-aJZgdY/wpgo-cache.
+Success: The page cache was flushed.
+{"create_page": "plain-page", "status": 201, "id": 8}
+== leave a differing draft on rc.2 ==
+{"save_draft": "Draft saved on rc.2", "status": 200, "saved": true}
+Success: The page cache was flushed.
+== capture rc.2 ==
+{
+ "captured": "/home/alha/Projects/denemelik/pursae-extension/.build/studio-scenarios-Vg0Cuv/b-18924/before.json",
+ "plugin": "| version          | 0.1.0-rc.2                                                                                                                   |",
+ "core_option_sha256": "cc1f4a72454ede77438354cf73db5a6d1ff19233259e8d2c6e48dd7872906212",
+ "studio_option": {
+  "present": false,
+  "sha256": null,
+  "bytes": 0
+ },
+ "manifest_status": 200,
+ "manifest_sha256": "231453958cff5c057d8330b88ad08160ed0a6d7acb01806c02e1723050871d90",
+ "identity": {
+  "id": "/",
+  "start_url": "/"
+ },
+ "pages": {
+  "/": 200
+ }
+}
+== does a plain install replace an active rc.2, or does it need --force? ==
+Success: Updated pursae-web-app to 0.1.0-rc.4.
+Running servers pick up a new version of an active plugin within about 20 seconds.
+install exit=0
+scenario B: a plain install replaced rc.2 without --force
+== restart the server so the new package is loaded, then flush the page cache ==
+Success: The page cache was flushed.
++------------------+------------------------------------------------------------------------------------------------------------------------------+
+| Field            | Value                                                                                                                        |
++------------------+------------------------------------------------------------------------------------------------------------------------------+
+| name             | pursae-web-app                                                                                                               |
+| title            | Pursae Web App                                                                                                               |
+| status           | active                                                                                                                       |
+| version          | 0.1.0-rc.4                                                                                                                   |
+| source           | upload                                                                                                                       |
+| native           | false                                                                                                                        |
+| author           |                                                                                                                              |
+| description      | Publish an installable web app with browser-native screenshots and an accessible install button.                             |
+| permissions      | admin:pages,admin:scripts,options:read,options:write,rest:routes,content:filter,content:html,blocks:register,builder:widgets |
+| requires_plugins |                                                                                                                              |
+| signer           | 07c60443b3a94357d5cc9cdcc09338430912766cc5bbbc563e137661d1caec60                                                             |
++------------------+------------------------------------------------------------------------------------------------------------------------------+
+== capture rc.3 ==
+{
+ "captured": "/home/alha/Projects/denemelik/pursae-extension/.build/studio-scenarios-Vg0Cuv/b-18924/after.json",
+ "plugin": "| version          | 0.1.0-rc.4                                                                                                                   |",
+ "core_option_sha256": "cc1f4a72454ede77438354cf73db5a6d1ff19233259e8d2c6e48dd7872906212",
+ "studio_option": {
+  "present": false,
+  "sha256": null,
+  "bytes": 0
+ },
+ "manifest_status": 200,
+ "manifest_sha256": "231453958cff5c057d8330b88ad08160ed0a6d7acb01806c02e1723050871d90",
+ "identity": {
+  "id": "/",
+  "start_url": "/"
+ },
+ "pages": {
+  "/": 200
+ }
+}
+== compare ==
+left : /home/alha/Projects/denemelik/pursae-extension/.build/studio-scenarios-Vg0Cuv/b-18924/before.json (| version          | 0.1.0-rc.2                                                                                                                   |)
+right: /home/alha/Projects/denemelik/pursae-extension/.build/studio-scenarios-Vg0Cuv/b-18924/after.json (| version          | 0.1.0-rc.4                                                                                                                   |)
+SAME core option bytes
+    left : cc1f4a72454ede77438354cf73db5a6d1ff19233259e8d2c6e48dd7872906212
+    right: cc1f4a72454ede77438354cf73db5a6d1ff19233259e8d2c6e48dd7872906212
+SAME core state identity
+    left : {"draft_name": "Draft saved on rc.2", "identity": "/", "live_name": "Pursae Test App", "schema": 1, "updated": "2026-12-04T20:30:54Z"}
+    right: {"draft_name": "Draft saved on rc.2", "identity": "/", "live_name": "Pursae Test App", "schema": 1, "updated": "2026-12-04T20:30:54Z"}
+SAME manifest identity (id/scope/start_url/icons/screenshots/shortcuts)
+    left : {"display": "standalone", "icons": [{"purpose": "any", "sizes": "192x192", "src": "/wp-content/uploads/2026/12/icon192.png", "type": "image/png"}, {"purpose": "any", "sizes": "512x512", "src": "/wp-content/uploads/2026/12/icon512.png", "type": "image/png"}], "id": "/", "name": "Pursae Test App", "scope": "/", "screenshots": [{"form_factor": "narrow", "label": "Mobile preview", "sizes": "720x1280", "src": "/wp-content/uploads/2026/12/mobile.png", "type": "image/png"}, {"form_factor": "wide", "label": "Desktop preview", "sizes": "1280x720", "src": "/wp-content/uploads/2026/12/desktop.png", "type": "image/png"}], "shortcuts": [{"name": "Latest", "url": "/category/news/"}], "start_url": "/"}
+    right: {"display": "standalone", "icons": [{"purpose": "any", "sizes": "192x192", "src": "/wp-content/uploads/2026/12/icon192.png", "type": "image/png"}, {"purpose": "any", "sizes": "512x512", "src": "/wp-content/uploads/2026/12/icon512.png", "type": "image/png"}], "id": "/", "name": "Pursae Test App", "scope": "/", "screenshots": [{"form_factor": "narrow", "label": "Mobile preview", "sizes": "720x1280", "src": "/wp-content/uploads/2026/12/mobile.png", "type": "image/png"}, {"form_factor": "wide", "label": "Desktop preview", "sizes": "1280x720", "src": "/wp-content/uploads/2026/12/desktop.png", "type": "image/png"}], "shortcuts": [{"name": "Latest", "url": "/category/news/"}], "start_url": "/"}
+SAME manifest bytes
+    left : 231453958cff5c057d8330b88ad08160ed0a6d7acb01806c02e1723050871d90
+    right: 231453958cff5c057d8330b88ad08160ed0a6d7acb01806c02e1723050871d90
+SAME manifest status/content type
+    left : 200 application/json; charset=UTF-8
+    right: 200 application/json; charset=UTF-8
+SAME public HTML without rc.3 shortcodes (normalised)
+    left : {"/": "046a420c7bec1b008802f938d6c877a6aa2de17ce3caff8907d4c7612e1b8ac0"}
+    right: {"/": "046a420c7bec1b008802f938d6c877a6aa2de17ce3caff8907d4c7612e1b8ac0"}
+SAME Studio option untouched by the upgrade (present before=False after=False)
+SAME draft name preserved ('Draft saved on rc.2')
+SAME public HTML on / (byte-identical after nonce/asset-version normalisation)
+{"mode": "upgrade", "differences": 0, "fields": 6, "studio_option_untouched": true, "draft_preserved": true, "comparison": "identical", "total_differences": 0}
+== Studio defaults are all off on an upgraded rc.2 site ==
+{"no_studio_island": true, "no_landing_style": true, "no_qr_style": true, "manifest_link_present": true}
+scenario B: upgrade evidence complete (force_required=no)

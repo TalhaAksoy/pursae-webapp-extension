@@ -81,8 +81,39 @@
   };
 
   // ---- state ----------------------------------------------------------------
-  const sourceCache = new Map(); // doc id -> {bitmap, meta, name, key}
-  const urlCache = new Map();    // URL -> {bitmap, meta, name, key}
+  const sourceCache = new Map(); // doc id -> {bitmap, meta, name, refs}
+  const urlCache = new Map();    // URL -> {bitmap, meta, name, refs}
+  // D1: one entry object can be referenced by both caches (and every design that
+  // points at the same URL). `refs` counts cache references, and the ImageBitmap
+  // is closed only when the last reference is gone — closing a bitmap that the
+  // urlCache (or a duplicated design) still points at detaches it and freezes the
+  // canvas with InvalidStateError. A bitmap whose width is 0 was closed by an
+  // older code path or the page-hide handler and is dropped instead of reused.
+  const retain = entry => { entry.refs = (entry.refs || 0) + 1; return entry; };
+  const dropEntry = entry => {
+    if (!entry) return;
+    entry.refs = Math.max(0, (entry.refs || 0) - 1);
+    if (entry.refs === 0) { try { entry.bitmap.close(); } catch { /* already closed */ } }
+  };
+  const cacheSet = (map, key, entry) => {
+    const previous = map.get(key);
+    if (previous === entry) return entry;
+    map.set(key, retain(entry));
+    dropEntry(previous);
+    return entry;
+  };
+  const cacheDelete = (map, key) => {
+    const entry = map.get(key);
+    if (!entry) return;
+    map.delete(key);
+    dropEntry(entry);
+  };
+  const cacheEntry = (map, key) => {
+    const entry = map.get(key);
+    if (!entry) return null;
+    if (!entry.bitmap || entry.bitmap.width === 0) { cacheDelete(map, key); return null; }
+    return entry;
+  };
   let docs = (Array.isArray(payload.designs) ? payload.designs : []).map(d => L.clampDesign(d, defaults));
   let activeId = docs.length ? docs[0].id : null;
   let history = L.createHistory(activeDesign() || defaults, 50);
@@ -512,7 +543,17 @@
     // list or writes nothing, so a failure halfway through changes nothing.
     ui.batchAddButton.addEventListener('click', () => void runBatch(selectedIds(), true));
     ui.cancelButton.addEventListener('click', () => { cancelBatch = true; });
-    ui.retryButton.addEventListener('click', () => void runBatch(failedIds));
+    ui.retryButton.addEventListener('click', () => {
+      // D6: retry of a failed "add all to draft" keeps the add intent and the
+      // items that already uploaded, so the ordered all-or-nothing submit can
+      // still happen. A plain export retry behaves exactly as before.
+      if (lastBatch && lastBatch.addToDraft) {
+        const failed = failedIds.slice();
+        void runBatch(failed, true, { ids: lastBatch.ids, items: lastBatch.items });
+        return;
+      }
+      void runBatch(failedIds);
+    });
 
     canvas.addEventListener('keydown', onCanvasKey);
     canvas.addEventListener('pointerdown', onPointerDown);
@@ -731,10 +772,10 @@
 
   const thumbCache = new Map();
   function sourceBitmapFor(design) {
-    const cached = sourceCache.get(design.id);
+    const cached = cacheEntry(sourceCache, design.id);
     if (cached) return cached.bitmap;
     if (design.source && design.source !== 'local') {
-      const byUrl = urlCache.get(design.source);
+      const byUrl = cacheEntry(urlCache, design.source);
       if (byUrl) return byUrl.bitmap;
     }
     return null;
@@ -855,17 +896,37 @@
 
   // ---- source loading -------------------------------------------------------
   function releaseSource(id) {
-    const cached = sourceCache.get(id);
-    if (cached) { try { cached.bitmap.close(); } catch { /* already closed */ } sourceCache.delete(id); }
+    cacheDelete(sourceCache, id);
   }
   function releaseAll() {
-    for (const entry of sourceCache.values()) { try { entry.bitmap.close(); } catch { /* ignore */ } }
-    sourceCache.clear();
-    for (const entry of urlCache.values()) { try { entry.bitmap.close(); } catch { /* ignore */ } }
-    urlCache.clear();
+    // Every entry is closed once, even when both caches (or several designs)
+    // reference the same bitmap.
+    const seen = new Set();
+    for (const map of [sourceCache, urlCache]) {
+      for (const entry of map.values()) {
+        if (seen.has(entry)) continue;
+        seen.add(entry);
+        try { entry.bitmap.close(); } catch { /* already closed */ }
+      }
+      map.clear();
+    }
     activeBitmap = null;
   }
   window.addEventListener('pagehide', releaseAll);
+
+  // D5: a JPEG may carry several 64 KiB APP segments (Exif + XMP + ICC) before
+  // its frame header, so the header is scanned from a growing buffer instead of
+  // the first 64 KiB only. It still runs before any decode and stays far below
+  // the 25 MiB / 40 MP limits. Returns null when no header was found.
+  const HEADER_SCAN = [65536, 262144, 1048576];
+  async function readImageHeader(blob) {
+    for (const size of HEADER_SCAN) {
+      const slice = await blob.slice(0, Math.min(size, blob.size)).arrayBuffer();
+      const header = L.parseImageHeader(slice);
+      if (header || blob.size <= size) return header;
+    }
+    return null;
+  }
 
   async function useUrlInput() {
     const raw = ui.urlInput.value.trim();
@@ -905,9 +966,9 @@
         if (blob.size > limits.maxInputBytes) throw Error('size');
       } else {
         cacheKey = source.url;
-        const cached = urlCache.get(cacheKey);
+        const cached = cacheEntry(urlCache, cacheKey);
         if (cached) {
-          sourceCache.set(design.id, cached);
+          cacheSet(sourceCache, design.id, cached);
           activeBitmap = cached.bitmap;
           design.source = cacheKey;
           setActiveDesign(design);
@@ -931,8 +992,8 @@
       }
       if (token !== sourceToken) return;
       if (blob.size > limits.maxInputBytes) throw Error('size');
-      const header = L.parseImageHeader(await blob.slice(0, 65536).arrayBuffer());
-      if (!header) throw Error('type');
+      const header = await readImageHeader(blob);
+      if (!header) throw Error(blob.size > HEADER_SCAN[HEADER_SCAN.length - 1] ? 'header' : 'type');
       const code = L.validateSource({ size: blob.size, mime: header.mime, width: header.width, height: header.height });
       if (code) throw Error(code);
       let bitmap;
@@ -946,9 +1007,9 @@
       if (token !== sourceToken) { bitmap.close(); return; }
       const meta = { width: bitmap.width, height: bitmap.height, mime: header.mime, size: blob.size };
       releaseSource(design.id);
-      const entry = { bitmap, meta, name };
-      sourceCache.set(design.id, entry);
-      if (cacheKey) urlCache.set(cacheKey, entry);
+      const entry = { bitmap, meta, name, refs: 0 };
+      cacheSet(sourceCache, design.id, entry);
+      if (cacheKey) cacheSet(urlCache, cacheKey, entry);
       activeBitmap = bitmap;
       design.source = source.kind === 'file' ? 'local' : source.url;
       setActiveDesign(L.clampDesign(design, defaults));
@@ -966,6 +1027,7 @@
         size: S('too_large'),
         pixels: S('too_many_pixels'),
         type: S('bad_type'),
+        header: S('header_unreadable'),
         fetch: S('tainted'),
         decode: S('decode_failed'),
       };
@@ -979,7 +1041,7 @@
   async function activateSource() {
     const design = activeDesign();
     if (!design) return;
-    const cached = sourceCache.get(design.id);
+    const cached = cacheEntry(sourceCache, design.id);
     if (cached && design.source !== 'local') {
       activeBitmap = cached.bitmap;
       paint();
@@ -993,22 +1055,22 @@
     }
     if (design.source) {
       const token = ++sourceToken;
-      const entry = urlCache.get(design.source);
-      if (entry) { activeBitmap = entry.bitmap; paint(); return; }
+      const entry = cacheEntry(urlCache, design.source);
+      if (entry) { cacheSet(sourceCache, design.id, entry); activeBitmap = entry.bitmap; paint(); return; }
       try {
         const src = L.safeSource(media, design.source);
         if (!src) throw Error('url');
         const response = await fetch(src, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
         if (!response.ok) throw Error('fetch');
         const blob = await response.blob();
-        const header = L.parseImageHeader(await blob.slice(0, 65536).arrayBuffer());
-        const code = header ? L.validateSource({ size: blob.size, mime: header.mime, width: header.width, height: header.height }) : 'type';
+        const header = await readImageHeader(blob);
+        const code = header ? L.validateSource({ size: blob.size, mime: header.mime, width: header.width, height: header.height }) : (blob.size > HEADER_SCAN[HEADER_SCAN.length - 1] ? 'header' : 'type');
         if (code) throw Error(code);
         const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
         if (token !== sourceToken) { bitmap.close(); return; }
-        const entry2 = { bitmap, meta: { width: bitmap.width, height: bitmap.height, mime: header.mime, size: blob.size }, name: design.source.split('/').pop() };
-        urlCache.set(design.source, entry2);
-        sourceCache.set(design.id, entry2);
+        const entry2 = { bitmap, meta: { width: bitmap.width, height: bitmap.height, mime: header.mime, size: blob.size }, name: design.source.split('/').pop(), refs: 0 };
+        cacheSet(urlCache, design.source, entry2);
+        cacheSet(sourceCache, design.id, entry2);
         activeBitmap = bitmap;
         paint();
         updateSavedControls();
@@ -1669,17 +1731,26 @@
   }
 
   // ---- batch ----------------------------------------------------------------
-  async function runBatch(ids, addToDraft = false) {
+  // D6: a failed "add all to draft" remembers that the add was the intent, and
+  // which items already uploaded, so Retry completes the ordered, all-or-nothing
+  // add instead of silently dropping it.
+  let lastBatch = null; // { ids, addToDraft, items: Map(id -> item) }
+  async function runBatch(ids, addToDraft = false, resume = null) {
     const list = [...ids];
     if (!list.length) { batchStatus.textContent = S('batch_none'); return; }
     if (batching) return;
     batching = true;
     cancelBatch = false;
     failedIds = [];
+    // A new run replaces any remembered add intent; only a retry (resume) keeps
+    // it, so a later plain export failure can never resurrect an older add.
+    if (!resume) lastBatch = null;
     invalidateExport();
     updateSavedControls();
+    // Order and already-uploaded items survive a retry of a failed add.
+    const originalIds = resume && Array.isArray(resume.ids) ? [...resume.ids] : [...list];
+    const collected = new Map(resume && resume.items instanceof Map ? resume.items : []);
     let ok = 0;
-    const items = [];
     for (const [index, id] of list.entries()) {
       if (cancelBatch) break;
       batchStatus.textContent = S('batch_progress').replace('{n}', String(index + 1)).replace('{total}', String(list.length));
@@ -1688,7 +1759,7 @@
       // Each item renders from its own source and output; the active design is
       // temporarily switched so the shared source cache can be reused.
       if (design) {
-        const cached = sourceCache.get(id);
+        const cached = cacheEntry(sourceCache, id);
         activeId = id;
         if (cached) {
           activeBitmap = cached.bitmap;
@@ -1698,12 +1769,13 @@
             if (!src) throw Error('source');
             const response = await fetch(src, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
             const blob = await response.blob();
-            const header = L.parseImageHeader(await blob.slice(0, 65536).arrayBuffer());
-            if (!header || L.validateSource({ size: blob.size, mime: header.mime, width: header.width, height: header.height })) throw Error('source');
+            const header = await readImageHeader(blob);
+            if (!header) throw Error(blob.size > HEADER_SCAN[HEADER_SCAN.length - 1] ? 'header' : 'type');
+            if (L.validateSource({ size: blob.size, mime: header.mime, width: header.width, height: header.height })) throw Error('source');
             const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
-            const entry = { bitmap, meta: { width: bitmap.width, height: bitmap.height, mime: header.mime, size: blob.size }, name: design.source };
-            sourceCache.set(id, entry);
-            if (!urlCache.has(design.source)) urlCache.set(design.source, entry);
+            const entry = { bitmap, meta: { width: bitmap.width, height: bitmap.height, mime: header.mime, size: blob.size }, name: design.source, refs: 0 };
+            cacheSet(sourceCache, id, entry);
+            cacheSet(urlCache, design.source, entry);
             activeBitmap = bitmap;
           } catch {
             activeBitmap = null;
@@ -1724,7 +1796,7 @@
             // per-item error instead of a single opaque batch failure.
             const attachment = await uploadResult(result);
             const label = ((design.text[0] && design.text[0].text) || (S('filename') + '-' + (index + 1))).slice(0, 100);
-            items.push({
+            collected.set(id, {
               group: L.groupFor(attachment.width, attachment.height),
               src: attachment.url, mime: attachment.mime,
               width: attachment.width, height: attachment.height, label,
@@ -1751,6 +1823,10 @@
     } else {
       batchStatus.textContent = S('batch_done').replace('{ok}', String(ok)).replace('{failed}', '0');
     }
+    // Keep the add intent (and the uploads that already succeeded) for Retry.
+    lastBatch = addToDraft && !cancelBatch && failedIds.length
+      ? { ids: originalIds, addToDraft: true, items: collected }
+      : null;
     ui.retryButton.hidden = failedIds.length === 0;
     updateSavedControls();
     await activateSource();
@@ -1758,13 +1834,14 @@
     // All-or-nothing: only a complete export+upload run submits the ordered list.
     // The server re-validates every item in order and writes nothing when one is
     // refused, so a partial batch can never reach the draft.
-    if (addToDraft && !cancelBatch && !failedIds.length && items.length === list.length) {
+    if (addToDraft && !cancelBatch && !failedIds.length && collected.size === originalIds.length) {
+      const ordered = originalIds.map(id => collected.get(id));
       const field = document.getElementById('pwa_shot_items');
       const submit = document.getElementById('pwa-shot-add-items-submit');
       const form = submit && submit.form;
       if (field && submit && form) {
-        batchStatus.textContent = S('batch_add_done').replace('{ok}', String(items.length));
-        field.value = JSON.stringify(items);
+        batchStatus.textContent = S('batch_add_done').replace('{ok}', String(ordered.length));
+        field.value = JSON.stringify(ordered);
         form.requestSubmit(submit);
       } else {
         batchStatus.textContent = S('batch_add_failed');

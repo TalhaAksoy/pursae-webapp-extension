@@ -1,0 +1,115 @@
+{
+  "assets": {
+    "css/admin.css": {
+      "gzip9": 6162,
+      "raw": 26824
+    },
+    "css/designer.css": {
+      "gzip9": 2347,
+      "raw": 8469
+    },
+    "css/install.css": {
+      "gzip9": 504,
+      "raw": 985,
+      "served": {
+        "bytes": 985,
+        "content_encoding": "identity",
+        "sha256_decoded": "112879693502fb84bdaf574f97b8b7c9d2d8051801c551e8754f3591a28b584f",
+        "status": 200
+      }
+    },
+    "css/landing.css": {
+      "gzip9": 3536,
+      "raw": 12788
+    },
+    "css/qr.css": {
+      "gzip9": 189,
+      "raw": 287
+    },
+    "css/shot-designer.css": {
+      "gzip9": 1652,
+      "raw": 5477
+    },
+    "css/studio.css": {
+      "gzip9": 6111,
+      "raw": 26118
+    },
+    "js/admin-experience.js": {
+      "gzip9": 5297,
+      "raw": 13958
+    },
+    "js/admin-landing.js": {
+      "gzip9": 5270,
+      "raw": 16099
+    },
+    "js/admin-live-check.js": {
+      "gzip9": 15688,
+      "raw": 53671
+    },
+    "js/admin-promotion.js": {
+      "gzip9": 1849,
+      "raw": 4712
+    },
+    "js/admin-qr.js": {
+      "gzip9": 4078,
+      "raw": 11753
+    },
+    "js/admin.js": {
+      "gzip9": 9010,
+      "raw": 29132
+    },
+    "js/install-help.js": {
+      "gzip9": 1755,
+      "raw": 3989
+    },
+    "js/install.js": {
+      "gzip9": 5088,
+      "raw": 15585,
+      "served": {
+        "bytes": 5192,
+        "content_encoding": "gzip",
+        "sha256_decoded": "162387ab277394ed2f7e3e0c1a5a21279b9add80f530ea723e920cbf595d54df",
+        "status": 200
+      }
+    },
+    "js/landing-admin-lib.js": {
+      "gzip9": 1900,
+      "raw": 4601
+    },
+    "js/media-url.js": {
+      "gzip9": 2211,
+      "raw": 5736
+    },
+    "js/promotion-rules.js": {
+      "gzip9": 4523,
+      "raw": 13616
+    },
+    "js/promotion.js": {
+      "gzip9": 5843,
+      "raw": 18319
+    },
+    "js/renderer.js": {
+      "gzip9": 7097,
+      "raw": 26185
+    },
+    "js/screenshot-layout.js": {
+      "gzip9": 5741,
+      "raw": 16406
+    },
+    "js/studio-designer.js": {
+      "gzip9": 4843,
+      "raw": 13988
+    },
+    "js/studio-public.js": {
+      "gzip9": 4028,
+      "raw": 13022
+    },
+    "js/studio-screenshot-designer.js": {
+      "gzip9": 20802,
+      "raw": 83435
+    }
+  },
+  "method": "local gzip.compress(level=9); served = HTTP GET with Accept-Encoding: gzip",
+  "plugin_version": "0.1.0-rc.4",
+  "variant": "rc.4 all off"
+}

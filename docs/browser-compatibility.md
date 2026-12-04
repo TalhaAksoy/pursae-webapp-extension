@@ -41,9 +41,18 @@ Two kinds of evidence appear below and are labelled:
 * **Bare Browser** was reported working by the owner; its product/version was not
   identified, so no capability claim is made beyond "the published page and
   manifest were readable".
-* The owner-reported results are from **rc.2**; rc.3 keeps the rc.2 core
-  behaviour (same manifest, same install controller with every Studio module
-  off), so they carry over as owner reports, not as rc.3 measurements.
+* The owner-reported results are from **rc.2**; rc.3 and rc.4 keep the rc.2
+  core behaviour (same manifest, same install controller with every Studio module
+  off), so they carry over as owner reports, not as rc.3/rc.4 measurements.
+* **rc.4 needs no new capability.** The promotion rules module is a same-origin
+  deferred script (`promotion-rules.js`, requested only when a promotion is
+  published, before the Studio public bundle). The install controller's
+  `beforeinstallprompt` handling is unchanged in shape: `preventDefault()` is
+  called only when an install link or an actually showable promotion exists, so
+  the browser's own install UI and `prompt()` behave exactly as in rc.3 where a
+  consumer exists, and stay untouched where none does. If the native event
+  somehow arrives before `promotion-rules.js` has executed, rc.4 deliberately
+  does not intercept (see `known-limitations.md`, rc.4 item 3).
 
 ## What is not verified
 

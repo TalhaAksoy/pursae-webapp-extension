@@ -15,14 +15,18 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../assets/js/promotion.js', import.meta.url), 'utf8');
+// The shared rule engine lives in promotion-rules.js (window.PursaePromotionRules);
+// load it into the same sandbox first, exactly like the page does.
+const rulesSource = fs.readFileSync(new URL('../assets/js/promotion-rules.js', import.meta.url), 'utf8');
 
 class Element {}
 
 const tick = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
 
-const island = () => ({
+const island = ({ design = true } = {}) => ({
   v: 1,
   base: '',
+  design: { enabled: design },
   strings: { title: 'Install', install: 'Install app', dismiss_choices: 'Dismiss options' },
   promotion: {
     enabled: true,
@@ -52,8 +56,9 @@ function storage() {
 
 // makeEnv loads promotion.js with one renderer surface, one controller and one
 // studio stub. `openInstallUI` decides what "Details" gets back.
-function makeEnv({ openInstallUI = () => Promise.resolve(null), modal = false } = {}) {
+function makeEnv({ openInstallUI = () => Promise.resolve(null), modal = false, design = true, controllerState = 'available' } = {}) {
   let now = 0;
+  const prompts = [];
   let seq = 0;
   const timers = [];
   const listeners = {};
@@ -66,16 +71,23 @@ function makeEnv({ openInstallUI = () => Promise.resolve(null), modal = false } 
 
   const makeSurface = () => {
     const manual = { hidden: true, removeAttribute(name) { if (name === 'hidden') this.hidden = false; } };
+    const expand = { hidden: true, removeAttribute(name) { if (name === 'hidden') this.hidden = false; } };
     const surface = Object.assign(Object.create(Element.prototype), {
       attrs: { 'data-pwa-promo': 'bottom' },
       manual,
+      expand,
       removed: false,
       listeners: {},
       style: { setProperty() {} },
       getAttribute(name) { return name in this.attrs ? this.attrs[name] : null; },
       setAttribute(name, value) { this.attrs[name] = String(value); },
       addEventListener(name, fn) { this.listeners[name] = fn; },
-      querySelector(selector) { return selector === '[data-pwa-promo-manual]' ? manual : null; },
+      querySelector(selector) {
+        if (selector === '[data-pwa-promo-manual]') return manual;
+        if (selector === '[data-pwa-promo-expand]') return expand;
+        if (selector === '[data-pwa-promo-manual], [data-pwa-promo-expand]') return manual || expand;
+        return null;
+      },
       remove() { this.removed = true; if (state.surface === this) state.surface = null; },
       isConnected: true,
     });
@@ -87,7 +99,7 @@ function makeEnv({ openInstallUI = () => Promise.resolve(null), modal = false } 
     activeElement: null,
     fullscreenElement: null,
     body: { append(el) { state.surface = el; } },
-    getElementById(id) { return id === 'pwa-studio-data' ? { textContent: JSON.stringify(island()) } : null; },
+    getElementById(id) { return id === 'pwa-studio-data' ? { textContent: JSON.stringify(island({ design })) } : null; },
     querySelector(selector) {
       if (selector === '[data-pwa-promo]') return state.surface;
       if (selector === 'dialog[open], [aria-modal="true"]') return state.modal ? modalEl : null;
@@ -103,7 +115,8 @@ function makeEnv({ openInstallUI = () => Promise.resolve(null), modal = false } 
     innerWidth: 1280,
     addEventListener(name, fn) { (listeners['window:' + name] ||= []).push(fn); },
     PursaeWebApp: {
-      state: () => 'available',
+      state: () => controllerState,
+      prompt: () => { prompts.push(1); return Promise.resolve('dismissed'); },
       installed: () => false,
       standalone: () => false,
       onChange: () => () => {},
@@ -131,10 +144,12 @@ function makeEnv({ openInstallUI = () => Promise.resolve(null), modal = false } 
     console,
   };
   sandbox.globalThis = sandbox;
+  vm.runInNewContext(rulesSource, sandbox);
   vm.runInNewContext(source, sandbox);
 
   return {
     window,
+    prompts,
     get surface() { return state.surface; },
     timers,
     advance(ms) {
@@ -180,6 +195,28 @@ test('F2: Details removes the banner once the designed interface actually opened
   env.clickDetails();
   await tick();
   assert.equal(env.surface, null, 'the banner stayed next to the opened dialog');
+});
+
+test('D3: Details on the floating placement installs when no designed UI exists', async () => {
+  // Design module off (the shipped default) and a live native prompt: the FAB
+  // must install instead of doing nothing. rc.3 left the button dead here.
+  const env = makeEnv({ design: false, controllerState: 'available' });
+  assert.ok(env.surface, 'the banner did not appear');
+  env.clickDetails();
+  await tick();
+  assert.equal(env.prompts.length, 1, 'Details never asked the browser to install');
+  assert.equal(env.surface.removed, false, 'the surface vanished without installing');
+});
+
+test('D3: Details expands the manual steps when no prompt and no designed UI exist', async () => {
+  const env = makeEnv({ design: false, controllerState: 'unsupported-manual' });
+  assert.ok(env.surface, 'the banner did not appear');
+  env.clickDetails();
+  await tick();
+  assert.equal(env.prompts.length, 0, 'the controller was prompted without a native event');
+  assert.equal(env.surface.expand.hidden, false, 'the floating panel was not revealed');
+  assert.equal(env.surface.manual.hidden, false, 'the manual steps were not revealed');
+  assert.equal(env.surface.removed, false, 'the only install control was removed');
 });
 
 test('F3: a dialog open for 8 s does not cancel the deferred banner', async () => {

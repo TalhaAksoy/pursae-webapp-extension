@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const code = fs.readFileSync(new URL('../assets/js/install.js', import.meta.url), 'utf8');
+// The promotion rule engine is a separate, lazily inserted asset; a promotion
+// page always has it before studio-public.js/promotion.js run.
+const rulesCode = fs.readFileSync(new URL('../assets/js/promotion-rules.js', import.meta.url), 'utf8');
 const helpCode = fs.readFileSync(new URL('../assets/js/install-help.js', import.meta.url), 'utf8');
 const STRINGS = { manual: { android_chrome: 'Chrome steps', ios_safari: 'Safari steps', other: 'Other steps' } };
 const ISLAND = { v: 1, strings: STRINGS };
@@ -56,6 +59,12 @@ function makeEnv({ secure = true, manifests = 1, links = 1, island = null, curre
   }
   const link = makeEl('a');
   link.hidden = true;
+  // D4: the fallback is a status line next to the control, not a replacement.
+  const notes = [];
+  link.parentNode = {
+    querySelector(selector) { return selector === '[data-pwa-help-note]' ? (notes[notes.length - 1] || null) : null; },
+    insertBefore(node) { notes.push(node); link.nextSibling = node; },
+  };
   const head = makeEl('head');
   const documentElement = makeEl('html');
   documentElement.lang = 'en';
@@ -95,9 +104,10 @@ function makeEnv({ secure = true, manifests = 1, links = 1, island = null, curre
   // simulate a *hung* asset start without it.
   if (help) vm.runInNewContext(helpCode, sandbox);
   vm.runInNewContext(code, sandbox);
+  vm.runInNewContext(rulesCode, sandbox);
   return {
     api: window.PursaeWebApp,
-    link, created, docListeners, globalListeners, timers,
+    link, notes, created, docListeners, globalListeners, timers,
     advance(ms) {
       const end = now + Math.max(0, ms);
       for (;;) {
@@ -112,6 +122,9 @@ function makeEnv({ secure = true, manifests = 1, links = 1, island = null, curre
     },
     click() {
       return docListeners.click({ target: link, preventDefault() {} });
+    },
+    fireScript(el, name = 'load') {
+      if (el && el.listeners && typeof el.listeners[name] === 'function') el.listeners[name]({ type: name });
     },
     fire(name, event) {
       for (const fn of globalListeners[name] || []) fn(event);
@@ -152,12 +165,20 @@ test('F1: a design-only island without an install link has no consumer', () => {
   assert.equal(env.created.length, 0, 'no Studio asset is requested for a consumer that cannot run');
 });
 
-test('F1: an enabled promotion banner is a consumer even without an install link', () => {
+test('F1: an enabled promotion banner is a consumer even without an install link', async () => {
   // The banner can appear on its own and its Install action needs the deferred
   // event, so a promotion-only island still intercepts it.
   const env = makeEnv({ links: 0, island: PROMO_ISLAND, currentScript: { src: 'https://app.test/assets/js/install.js?ver=1' } });
   assert.ok(env.api, 'controller exists for the promotion');
   assert.equal(env.globalListeners.beforeinstallprompt.length, 1);
+  // D2: the shared rules module is requested first and only on a promotion
+  // page; studio-public.js follows once it has loaded.
+  const rules = env.created.find(el => 'data-pwa-promotion-rules' in el.attrs);
+  assert.ok(rules, 'the shared rule module was not requested');
+  assert.match(rules.src, /assets\/js\/promotion-rules\.js\?ver=1$/);
+  assert.equal(env.created.filter(el => 'data-pwa-studio' in el.attrs).length, 0, 'studio-public.js raced the rules module');
+  env.fireScript(rules);
+  await tick();
   assert.equal(env.created.filter(el => 'data-pwa-studio' in el.attrs).length, 1, 'the studio script is loaded for the banner');
   let prevented = 0;
   env.fire('beforeinstallprompt', { preventDefault() { prevented++; }, prompt() {} });
@@ -321,15 +342,20 @@ test('a broken island is ignored', () => {
 });
 
 test('F4: a hung studio bundle cannot leave the install link inert', async () => {
-  const env = makeEnv({ island: DESIGN_ISLAND, currentScript: { src: 'https://app.test/assets/js/install.js?ver=1' } });
+  const env = makeEnv({ island: DESIGN_ISLAND, help: false, currentScript: { src: 'https://app.test/assets/js/install.js?ver=1' } });
   assert.equal(env.created.filter(el => 'data-pwa-studio' in el.attrs).length, 1, 'the studio script was requested');
   // The request never answers: neither load nor error fires on the created script.
   const started = env.click();
   assert.equal(env.link.replaced, null, 'nothing happened before the bounded wait');
   env.advance(2600);
   await tick();
-  assert.ok(env.link.replaced, 'the install control stayed inert after the studio bundle hung');
-  assert.match(env.link.replaced.textContent, /browser menu/i);
+  // The studio wait expires, the rc.2 help path starts, and its own bounded wait
+  // expires too: only then is the status line owed.
+  env.advance(3000);
+  await tick();
+  assert.equal(env.link.replaced, null, 'the install control was destroyed after the studio bundle hung');
+  assert.ok(env.notes.length, 'the install control stayed inert after the studio bundle hung');
+  assert.match(env.notes[0].textContent, /browser menu/i);
   assert.equal(env.api.state(), 'unsupported-manual');
   void started; // the designed path may stay pending; it must not gate the help path
 });
@@ -340,9 +366,10 @@ test('F4: a hung install-help asset still tells the visitor where to look', asyn
   assert.equal(env.link.replaced, null);
   env.advance(2600);
   await tick();
-  assert.ok(env.link.replaced, 'a hung help asset left the install control inert');
-  assert.match(env.link.replaced.textContent, /browser menu/i);
-  assert.equal(env.link.replaced.getAttribute('role'), 'status');
+  assert.equal(env.link.replaced, null, 'a hung help asset destroyed the only install control');
+  assert.ok(env.notes.length, 'a hung help asset left the install control inert');
+  assert.match(env.notes[0].textContent, /browser menu/i);
+  assert.equal(env.notes[0].getAttribute('role'), 'status');
   assert.equal(env.api.state(), 'unsupported-manual');
   void started;
 });

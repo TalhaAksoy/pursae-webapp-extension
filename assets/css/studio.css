@@ -784,6 +784,58 @@ dialog.pwa-studio-interface.pwa-studio-dialog { width: min(calc(100% - 1.5rem), 
 
 .pwa-promo-fab-menu[hidden] { display: none !important; }
 
+/* D3: the floating surface can expand into a compact card when the designed
+   interface is unavailable (design module off, no native prompt). The card is
+   anchored to the same bottom corner, scrolls internally and never covers the
+   page content outside its own box. */
+.pwa-promo[data-pwa-promo="floating"] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-inline-size: min(24rem, calc(100vw - 2rem));
+  max-block-size: min(80dvh, 34rem);
+}
+
+.pwa-promo-expand {
+  order: 1;
+  box-sizing: border-box;
+  inline-size: min(24rem, calc(100vw - 2rem));
+  max-block-size: min(72dvh, 30rem);
+  overflow: auto;
+  margin-block-end: 0.45rem;
+  padding: 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--pwa-studio-text, CanvasText) 18%, transparent);
+  border-radius: var(--pwa-studio-radius, 12px);
+  background: var(--pwa-studio-bg, Canvas);
+  color: var(--pwa-studio-text, CanvasText);
+  box-shadow: 0 10px 30px #0003;
+}
+
+.pwa-promo-expand[hidden] { display: none !important; }
+
+.pwa-promo-float { order: 2; }
+
+.pwa-promo-expand-head {
+  display: grid;
+  gap: 0.15rem;
+  margin-block-end: 0.5rem;
+}
+
+.pwa-promo-expand .pwa-promo-actions {
+  justify-content: flex-start;
+  margin-inline-start: 0;
+}
+
+.pwa-promo-expand .pwa-studio-manual {
+  padding: 0.6rem 0 0;
+  max-block-size: 12rem;
+  overflow: auto;
+}
+
+.pwa-promo-expand .pwa-studio-status {
+  padding: 0.4rem 0 0;
+}
+
 .pwa-promo-fab:focus-visible,
 .pwa-promo-fab-dismiss:focus-visible,
 .pwa-promo-open:focus-visible,

@@ -1,0 +1,14 @@
+{
+  "name": "browser",
+  "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/browser.mjs",
+  "started_utc": "2026-12-04T20:13:09Z",
+  "finished_utc": "2026-12-04T20:13:10Z",
+  "exit": 0,
+  "log": "browser.log",
+  "note": "signed package pursae-web-app-0.1.0-rc.4.zip",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

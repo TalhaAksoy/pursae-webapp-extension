@@ -1,0 +1,14 @@
+{
+  "name": "regression-audit",
+  "command": "bash tests/release/regression-rc4.sh",
+  "started_utc": "2026-12-04T20:34:39Z",
+  "finished_utc": "2026-12-04T20:35:23Z",
+  "exit": 0,
+  "log": "regression-audit.log",
+  "note": "",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

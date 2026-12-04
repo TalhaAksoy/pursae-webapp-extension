@@ -1,0 +1,14 @@
+{
+  "name": "upgrade-rc3-rc4",
+  "command": "bash tests/release/studio-upgrade-rc3-rc4.sh",
+  "started_utc": "2026-12-04T20:35:55Z",
+  "finished_utc": "2026-12-04T20:36:17Z",
+  "exit": 0,
+  "log": "upgrade-rc3-rc4.log",
+  "note": "",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

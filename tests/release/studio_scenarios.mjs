@@ -18,6 +18,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+// The candidate's own version, so an asset-URL assertion never pins one release.
+const pluginVersion = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8')).version;
 const base = (process.env.PWA_TEST_URL || 'http://localhost:18829').replace(/\/$/, '');
 assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname), 'loopback fixture only');
 const user = process.env.PWA_TEST_USER;
@@ -571,7 +573,10 @@ async function scenarioA() {
   const landingSheets = landingStyles.filter(link => /\/css\/landing\.css\?ver=/.test(link.href));
   assert.equal(landingSheets.length, 1, 'landing.css is not emitted exactly once by the server: ' + JSON.stringify(landingStyles.map(s => s.href)));
   assert.ok(landingSheets[0].attrs.includes('data-pwa-landing-css'), 'the server-emitted landing.css carries no marker for the lazy fallback');
-  assert.ok(/\?ver=0\.1\.0-rc\.3$/.test(landingSheets[0].href), 'the landing.css URL does not carry the published plugin version: ' + landingSheets[0].href);
+  // Compare against the version the page actually installed (the same ?ver= as
+  // install.js), so the assertion also works while an older candidate is live.
+  const servedPluginVersion = (landingHTML.match(/\/assets\/js\/install\.js\?ver=([^"'&]+)/) || [])[1] || pluginVersion;
+  assert.ok(landingSheets[0].href.endsWith('?ver=' + servedPluginVersion), 'the landing.css URL does not carry the published plugin version: ' + landingSheets[0].href);
   // The landing page's own QR slot is styled by landing.css; qr.css belongs to
   // the [pursae_web_app_qr] shortcode and must not be requested here.
   const qrSheets = landingStyles.filter(link => /\/css\/qr\.css\?ver=/.test(link.href));

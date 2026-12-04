@@ -1,0 +1,14 @@
+{
+  "name": "live-subscriber",
+  "command": "python3 /home/alha/Projects/denemelik/pursae-extension/tests/live.py --subscriber",
+  "started_utc": "2026-12-04T20:13:35Z",
+  "finished_utc": "2026-12-04T20:13:35Z",
+  "exit": 0,
+  "log": "live-subscriber.log",
+  "note": "signed package pursae-web-app-0.1.0-rc.4.zip",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

@@ -1,0 +1,8 @@
+ok 1 - Pursae Cache is on and public / was warmed while the app was unpublished
+ok 2 - published while the automatic cache purge was blocked (route answered 500)
+ok 3 - the page cache still serves the pre-publication HTML (cache hit, no manifest link)
+ok 4 - the manifest endpoint itself is fresh (no-store), so only the page is stale
+ok 5 - the live manifest checker detects the stale page after publishing with the purge blocked
+ok 6 - after the purge the live check reports a fresh, matching site
+note: this evidence covers the host page cache only; no CDN behaviour is claimed.
+{"scenario":"E","checks":6,"passed":6,"failed":0}

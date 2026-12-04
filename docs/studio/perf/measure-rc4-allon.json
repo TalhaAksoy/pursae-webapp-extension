@@ -1,0 +1,3965 @@
+{
+ "base": "http://localhost:18893",
+ "chromium": "/usr/bin/chromium",
+ "iterations": 12,
+ "pages": {
+  "/": {
+   "samples": [
+    {
+     "cls": 0.014155303955078127,
+     "console": [],
+     "iteration": 0,
+     "layout_ms": 11.5,
+     "nav": {
+      "cls": 0.014155303955078127,
+      "domcontentloaded": 95.20000004768372,
+      "load": 114.10000002384186,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 4.900000095367432,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 3.799999952316284,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 5.899999976158142,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 3.3000000715255737,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 6.100000023841858,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 12788,
+        "duration": 4.200000047683716,
+        "encodedBodySize": 3576,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+        "transferSize": 3876,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 8123,
+        "duration": 5.899999976158142,
+        "encodedBodySize": 8123,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+        "transferSize": 8423,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 287,
+        "duration": 5.5,
+        "encodedBodySize": 287,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+        "transferSize": 587,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 26707,
+        "duration": 1.399999976158142,
+        "encodedBodySize": 26707,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png",
+        "transferSize": 27007,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.5,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.899999976158142,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 2.200000047683716,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 2.100000023841858,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.899999976158142,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 1.100000023841858,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 61
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png"
+     ],
+     "script_ms": 8.9,
+     "server_timing_headers": {
+      "age": "0",
+      "content-encoding": "gzip",
+      "content-length": "4969",
+      "x-wpgo-cache": "miss"
+     },
+     "status": 200,
+     "task_ms": 53.1,
+     "wall_ms": 1631.1
+    },
+    {
+     "cls": 0,
+     "console": [],
+     "iteration": 1,
+     "layout_ms": 7.5,
+     "nav": {
+      "cls": 0,
+      "domcontentloaded": 19.5,
+      "load": 42.800000071525574,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 4,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 3.3000000715255737,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 5.5,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 3.399999976158142,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 12788,
+        "duration": 3.399999976158142,
+        "encodedBodySize": 3576,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+        "transferSize": 3876,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 7.799999952316284,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 8123,
+        "duration": 4.200000047683716,
+        "encodedBodySize": 8123,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+        "transferSize": 8423,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 287,
+        "duration": 4.100000023841858,
+        "encodedBodySize": 287,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+        "transferSize": 587,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.600000023841858,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26707,
+        "duration": 1.100000023841858,
+        "encodedBodySize": 26707,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png",
+        "transferSize": 27007,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.4000000953674316,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.2999999523162842,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.3000000715255737,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.100000023841858,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 0.8999999761581421,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.4000000953674316
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png"
+     ],
+     "script_ms": 7.0,
+     "server_timing_headers": {
+      "age": "1",
+      "content-encoding": "gzip",
+      "content-length": "4969",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 44.7,
+     "wall_ms": 1556.2
+    },
+    {
+     "cls": 0,
+     "console": [],
+     "iteration": 2,
+     "layout_ms": 7.8,
+     "nav": {
+      "cls": 0,
+      "domcontentloaded": 18.799999952316284,
+      "load": 45.200000047683716,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 3.399999976158142,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 2.899999976158142,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 5.300000071525574,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 2.899999976158142,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 7.699999928474426,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 12788,
+        "duration": 3.399999976158142,
+        "encodedBodySize": 3576,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+        "transferSize": 3876,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 8123,
+        "duration": 3.4000000953674316,
+        "encodedBodySize": 8123,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+        "transferSize": 8423,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 287,
+        "duration": 3.4000000953674316,
+        "encodedBodySize": 287,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+        "transferSize": 587,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.1999999284744263,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26707,
+        "duration": 1,
+        "encodedBodySize": 26707,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png",
+        "transferSize": 27007,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.399999976158142,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.899999976158142,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.7000000476837158,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.1999999284744263,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 0.8999999761581421,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.399999976158142
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png"
+     ],
+     "script_ms": 8.2,
+     "server_timing_headers": {
+      "age": "3",
+      "content-encoding": "gzip",
+      "content-length": "4969",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 45.7,
+     "wall_ms": 1556.1
+    },
+    {
+     "cls": 0.014155303955078127,
+     "console": [],
+     "iteration": 3,
+     "layout_ms": 5.9,
+     "nav": {
+      "cls": 0.014155303955078127,
+      "domcontentloaded": 27.200000047683716,
+      "load": 42.10000002384186,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 4.399999976158142,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 3.600000023841858,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 3.8000000715255737,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 5.800000071525574,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 6,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 12788,
+        "duration": 3.899999976158142,
+        "encodedBodySize": 3576,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+        "transferSize": 3876,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 8123,
+        "duration": 5,
+        "encodedBodySize": 8123,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+        "transferSize": 8423,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 287,
+        "duration": 5.600000023841858,
+        "encodedBodySize": 287,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+        "transferSize": 587,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 26707,
+        "duration": 1,
+        "encodedBodySize": 26707,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png",
+        "transferSize": 27007,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.1999999284744263,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.5,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.8000000715255737,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.7999999523162842,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.0999999046325684,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 0.8999999761581421,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.5
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png"
+     ],
+     "script_ms": 8.2,
+     "server_timing_headers": {
+      "age": "4",
+      "content-encoding": "gzip",
+      "content-length": "4969",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 41.0,
+     "wall_ms": 1553.6
+    },
+    {
+     "cls": 0.014155303955078127,
+     "console": [],
+     "iteration": 4,
+     "layout_ms": 6.2,
+     "nav": {
+      "cls": 0.014155303955078127,
+      "domcontentloaded": 27.299999952316284,
+      "load": 42.39999997615814,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 2.5,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 1.899999976158142,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 2.100000023841858,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 4.899999976158142,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 6.700000047683716,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 8123,
+        "duration": 2.6999999284744263,
+        "encodedBodySize": 8123,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+        "transferSize": 8423,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 287,
+        "duration": 2.399999976158142,
+        "encodedBodySize": 287,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+        "transferSize": 587,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 12788,
+        "duration": 2.600000023841858,
+        "encodedBodySize": 3576,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+        "transferSize": 3876,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 26707,
+        "duration": 1.0999999046325684,
+        "encodedBodySize": 26707,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png",
+        "transferSize": 27007,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.6999999284744263,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.2999999523162842,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.2000000476837158,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.3000000715255737,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 1,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.2999999523162842
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png"
+     ],
+     "script_ms": 8.9,
+     "server_timing_headers": {
+      "age": "6",
+      "content-encoding": "gzip",
+      "content-length": "4969",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 42.8,
+     "wall_ms": 1555.5
+    },
+    {
+     "cls": 0.014155303955078127,
+     "console": [],
+     "iteration": 5,
+     "layout_ms": 6.6,
+     "nav": {
+      "cls": 0.014155303955078127,
+      "domcontentloaded": 30.199999928474426,
+      "load": 45,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 2.299999952316284,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 3.399999976158142,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 5.100000023841858,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 3.1999999284744263,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 12788,
+        "duration": 3.200000047683716,
+        "encodedBodySize": 3576,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+        "transferSize": 3876,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 6.5,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 8123,
+        "duration": 3.399999976158142,
+        "encodedBodySize": 8123,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+        "transferSize": 8423,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 287,
+        "duration": 3.600000023841858,
+        "encodedBodySize": 287,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+        "transferSize": 587,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 26707,
+        "duration": 1.5,
+        "encodedBodySize": 26707,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png",
+        "transferSize": 27007,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.7999999523162842,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.600000023841858,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.600000023841858,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.600000023841858,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.3000000715255737,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 1,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.5999999046325684
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png"
+     ],
+     "script_ms": 8.3,
+     "server_timing_headers": {
+      "age": "8",
+      "content-encoding": "gzip",
+      "content-length": "4969",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 43.6,
+     "wall_ms": 1557.8
+    },
+    {
+     "cls": 0.014155303955078127,
+     "console": [],
+     "iteration": 6,
+     "layout_ms": 7.0,
+     "nav": {
+      "cls": 0.014155303955078127,
+      "domcontentloaded": 31.100000023841858,
+      "load": 45.89999997615814,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 2.5,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 3.399999976158142,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 5.600000023841858,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 3.299999952316284,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 8123,
+        "duration": 3.600000023841858,
+        "encodedBodySize": 8123,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+        "transferSize": 8423,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 12788,
+        "duration": 3.3000000715255737,
+        "encodedBodySize": 3576,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+        "transferSize": 3876,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 5.700000047683716,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 287,
+        "duration": 3.799999952316284,
+        "encodedBodySize": 287,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+        "transferSize": 587,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 26707,
+        "duration": 1.100000023841858,
+        "encodedBodySize": 26707,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png",
+        "transferSize": 27007,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.9000000953674316,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.399999976158142,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.5,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.6999999284744263,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.7000000476837158,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 1.100000023841858,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.399999976158142
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png"
+     ],
+     "script_ms": 7.2,
+     "server_timing_headers": {
+      "age": "9",
+      "content-encoding": "gzip",
+      "content-length": "4969",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 45.4,
+     "wall_ms": 1560.8
+    },
+    {
+     "cls": 0.014155303955078127,
+     "console": [],
+     "iteration": 7,
+     "layout_ms": 6.5,
+     "nav": {
+      "cls": 0.014155303955078127,
+      "domcontentloaded": 27.799999952316284,
+      "load": 42.60000002384186,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 2,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 2.299999952316284,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 4.799999952316284,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 2.200000047683716,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 12788,
+        "duration": 2.200000047683716,
+        "encodedBodySize": 3576,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+        "transferSize": 3876,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 5.399999976158142,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 8123,
+        "duration": 2.200000047683716,
+        "encodedBodySize": 8123,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+        "transferSize": 8423,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 287,
+        "duration": 2.399999976158142,
+        "encodedBodySize": 287,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+        "transferSize": 587,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 26707,
+        "duration": 1.2000000476837158,
+        "encodedBodySize": 26707,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png",
+        "transferSize": 27007,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.399999976158142,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.600000023841858,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.7999999523162842,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.9000000953674316,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.4000000953674316,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 0.8999999761581421,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.5
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png"
+     ],
+     "script_ms": 7.0,
+     "server_timing_headers": {
+      "age": "11",
+      "content-encoding": "gzip",
+      "content-length": "4969",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 41.6,
+     "wall_ms": 1555.9
+    },
+    {
+     "cls": 0,
+     "console": [],
+     "iteration": 8,
+     "layout_ms": 8.8,
+     "nav": {
+      "cls": 0,
+      "domcontentloaded": 20.5,
+      "load": 51,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 2.899999976158142,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 3.100000023841858,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 6.100000023841858,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 3.100000023841858,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 6.299999952316284,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 12788,
+        "duration": 3.100000023841858,
+        "encodedBodySize": 3576,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+        "transferSize": 3876,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 8123,
+        "duration": 3.6999999284744263,
+        "encodedBodySize": 8123,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+        "transferSize": 8423,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 287,
+        "duration": 3.5,
+        "encodedBodySize": 287,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+        "transferSize": 587,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.7999999523162842,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26707,
+        "duration": 1.2999999523162842,
+        "encodedBodySize": 26707,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png",
+        "transferSize": 27007,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.100000023841858,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 2.299999952316284,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 2.200000047683716,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 2.1999999284744263,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 0.8999999761581421,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.3000000715255737
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png"
+     ],
+     "script_ms": 9.6,
+     "server_timing_headers": {
+      "age": "13",
+      "content-encoding": "gzip",
+      "content-length": "4969",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 52.6,
+     "wall_ms": 1563.2
+    },
+    {
+     "cls": 0.014155303955078127,
+     "console": [],
+     "iteration": 9,
+     "layout_ms": 6.2,
+     "nav": {
+      "cls": 0.014155303955078127,
+      "domcontentloaded": 26.40000009536743,
+      "load": 44.10000002384186,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 4.599999904632568,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 3.899999976158142,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 6.399999976158142,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 3.799999952316284,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 12788,
+        "duration": 3.9000000953674316,
+        "encodedBodySize": 3576,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+        "transferSize": 3876,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 8,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 8123,
+        "duration": 4.899999976158142,
+        "encodedBodySize": 8123,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+        "transferSize": 8423,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 287,
+        "duration": 4.699999928474426,
+        "encodedBodySize": 287,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+        "transferSize": 587,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 26707,
+        "duration": 1,
+        "encodedBodySize": 26707,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png",
+        "transferSize": 27007,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.5,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.5,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.7999999523162842,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.8000000715255737,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.7000000476837158,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 1,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.5
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png"
+     ],
+     "script_ms": 7.9,
+     "server_timing_headers": {
+      "age": "14",
+      "content-encoding": "gzip",
+      "content-length": "4969",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 43.1,
+     "wall_ms": 1556.3
+    },
+    {
+     "cls": 0,
+     "console": [],
+     "iteration": 10,
+     "layout_ms": 7.6,
+     "nav": {
+      "cls": 0,
+      "domcontentloaded": 16.600000023841858,
+      "load": 40.699999928474426,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 2.399999976158142,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 2.700000047683716,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 4.399999976158142,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 2.700000047683716,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 6.199999928474426,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 12788,
+        "duration": 2.5999999046325684,
+        "encodedBodySize": 3576,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+        "transferSize": 3876,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 8123,
+        "duration": 3.100000023841858,
+        "encodedBodySize": 8123,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+        "transferSize": 8423,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 287,
+        "duration": 2.899999976158142,
+        "encodedBodySize": 287,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+        "transferSize": 587,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.399999976158142,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26707,
+        "duration": 1.5,
+        "encodedBodySize": 26707,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png",
+        "transferSize": 27007,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.5,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 2,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.899999976158142,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.399999976158142,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 1,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.2999999523162842
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png"
+     ],
+     "script_ms": 6.4,
+     "server_timing_headers": {
+      "age": "16",
+      "content-encoding": "gzip",
+      "content-length": "4969",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 43.0,
+     "wall_ms": 1552.7
+    },
+    {
+     "cls": 0.014155303955078127,
+     "console": [],
+     "iteration": 11,
+     "layout_ms": 9.4,
+     "nav": {
+      "cls": 0.014155303955078127,
+      "domcontentloaded": 35.199999928474426,
+      "load": 54.799999952316284,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 3.899999976158142,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 3,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 3.1999999284744263,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 5.600000023841858,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 8.800000071525574,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 12788,
+        "duration": 3,
+        "encodedBodySize": 3576,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+        "transferSize": 3876,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 8123,
+        "duration": 4.300000071525574,
+        "encodedBodySize": 8123,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+        "transferSize": 8423,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 287,
+        "duration": 4,
+        "encodedBodySize": 287,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+        "transferSize": 587,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 26707,
+        "duration": 1.3000000715255737,
+        "encodedBodySize": 26707,
+        "name": "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png",
+        "transferSize": 27007,
+        "type": "img"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.7999999523162842,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.7000000476837158,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 2.0999999046325684,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.899999976158142,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.7000000476837158,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 1.1999999284744263,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.5
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-icon-512.png",
+      "http://localhost:18893/wp-content/uploads/2026/12/web-app-screenshot-720x1280.png"
+     ],
+     "script_ms": 9.3,
+     "server_timing_headers": {
+      "age": "17",
+      "content-encoding": "gzip",
+      "content-length": "4969",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 53.6,
+     "wall_ms": 1567.9
+    }
+   ],
+   "summary": {
+    "cache_headers": {
+     "age": "0",
+     "content-encoding": "gzip",
+     "content-length": "4969",
+     "x-wpgo-cache": "miss"
+    },
+    "cls_max": 0.0142,
+    "cls_median": 0.0142,
+    "console_messages": [],
+    "domcontentloaded_ms_median": 27.25,
+    "load_ms_median": 44.55,
+    "load_ms_p95": 54.8,
+    "n": 12,
+    "plugin_request_count_median": 9.0,
+    "plugin_requests": [
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.4",
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css?ver=0.1.0-rc.4",
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+    ],
+    "plugin_resource_bytes": {
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css": {
+      "decodedBodySize": 985,
+      "encodedBodySize": 985,
+      "transferSize": 1285
+     },
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/landing.css": {
+      "decodedBodySize": 12788,
+      "encodedBodySize": 3576,
+      "transferSize": 3876
+     },
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/qr.css": {
+      "decodedBodySize": 287,
+      "encodedBodySize": 287,
+      "transferSize": 587
+     },
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css": {
+      "decodedBodySize": 26118,
+      "encodedBodySize": 6302,
+      "transferSize": 6602
+     },
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js": {
+      "decodedBodySize": 15585,
+      "encodedBodySize": 5192,
+      "transferSize": 5492
+     },
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js": {
+      "decodedBodySize": 13616,
+      "encodedBodySize": 4581,
+      "transferSize": 4881
+     },
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js": {
+      "decodedBodySize": 18319,
+      "encodedBodySize": 5952,
+      "transferSize": 6252
+     },
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js": {
+      "decodedBodySize": 26185,
+      "encodedBodySize": 7260,
+      "transferSize": 7560
+     },
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js": {
+      "decodedBodySize": 13022,
+      "encodedBodySize": 4125,
+      "transferSize": 4425
+     }
+    },
+    "request_count_median": 15.0,
+    "script_ms_median": 8.2,
+    "task_ms_median": 44.15,
+    "ttfb_ms_median": 1.45,
+    "url": "http://localhost:18893/"
+   }
+  },
+  "/plain-page/": {
+   "samples": [
+    {
+     "cls": 0,
+     "console": [],
+     "iteration": 0,
+     "layout_ms": 2.9,
+     "nav": {
+      "cls": 0,
+      "domcontentloaded": 40.60000002384186,
+      "load": 56.10000002384186,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 3.100000023841858,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 2.700000047683716,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 4.700000047683716,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 2.5,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2950,
+        "duration": 5,
+        "encodedBodySize": 1352,
+        "name": "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6",
+        "transferSize": 1652,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 5.100000023841858,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 2.399999976158142,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.600000023841858,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.899999976158142,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.8000000715255737,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.6999999284744263,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 1.0999999046325684,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 17.90000009536743
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/plain-page/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6"
+     ],
+     "script_ms": 8.3,
+     "server_timing_headers": {
+      "age": "0",
+      "content-encoding": "gzip",
+      "content-length": "5414",
+      "x-wpgo-cache": "miss"
+     },
+     "status": 200,
+     "task_ms": 35.6,
+     "wall_ms": 1573.0
+    },
+    {
+     "cls": 0,
+     "console": [],
+     "iteration": 1,
+     "layout_ms": 2.2,
+     "nav": {
+      "cls": 0,
+      "domcontentloaded": 26,
+      "load": 41.89999997615814,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 3,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 2.5,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 4.600000023841858,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 2.1999999284744263,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 7.700000047683716,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 2950,
+        "duration": 7.200000047683716,
+        "encodedBodySize": 1352,
+        "name": "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6",
+        "transferSize": 1652,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 2.899999976158142,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.5,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.8000000715255737,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.6999999284744263,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 2.100000023841858,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 1,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.1999999284744263
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/plain-page/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6"
+     ],
+     "script_ms": 8.6,
+     "server_timing_headers": {
+      "age": "1",
+      "content-encoding": "gzip",
+      "content-length": "5414",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 36.9,
+     "wall_ms": 1554.0
+    },
+    {
+     "cls": 0,
+     "console": [],
+     "iteration": 2,
+     "layout_ms": 4.2,
+     "nav": {
+      "cls": 0,
+      "domcontentloaded": 18.100000023841858,
+      "load": 39.89999997615814,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 2.8000000715255737,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 2.399999976158142,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 2.1999999284744263,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 4.699999928474426,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 2950,
+        "duration": 7.5,
+        "encodedBodySize": 1352,
+        "name": "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6",
+        "transferSize": 1652,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 7.899999976158142,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.600000023841858,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.8000000715255737,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.2999999523162842,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.399999976158142,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.0999999046325684,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 0.8999999761581421,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.100000023841858
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/plain-page/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6"
+     ],
+     "script_ms": 7.4,
+     "server_timing_headers": {
+      "age": "3",
+      "content-encoding": "gzip",
+      "content-length": "5414",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 38.6,
+     "wall_ms": 1551.3
+    },
+    {
+     "cls": 0,
+     "console": [],
+     "iteration": 3,
+     "layout_ms": 2.5,
+     "nav": {
+      "cls": 0,
+      "domcontentloaded": 26.09999990463257,
+      "load": 41.199999928474426,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 77924,
+        "duration": 2.5,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 53600,
+        "duration": 2.700000047683716,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 2.200000047683716,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 3.399999976158142,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 2950,
+        "duration": 5,
+        "encodedBodySize": 1352,
+        "name": "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6",
+        "transferSize": 1652,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 5.5,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.6999999284744263,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.5,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.7000000476837158,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.7000000476837158,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.8000000715255737,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 1.5,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.399999976158142
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/plain-page/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6"
+     ],
+     "script_ms": 9.0,
+     "server_timing_headers": {
+      "age": "4",
+      "content-encoding": "gzip",
+      "content-length": "5414",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 36.6,
+     "wall_ms": 1553.4
+    },
+    {
+     "cls": 0,
+     "console": [],
+     "iteration": 4,
+     "layout_ms": 2.1,
+     "nav": {
+      "cls": 0,
+      "domcontentloaded": 18,
+      "load": 38.199999928474426,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 2.799999952316284,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 2.299999952316284,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 4.600000023841858,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 2.100000023841858,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 7.699999928474426,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 2950,
+        "duration": 7.300000071525574,
+        "encodedBodySize": 1352,
+        "name": "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6",
+        "transferSize": 1652,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.2999999523162842,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.8000000715255737,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 2.100000023841858,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.899999976158142,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.7000000476837158,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 1,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.100000023841858
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/plain-page/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6"
+     ],
+     "script_ms": 8.5,
+     "server_timing_headers": {
+      "age": "6",
+      "content-encoding": "gzip",
+      "content-length": "5414",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 37.2,
+     "wall_ms": 1551.9
+    },
+    {
+     "cls": 0,
+     "console": [],
+     "iteration": 5,
+     "layout_ms": 2.1,
+     "nav": {
+      "cls": 0,
+      "domcontentloaded": 23.100000023841858,
+      "load": 33.89999997615814,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 2.899999976158142,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 2.299999952316284,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 2.5,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 4.299999952316284,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 2950,
+        "duration": 4.599999904632568,
+        "encodedBodySize": 1352,
+        "name": "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6",
+        "transferSize": 1652,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 4.799999952316284,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.7000000476837158,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.100000023841858,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.2000000476837158,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 0.8000000715255737,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.5
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/plain-page/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6"
+     ],
+     "script_ms": 5.8,
+     "server_timing_headers": {
+      "age": "8",
+      "content-encoding": "gzip",
+      "content-length": "5414",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 28.0,
+     "wall_ms": 1547.2
+    },
+    {
+     "cls": 0,
+     "console": [],
+     "iteration": 6,
+     "layout_ms": 3.6,
+     "nav": {
+      "cls": 0,
+      "domcontentloaded": 17.799999952316284,
+      "load": 38.5,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 1.7000000476837158,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 1.1999999284744263,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 4.399999976158142,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 1.1999999284744263,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 4.800000071525574,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 2950,
+        "duration": 6.800000071525574,
+        "encodedBodySize": 1352,
+        "name": "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6",
+        "transferSize": 1652,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.3000000715255737,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.399999976158142,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.7000000476837158,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.6999999284744263,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.3000000715255737,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 1,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.399999976158142
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/plain-page/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6"
+     ],
+     "script_ms": 6.1,
+     "server_timing_headers": {
+      "age": "9",
+      "content-encoding": "gzip",
+      "content-length": "5414",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 34.4,
+     "wall_ms": 1552.2
+    },
+    {
+     "cls": 0,
+     "console": [],
+     "iteration": 7,
+     "layout_ms": 3.5,
+     "nav": {
+      "cls": 0,
+      "domcontentloaded": 23.600000023841858,
+      "load": 36.299999952316284,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 2.6999999284744263,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 2.200000047683716,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 1.899999976158142,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 3,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 2950,
+        "duration": 4.799999952316284,
+        "encodedBodySize": 1352,
+        "name": "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6",
+        "transferSize": 1652,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 5,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.7000000476837158,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.2000000476837158,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.899999976158142,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.899999976158142,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.2999999523162842,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 0.6999999284744263,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.100000023841858
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/plain-page/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6"
+     ],
+     "script_ms": 8.3,
+     "server_timing_headers": {
+      "age": "11",
+      "content-encoding": "gzip",
+      "content-length": "5414",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 34.8,
+     "wall_ms": 1549.0
+    },
+    {
+     "cls": 0,
+     "console": [],
+     "iteration": 8,
+     "layout_ms": 2.0,
+     "nav": {
+      "cls": 0,
+      "domcontentloaded": 24,
+      "load": 37.39999997615814,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 3,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 2.5,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 2,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 4.599999904632568,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 7.899999976158142,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 2950,
+        "duration": 7.399999976158142,
+        "encodedBodySize": 1352,
+        "name": "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6",
+        "transferSize": 1652,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.600000023841858,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.600000023841858,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.8000000715255737,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.6999999284744263,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.1999999284744263,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 0.7999999523162842,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.399999976158142
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/plain-page/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6"
+     ],
+     "script_ms": 7.1,
+     "server_timing_headers": {
+      "age": "12",
+      "content-encoding": "gzip",
+      "content-length": "5414",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 33.5,
+     "wall_ms": 1548.9
+    },
+    {
+     "cls": 0,
+     "console": [],
+     "iteration": 9,
+     "layout_ms": 3.1,
+     "nav": {
+      "cls": 0,
+      "domcontentloaded": 24.40000009536743,
+      "load": 38.90000009536743,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 2.799999952316284,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 2.299999952316284,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 2.100000023841858,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 4.799999952316284,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 7.599999904632568,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 2950,
+        "duration": 7,
+        "encodedBodySize": 1352,
+        "name": "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6",
+        "transferSize": 1652,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.7999999523162842,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.399999976158142,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.7999999523162842,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.7999999523162842,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.6999999284744263,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 1,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.4000000953674316
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/plain-page/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6"
+     ],
+     "script_ms": 7.6,
+     "server_timing_headers": {
+      "age": "14",
+      "content-encoding": "gzip",
+      "content-length": "5414",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 35.1,
+     "wall_ms": 1552.3
+    },
+    {
+     "cls": 0,
+     "console": [],
+     "iteration": 10,
+     "layout_ms": 3.7,
+     "nav": {
+      "cls": 0,
+      "domcontentloaded": 27.199999928474426,
+      "load": 39.5,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 3,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 2.6999999284744263,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 2.4000000953674316,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 4.600000023841858,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 5.200000047683716,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 2950,
+        "duration": 4.899999976158142,
+        "encodedBodySize": 1352,
+        "name": "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6",
+        "transferSize": 1652,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 2,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.100000023841858,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.6999999284744263,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.7999999523162842,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.600000023841858,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 1,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.600000023841858
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/plain-page/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6"
+     ],
+     "script_ms": 6.9,
+     "server_timing_headers": {
+      "age": "16",
+      "content-encoding": "gzip",
+      "content-length": "5414",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 35.3,
+     "wall_ms": 1554.9
+    },
+    {
+     "cls": 0,
+     "console": [],
+     "iteration": 11,
+     "layout_ms": 2.0,
+     "nav": {
+      "cls": 0,
+      "domcontentloaded": 22.800000071525574,
+      "load": 34.800000071525574,
+      "longTasks": [],
+      "resources": [
+       {
+        "decodedBodySize": 53600,
+        "duration": 2.8000000715255737,
+        "encodedBodySize": 53600,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+        "transferSize": 53900,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 77924,
+        "duration": 2.399999976158142,
+        "encodedBodySize": 10306,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+        "transferSize": 10606,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 2252,
+        "duration": 4.899999976158142,
+        "encodedBodySize": 735,
+        "name": "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+        "transferSize": 1035,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 985,
+        "duration": 2.100000023841858,
+        "encodedBodySize": 985,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+        "transferSize": 1285,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 15585,
+        "duration": 7.600000023841858,
+        "encodedBodySize": 5192,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+        "transferSize": 5492,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 2950,
+        "duration": 6.899999976158142,
+        "encodedBodySize": 1352,
+        "name": "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6",
+        "transferSize": 1652,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13616,
+        "duration": 1.600000023841858,
+        "encodedBodySize": 4581,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+        "transferSize": 4881,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 13022,
+        "duration": 1.2999999523162842,
+        "encodedBodySize": 4125,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+        "transferSize": 4425,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26118,
+        "duration": 1.600000023841858,
+        "encodedBodySize": 6302,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+        "transferSize": 6602,
+        "type": "link"
+       },
+       {
+        "decodedBodySize": 18319,
+        "duration": 1.8000000715255737,
+        "encodedBodySize": 5952,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+        "transferSize": 6252,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 26185,
+        "duration": 1.2999999523162842,
+        "encodedBodySize": 7260,
+        "name": "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+        "transferSize": 7560,
+        "type": "script"
+       },
+       {
+        "decodedBodySize": 1447,
+        "duration": 1,
+        "encodedBodySize": 1447,
+        "name": "http://localhost:18893/favicon.ico",
+        "transferSize": 1747,
+        "type": "other"
+       }
+      ],
+      "ttfb": 1.5
+     },
+     "plugin_requests": [
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+     ],
+     "requests": [
+      "http://localhost:18893/plain-page/",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/fonts/manrope/Manrope-VariableFont_wght.woff2",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/js/navigation.js?ver=1.5",
+      "http://localhost:18893/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5",
+      "http://localhost:18893/wp-includes/js/comment-reply.min.js?ver=0.6.6"
+     ],
+     "script_ms": 6.6,
+     "server_timing_headers": {
+      "age": "17",
+      "content-encoding": "gzip",
+      "content-length": "5414",
+      "x-wpgo-cache": "hit"
+     },
+     "status": 200,
+     "task_ms": 33.3,
+     "wall_ms": 1548.9
+    }
+   ],
+   "summary": {
+    "cache_headers": {
+     "age": "0",
+     "content-encoding": "gzip",
+     "content-length": "5414",
+     "x-wpgo-cache": "miss"
+    },
+    "cls_max": 0,
+    "cls_median": 0.0,
+    "console_messages": [],
+    "domcontentloaded_ms_median": 23.8,
+    "load_ms_median": 38.7,
+    "load_ms_p95": 41.9,
+    "n": 12,
+    "plugin_request_count_median": 7.0,
+    "plugin_requests": [
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.4",
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css?ver=0.1.0-rc.4",
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.4",
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js?ver=0.1.0-rc.4",
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js?ver=0.1.0-rc.4",
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js?ver=0.1.0-rc.4",
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js?ver=0.1.0-rc.4"
+    ],
+    "plugin_resource_bytes": {
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/install.css": {
+      "decodedBodySize": 985,
+      "encodedBodySize": 985,
+      "transferSize": 1285
+     },
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/css/studio.css": {
+      "decodedBodySize": 26118,
+      "encodedBodySize": 6302,
+      "transferSize": 6602
+     },
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/install.js": {
+      "decodedBodySize": 15585,
+      "encodedBodySize": 5192,
+      "transferSize": 5492
+     },
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion-rules.js": {
+      "decodedBodySize": 13616,
+      "encodedBodySize": 4581,
+      "transferSize": 4881
+     },
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/promotion.js": {
+      "decodedBodySize": 18319,
+      "encodedBodySize": 5952,
+      "transferSize": 6252
+     },
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/renderer.js": {
+      "decodedBodySize": 26185,
+      "encodedBodySize": 7260,
+      "transferSize": 7560
+     },
+     "http://localhost:18893/wp-content/plugins/pursae-web-app/assets/js/studio-public.js": {
+      "decodedBodySize": 13022,
+      "encodedBodySize": 4125,
+      "transferSize": 4425
+     }
+    },
+    "request_count_median": 12.0,
+    "script_ms_median": 7.5,
+    "task_ms_median": 35.2,
+    "ttfb_ms_median": 1.4,
+    "url": "http://localhost:18893/plain-page/"
+   }
+  }
+ }
+}
