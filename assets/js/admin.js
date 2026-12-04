@@ -9,7 +9,8 @@
   const designSection = root.querySelector('#pwa-design-designer');
   const screenshotSection = root.querySelector('#pwa-shot-designer');
   const landingSection = root.querySelector('#pwa-landing-admin');
-  if (designSection || screenshotSection || landingSection) {
+  const qrSection = root.querySelector('#pwa-qr-admin');
+  if (designSection || screenshotSection || landingSection || qrSection) {
     const self = document.currentScript;
     let dir = '', query = '';
     if (self && self.src) {
@@ -50,6 +51,12 @@
         addStyle('shot-designer.css', 'data-pwa-shot-css');
         addScript('screenshot-layout.js', 'data-pwa-shot-layout');
         addScript('studio-screenshot-designer.js', 'data-pwa-shot-designer');
+      }
+      if (qrSection) {
+        // The QR tab needs no stylesheet of its own (its rules are in admin.css,
+        // which every admin screen already loads); only the export script is
+        // inserted here.
+        addScript('admin-qr.js', 'data-pwa-qr');
       }
       if (landingSection) {
         // The public landing stylesheet is reused for the draft preview, so the

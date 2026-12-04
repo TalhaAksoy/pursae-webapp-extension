@@ -187,6 +187,7 @@
 .pwa-landing__qr-image { width: min(100%, 13rem); }
 .pwa-landing__qr-image svg { display: block; width: 100%; height: auto; }
 .pwa-landing__qr figcaption { font-size: 0.9rem; opacity: 0.85; }
+.pwa-landing__qr-url { display: block; margin-top: 0.2rem; overflow-wrap: anywhere; font-size: 0.85rem; }
 
 /* Install actions are pointless once the site runs as an installed app; the
    continue link replaces them without any JavaScript. */

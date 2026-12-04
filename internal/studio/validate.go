@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"example.org/pursae-web-app/internal/config"
+	"example.org/pursae-web-app/internal/qr"
 )
 
 // FieldError is a field-scoped validation error the admin UI can render next to
@@ -209,16 +210,30 @@ func Normalize(s Sections, home string) Sections {
 
 	q := &out.QR
 	q.Level = strings.ToUpper(clean(q.Level))
-	q.FG = clean(q.FG)
-	q.BG = clean(q.BG)
+	q.FG = strings.ToLower(clean(q.FG))
+	q.BG = strings.ToLower(clean(q.BG))
 	q.Target = clean(q.Target)
 	q.Generated.URL = clean(q.Generated.URL)
 	q.Generated.Level = strings.ToUpper(clean(q.Generated.Level))
+	q.Generated.Home = clean(q.Generated.Home)
 	if q.Level == "" {
 		q.Level = "M"
 	}
 	if q.Target == "" {
 		q.Target = "home"
+	}
+	if q.Margin == 0 {
+		q.Margin = qr.MinMargin
+	}
+	if q.Size == 0 {
+		q.Size = 256
+	}
+	// A logo forces level H: the reserved square must sit on top of the highest
+	// redundancy the standard offers (ARCHITECTURE §10.6). Repairing it here
+	// keeps a value that was saved before the rule usable and is what the admin
+	// lock states; Validate still reports a hand-edited combination.
+	if q.Logo {
+		q.Level = "H"
 	}
 
 	p := &out.Promotion
@@ -576,56 +591,7 @@ func Validate(s Sections, home string) []FieldError {
 
 	errs = append(errs, ValidateLanding(s.Landing, home)...)
 
-	if q := s.QR; q.Enabled {
-		if !Allowed(q.Level, QRLevels) {
-			errs = append(errs, fe("qr.level", "enum"))
-		}
-		if !Allowed(q.Target, QRTargets) {
-			errs = append(errs, fe("qr.target", "enum"))
-		}
-		if !hexColor(q.FG) {
-			errs = append(errs, fe("qr.fg", "color"))
-		}
-		if !hexColor(q.BG) {
-			errs = append(errs, fe("qr.bg", "color"))
-		}
-		if fg, ok := Luminance(q.FG); ok {
-			if bg, ok := Luminance(q.BG); ok && fg >= bg {
-				errs = append(errs, fe("qr.fg", "order"))
-			}
-		}
-		if ratio, ok := ContrastRatio(q.FG, q.BG); ok && ratio < MinBodyContrast {
-			errs = append(errs, fe("qr.fg", "contrast"))
-		}
-		validSize := false
-		for _, size := range QRSizes {
-			validSize = validSize || q.Size == size
-		}
-		if !validSize {
-			errs = append(errs, fe("qr.size", "enum"))
-		}
-		if q.Margin < 4 || q.Margin > 16 {
-			errs = append(errs, fe("qr.margin", "range"))
-		}
-		if q.Logo && q.Level != "H" {
-			errs = append(errs, fe("qr.level", "enum"))
-		}
-		if g := q.Generated; g.URL != "" || g.SVG != "" {
-			if u, err := url.Parse(g.URL); err != nil || !u.IsAbs() || (u.Scheme != "https" && u.Scheme != "http") || len(g.URL) > 1024 {
-				errs = append(errs, fe("qr.generated.url", "url"))
-			}
-			if len(g.SVG) == 0 || len(g.SVG) > MaxQRSVGBytes || !strings.HasPrefix(g.SVG, "<svg") || strings.Contains(strings.ToLower(g.SVG), "<script") || strings.Contains(strings.ToLower(g.SVG), "javascript:") {
-				errs = append(errs, fe("qr.generated.svg", "svg"))
-			}
-			if !Allowed(g.Level, QRLevels) {
-				errs = append(errs, fe("qr.generated.level", "enum"))
-			}
-			if g.Size < 0 {
-				errs = append(errs, fe("qr.generated.size", "range"))
-			}
-		}
-
-	}
+	errs = append(errs, ValidateQR(s.QR, home)...)
 
 	if p := s.Promotion; p.Enabled {
 		if !Allowed(p.Placement, QRPlacements) {
@@ -664,6 +630,97 @@ func Validate(s Sections, home string) []FieldError {
 					errs = append(errs, fe(fieldIndex(group.field, i), "url"))
 				}
 			}
+		}
+	}
+	return errs
+}
+
+// ValidateQR checks one QR section against every limit. It is split out of
+// Validate so the admin QR tab validates exactly the section it saves, without
+// an unrelated module blocking it. A disabled section is never validated: it
+// emits no public output, so a leftover generated value must not block a save.
+func ValidateQR(q QR, home string) []FieldError {
+	var errs []FieldError
+	if !q.Enabled {
+		return errs
+	}
+	if !Allowed(q.Level, QRLevels) {
+		errs = append(errs, fe("qr.level", "enum"))
+	}
+	if q.Logo && q.Level != "H" {
+		errs = append(errs, fe("qr.level", "enum"))
+	}
+	if !Allowed(q.Target, QRTargets) {
+		errs = append(errs, fe("qr.target", "enum"))
+	}
+	if !hexColor(q.FG) {
+		errs = append(errs, fe("qr.fg", "color"))
+	}
+	if !hexColor(q.BG) {
+		errs = append(errs, fe("qr.bg", "color"))
+	}
+	if fg, ok := Luminance(q.FG); ok {
+		if bg, ok := Luminance(q.BG); ok && fg >= bg {
+			errs = append(errs, fe("qr.fg", "order"))
+		}
+	}
+	if ratio, ok := ContrastRatio(q.FG, q.BG); ok && ratio < MinBodyContrast {
+		errs = append(errs, fe("qr.fg", "contrast"))
+	}
+	validSize := false
+	for _, size := range QRSizes {
+		validSize = validSize || q.Size == size
+	}
+	if !validSize {
+		errs = append(errs, fe("qr.size", "enum"))
+	}
+	if q.Margin < qr.MinMargin || q.Margin > qr.MaxMargin {
+		errs = append(errs, fe("qr.margin", "range"))
+	}
+	errs = append(errs, ValidateGenerated(q.Generated)...)
+	return errs
+}
+
+// ValidateGenerated checks a stored QR artifact. It is defence in depth: the
+// public renderer refuses a value that fails here, so a hand-edited option can
+// never inline foreign markup or a code that does not decode to the stored URL.
+// Re-encoding the stored URL and comparing the matrix is the rule from
+// ARCHITECTURE §4 ("generated only by Go, validated by re-encoding and comparing
+// the matrix").
+func ValidateGenerated(g Generated) []FieldError {
+	var errs []FieldError
+	if g.URL == "" && g.SVG == "" {
+		return errs
+	}
+	u, err := url.Parse(g.URL)
+	if err != nil || !u.IsAbs() || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || len(g.URL) > 1024 {
+		errs = append(errs, fe("qr.generated.url", "url"))
+	}
+	if !Allowed(g.Level, QRLevels) {
+		errs = append(errs, fe("qr.generated.level", "enum"))
+	}
+	if g.Margin < qr.MinMargin || g.Margin > qr.MaxMargin {
+		errs = append(errs, fe("qr.generated.margin", "range"))
+	}
+	validSize := false
+	for _, size := range QRSizes {
+		validSize = validSize || g.Size == size
+	}
+	if !validSize {
+		errs = append(errs, fe("qr.generated.size", "enum"))
+	}
+	if len(g.SVG) == 0 || len(g.SVG) > MaxQRSVGBytes || !qr.Allowed(g.SVG) {
+		errs = append(errs, fe("qr.generated.svg", "svg"))
+		return errs
+	}
+	if level, err := qr.ParseLevel(g.Level); err == nil {
+		if err := qr.Verify(g.SVG, g.URL, level); err != nil {
+			errs = append(errs, fe("qr.generated.svg", "svg"))
+		}
+	}
+	if g.Home != "" {
+		if site, perr := url.Parse(g.Home); perr != nil || site.Host == "" || (site.Scheme != "https" && site.Scheme != "http") {
+			errs = append(errs, fe("qr.generated.home", "url"))
 		}
 	}
 	return errs

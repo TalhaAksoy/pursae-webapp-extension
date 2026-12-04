@@ -178,12 +178,26 @@ type Landing struct {
 	OwnedPageID int        `json:"owned_page_id"`
 }
 
+// Generated is the QR artifact produced by the Go generator at publish time. It
+// is never authored by the admin browser: URL and SVG are written only by the
+// publish path (package main), and the public renderer refuses any value that
+// does not match the generator's own SVG grammar and matrix (ARCHITECTURE §4,
+// §10.6). Home is the site home the code was generated for, so the dashboard can
+// warn when the site address changed since.
 type Generated struct {
-	URL   string `json:"url"`
-	SVG   string `json:"svg"`
-	Size  int    `json:"size"`
+	URL  string `json:"url"`
+	SVG  string `json:"svg"`
+	Size int    `json:"size"`
+	// Level is the error correction actually used (H when Logo is on).
 	Level string `json:"level"`
-	Home  bool   `json:"home"`
+	// Margin is the quiet zone in modules the SVG was generated with.
+	Margin int `json:"margin"`
+	// Home is the site home (origin + base path) the code was generated for.
+	Home string `json:"home"`
+	Logo bool   `json:"logo"`
+	// Fallback is true when target=landing was requested but the landing page
+	// was disabled or not publishable, so the home URL was encoded instead.
+	Fallback bool `json:"fallback_home,omitempty"`
 }
 
 type QR struct {
@@ -229,8 +243,33 @@ var (
 	QRPlacements        = []string{"top", "bottom", "floating", "inline", "sheet"}
 	QRTargets           = []string{"landing", "home"}
 	PromotionDevices    = []string{"all", "mobile", "desktop"}
-	QRSizes             = []int{128, 192, 256, 384, 512}
 )
+
+// QRSizes are the PNG export presets. The stored value is the default raster
+// size in the admin export; the SVG itself is scalable and its intrinsic size
+// does not depend on this list.
+var QRSizes = []int{256, 512, 1024, 2048}
+
+// QRMinSize/QRMaxSize bound the export preset (mirrored by
+// assets/js/admin-qr.js so a hand-built request cannot offer a value the server
+// would refuse).
+const (
+	QRMinSize = 256
+	QRMaxSize = 2048
+)
+
+// QRPresets are the shipped colour pairs. Each one passes the >=4.5:1 contrast
+// rule and keeps the foreground darker than the background; the admin offers
+// them plus a custom colour with live contrast feedback.
+var QRPresets = []struct {
+	ID, Label, FG, BG string
+}{
+	{"black", "Black on white", "#000000", "#ffffff"},
+	{"navy", "Dark blue on white", "#123a6b", "#ffffff"},
+	{"forest", "Dark green on white", "#14532d", "#ffffff"},
+	{"warm", "Dark green on light yellow", "#14532d", "#fdf6d8"},
+	{"plum", "Deep plum on white", "#4a1259", "#ffffff"},
+}
 
 // AutoTemplate is the extra design.template value that means "pick by viewport":
 // MobileTemplate below AutoBreakpoint, DesktopTemplate from it on. It is not a
@@ -416,9 +455,13 @@ func Changed(a, b Sections) bool {
 	return string(x) != string(y)
 }
 
-// canonical makes empty lists nil so `null` and `[]` store the same meaning.
+// canonical makes empty lists nil so `null` and `[]` store the same meaning,
+// and drops the generated QR artifact: it is derived output written by the
+// publish path, so a published section and its draft must still compare equal
+// (otherwise every publish would look like an unpublished draft change).
 func canonical(s Sections) Sections {
 	out := deepCopy(s)
+	out.QR.Generated = Generated{}
 	if len(out.Design.Benefits) == 0 {
 		out.Design.Benefits = nil
 	}

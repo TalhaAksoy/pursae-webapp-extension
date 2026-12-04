@@ -242,6 +242,9 @@ type adminRender struct {
 	JustPublished    bool
 	ConfirmUnpublish bool
 	Design           studio.Design
+	QR               studio.QR
+	QRIssues         []studio.FieldError
+	QRSaved          bool
 }
 
 func renderAdminWithStudio(s config.State, st studio.State, step int, issues []string, justPublished, confirmUnpublish bool, l translator) string {
@@ -260,8 +263,8 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 	normalized, check := config.Normalize(c, u.site)
 	diff := s.Live == nil || len(check) > 0 || !equalPublication(*s.Live, normalized)
 	setup := s.Identity == ""
-	names := []string{l("Dashboard", "Pano"), l("Identity", "Kimlik"), l("Branding", "Görünüm"), l("Screenshots", "Ekran görüntüleri"), l("Installation", "Yükleme"), l("Publish", "Yayımla"), l("Install experience", "Yükleme deneyimi"), l("Screenshot designer", "Ekran görüntüsü tasarımcısı"), l("Landing page", "Açılış sayfası")}
-	descriptions := []string{l("Create and manage your website as an installable application.", "Sitenizi yüklenebilir bir uygulama olarak oluşturun ve yönetin."), l("Choose the name and description people see when installing your app.", "Ziyaretçilerin yükleme sırasında göreceği adı ve açıklamayı belirleyin."), l("Choose an app icon, colors and launch appearance.", "Uygulama simgesini, renklerini ve açılış görünümünü seçin."), l("Show visitors what they can do in your app.", "Ziyaretçilere uygulamanızda neler yapabileceklerini gösterin."), l("Choose how visitors can install your website as an application.", "Ziyaretçilerin sitenizi uygulama olarak nasıl yükleyeceğini seçin."), l("Review your app before the configuration goes live.", "Ayarları yayına almadan önce uygulamanızı gözden geçirin."), l("Design the install interface visitors see before the browser's own dialog.", "Ziyaretçilerin tarayıcının kendi penceresinden önce göreceği yükleme arayüzünü tasarlayın."), l("Turn a screenshot into a store-style promo image, entirely in this browser.", "Bir ekran görüntüsünü tamamen bu tarayıcıda mağaza tarzı tanıtım görseline dönüştürün."), l("Describe your app on a normal page, with screenshots, benefits and install instructions.", "Uygulamanızı normal bir sayfada ekran görüntüleri, avantajlar ve yükleme yönergeleriyle anlatın.")}
+	names := []string{l("Dashboard", "Pano"), l("Identity", "Kimlik"), l("Branding", "Görünüm"), l("Screenshots", "Ekran görüntüleri"), l("Installation", "Yükleme"), l("Publish", "Yayımla"), l("Install experience", "Yükleme deneyimi"), l("Screenshot designer", "Ekran görüntüsü tasarımcısı"), l("Landing page", "Açılış sayfası"), l("QR code", "QR kod")}
+	descriptions := []string{l("Create and manage your website as an installable application.", "Sitenizi yüklenebilir bir uygulama olarak oluşturun ve yönetin."), l("Choose the name and description people see when installing your app.", "Ziyaretçilerin yükleme sırasında göreceği adı ve açıklamayı belirleyin."), l("Choose an app icon, colors and launch appearance.", "Uygulama simgesini, renklerini ve açılış görünümünü seçin."), l("Show visitors what they can do in your app.", "Ziyaretçilere uygulamanızda neler yapabileceklerini gösterin."), l("Choose how visitors can install your website as an application.", "Ziyaretçilerin sitenizi uygulama olarak nasıl yükleyeceğini seçin."), l("Review your app before the configuration goes live.", "Ayarları yayına almadan önce uygulamanızı gözden geçirin."), l("Design the install interface visitors see before the browser's own dialog.", "Ziyaretçilerin tarayıcının kendi penceresinden önce göreceği yükleme arayüzünü tasarlayın."), l("Turn a screenshot into a store-style promo image, entirely in this browser.", "Bir ekran görüntüsünü tamamen bu tarayıcıda mağaza tarzı tanıtım görseline dönüştürün."), l("Describe your app on a normal page, with screenshots, benefits and install instructions.", "Uygulamanızı normal bir sayfada ekran görüntüleri, avantajlar ve yükleme yönergeleriyle anlatın."), l("Create a scannable code that opens your app, and export it as SVG or PNG.", "Uygulamanızı açan okunabilir bir kod oluşturun; SVG veya PNG olarak dışa aktarın.")}
 	if step == 5 && len(issues) == 0 {
 		issues = check
 	}
@@ -298,7 +301,7 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		u.w(tabButton(0, l("Cancel", "İptal")) + `</div></div>`)
 	}
 	layoutClass := "pwa-layout"
-	if step == designStep || step == shotsStep || step == landingStep {
+	if step == designStep || step == shotsStep || step == landingStep || step == qrStep {
 		layoutClass += " pwa-layout-single"
 	}
 	u.w(`<div class="` + layoutClass + `"><section class="pwa-panel" aria-label="` + esc(names[step]) + `">`)
@@ -316,7 +319,7 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 	}
 	switch step {
 	case 0:
-		u.dashboard(s, c, check)
+		u.dashboard(s, st, c, check)
 	case 1:
 		u.identity(c, s.Identity != "")
 	case 2:
@@ -333,6 +336,8 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		u.shotDesigner(st, v.ShotIssues, v.ShotsSaved, v.ShotAdded, v.ShotsBatchAdded)
 	case landingStep:
 		u.landing(st, v.Landing, v.LandingIssues, v.LandingSaved)
+	case qrStep:
+		u.qr(st, v.QR, v.QRIssues, v.QRSaved)
 	}
 	if step >= 1 && step <= 4 {
 		u.w(`<div class="pwa-actions"><span class="pwa-save-state" role="status">` + u.say("Editing saved draft", "Kayıtlı taslak düzenleniyor") + `</span><div class="pwa-toolbar">`)
@@ -346,7 +351,7 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		}
 		u.w(`</div></div>`)
 	}
-	if step == shotsStep || step == landingStep {
+	if step == shotsStep || step == landingStep || step == qrStep {
 		u.w(`<div class="pwa-actions"><span class="pwa-save-state" role="status">` + u.say("Editing saved draft", "Kayıtlı taslak düzenleniyor") + `</span><div class="pwa-toolbar"><button type="button" class="button pwa-discard" hidden>` + u.say("Discard changes", "Değişiklikleri geri al") + `</button>`)
 		u.action("save", l("Save draft", "Taslağı kaydet"), true, ` data-save-draft`)
 		u.w(tabButton(5, l("Review & publish", "İncele ve yayımla")) + `</div></div>`)
@@ -358,14 +363,14 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		origin = l("Published configuration", "Yayımlanan ayarlar")
 	}
 	u.w(`</section>`)
-	if step != designStep && step != shotsStep && step != landingStep {
+	if step != designStep && step != shotsStep && step != landingStep && step != qrStep {
 		u.preview(preview, origin)
 	}
 	u.w(`</div></div>`)
 	return u.String()
 }
 
-func (u *adminUI) dashboard(s config.State, c config.Config, check []string) {
+func (u *adminUI) dashboard(s config.State, st studio.State, c config.Config, check []string) {
 	l := u.l
 	view := c
 	if s.Live != nil {
@@ -389,7 +394,22 @@ func (u *adminUI) dashboard(s config.State, c config.Config, check []string) {
 	if s.Live != nil && config.Internal(view.Start) {
 		u.w(linkButton(view.Start, l("Visit website", "Siteyi ziyaret et")))
 	}
-	u.w(`</div><h3 class="pwa-block-title">` + u.say("Readiness checklist", "Hazırlık kontrolü") + `</h3>`)
+	u.w(`</div>`)
+	// QR drift warnings (ARCHITECTURE §10.6): the published code encodes the
+	// absolute address and the target chosen at publish time, so both a changed
+	// site address and a landing-page fallback have to be visible here, not only
+	// on the QR tab.
+	if st.Live != nil && st.Live.QR.Enabled && st.Live.QR.Generated.SVG != "" {
+		g := st.Live.QR.Generated
+		current, _ := qrHomeURL(u.site)
+		if g.Home != "" && current != "" && strings.TrimRight(current, "/") != strings.TrimRight(g.Home, "/") {
+			u.w(`<div class="pwa-alert pwa-warn" role="status"><p>` + u.say("The site address changed since the published QR code was generated (", "Yayımlanan QR kod oluşturulduğundan beri site adresi değişti (") + esc(g.Home) + u.say("). The code still opens the old address: publish the Web App again to regenerate it.", "). Kod hâlâ eski adresi açıyor: yeniden oluşturmak için Web App’i tekrar yayımlayın.") + `</p></div>`)
+		}
+		if g.Fallback {
+			u.w(`<div class="pwa-alert pwa-warn" role="status"><p>` + u.say("The published QR code points at the website home because the landing page was disabled or not published when it was generated.", "Yayımlanan QR kod web sitesi ana sayfasını gösteriyor; oluşturulduğunda açılış sayfası kapalıydı veya yayımlanmamıştı.") + `</p></div>`)
+		}
+	}
+	u.w(`<h3 class="pwa-block-title">` + u.say("Readiness checklist", "Hazırlık kontrolü") + `</h3>`)
 	u.rows(u.checklist(c, check))
 	u.details(l("Manage publication and technical details", "Yayın yönetimi ve teknik ayrıntılar"))
 	u.para("Offline access is unavailable on this host. Standard installation may still be available in supported browsers.", "Bu sunucuda çevrimdışı erişim kullanılamıyor. Desteklenen tarayıcılarda normal yükleme kullanılabilir.")

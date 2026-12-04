@@ -332,7 +332,11 @@ pattern; published data is what renders, draft data is what the admin edits):
   "screenshots_designs": [ { "id": "…", "version": 1, "canvas": {"w":1280,"h":720},
                              "layers": [ … ], "background": "…" } ],   // max 8, ≤8 KiB JSON each
   "landing":      { "enabled": false, "path": "/app/", "heading": "", "blocks": [] },
-  "qr":           { "enabled": false, "target": "/app/", "level": "M", "svg": "<svg …>" },
+  "qr":           { "enabled": false, "target": "landing|home", "level": "M",
+                    "fg": "#000000", "bg": "#ffffff", "size": 256, "margin": 4, "logo": false,
+                    "generated": { "url": "https://…", "svg": "<svg …>", "size": 512,
+                                   "level": "H", "margin": 6, "home": "https://…",
+                                   "logo": false, "fallback_home": false } },   // Phase 5
   "promotion":    { "enabled": false, "banner": {"text":"","exclude":["/wp-admin"]} },
   "live":         { … same shape, written only by publish … },
   "updated":      "2026-12-03T13:00:00Z" }
@@ -344,7 +348,7 @@ Budgets to enforce in Go (all measured against the RC.2 caps in §a):
 | --- | --- | --- |
 | whole Studio option | ≤ 64 KiB JSON | leaves room inside the 96,000 B read budget of the RC.2 state and stays far below the 1 MiB option cap |
 | one design | ≤ 8 KiB JSON, ≤ 8 designs | 8 × 8 KiB ≈ QR + texts inside 64 KiB |
-| QR SVG | ≤ 8 KiB, generated only by Go, validated by re-encoding and comparing the matrix | §R3 |
+| QR SVG | ≤ 8 KiB, generated only by Go, validated by re-encoding and comparing the matrix; measured capacity at this budget: 192/162/130/98 URL characters at L/M/Q/H (`docs/studio/phase5.md`) | §R3 |
 | landing path | `config.Internal` (§a) + must start with the site root | existing validator, no new parser |
 | banner exclusion patterns | ≤ 16 entries, ≤ 128 chars, absolute paths only | matched in JS |
 
@@ -440,8 +444,8 @@ existing plugin page. Shared: `internal/config`, `internal/qr`, `assets/js/rende
 
 | Item | Detail |
 | --- | --- |
-| Create | `internal/qr/` (vendored `rsc.io/qr` source + `LICENSE`, `svg.go`), `internal/config/qr.go`, `assets/js/admin-qr.js` (PNG export), `internal/qr/svg_test.go` |
-| Change | `admin.go` (generate at publish), `internal/config/config.go` (published `svg`), `main.go` (inline the SVG where the module is on) |
+| Create | `internal/qr/` (vendored `rsc.io/qr` source + `LICENSE` + `NOTICE`, plus `svg.go`, `verify.go`, `idn.go`), the QR section of `internal/studio`, `admin_qr.go`, `assets/js/admin-qr.js` (exports), `internal/qr/{svg,decode,idn}_test.go`, `qr_test.go`, `internal/studio/qr_test.go` |
+| Change | `admin.go` (generate at publish), `internal/studio` (published `qr.generated`), `main.go` (shortcode/block/widget), `landing.go` + `internal/landing` (QR slot with URL caption), `internal/studio/validate.go` (`ValidateQR`, `ValidateGenerated`) — implemented, see `docs/studio/phase5.md` |
 | Public / admin | published SVG is public; generation and PNG export are admin |
 | Tests | Go: golden SVG per input, determinism (same input ⇒ same bytes), re-encode+compare matrix, size cap, "many URLs" table; independent decode: `zbarimg` over the Go SVG (rendered to PNG) for a set of URLs; Playwright: PNG export produces a decodable PNG (`zbarimg` on the download) |
 
@@ -511,6 +515,13 @@ own state and that the Studio option survives an RC.2 save.
 4. **Admin asset budget:** RC.2 admin assets stay as they are. New Studio admin assets (designer, screenshot designer, QR export) are NOT enqueued globally; a small loader in `admin.js` inserts them only on the plugin's own admin page (`?page=pursae-web-app…`).
 5. **Hide-login 404:** banner/dialog JS hard-excludes paths starting with `/wp-admin`, `/wp-login`, `/login`, `/wp-json`, plus the admin's exclusion list, plus sensitive-path defaults (`/checkout`, `/cart`, `/account`, `/my-account`, `/lost-password`, `/reset-password`, `/register`), relative to the site base path. Also suppressed when a modal (`dialog[open]`, `[aria-modal="true"]`) is present or document is fullscreen.
 6. **QR:** levels L/M/Q/H selectable, default M; centered logo forces level H and logo ≤ 20% of the symbol width (excluding quiet zone); quiet zone ≥ 4 modules; contrast ≥ 4.5:1 and foreground darker than background enforced in Go. Encodes the **absolute** URL (`home` origin + validated path) computed at publish; dashboard warns if `home` changed since the QR was generated. Exported SVG never contains the logo as a remote reference: logo is embedded only as a `data:` URI produced in the admin browser at export time, or omitted.
+   Phase 5 additions: (a) an internationalised host is converted to its ASCII (Punycode, RFC 3492)
+   form and the path is percent-encoded, because the encoder emits no ECI designator and decoders
+   otherwise returned mojibake for UTF-8 (measured with zbarimg); (b) the 8 KiB SVG budget, measured
+   against the shipped emitter, allows 192/162/130/98 URL characters at L/M/Q/H, and a longer address
+   is refused with an explicit message instead of being silently truncated; (c) the reserved logo
+   square is filled with the background colour (white on the default preset) so a coloured code keeps
+   its palette.
 7. **Strings:** public UI strings travel in the per-request JSON of decision 3 (translated with `wpgo.T`); admin strings are embedded by the server-rendered admin page (JSON in a data attribute). The 16 KiB `Data` blob is not used for new strings.
 8. **Permissions:** unchanged (no `posts:write`, no `storage`, no `http:outbound`).
 9. **Version:** next candidate is `0.1.0-rc.3` (new features after rc.2; still pre-1.0). rc.3 is signed with the existing rc.2 test key (no new key).

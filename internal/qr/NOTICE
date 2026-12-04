@@ -1,0 +1,46 @@
+Vendored QR encoder — origin and modifications
+==============================================
+
+internal/qr/qr.go
+internal/qr/coding/qr.go
+internal/qr/coding/gen.go
+internal/qr/gf256/gf256.go
+internal/qr/gf256/gf256_test.go
+internal/qr/gf256/blog_test.go
+internal/qr/LICENSE
+internal/qr/UPSTREAM-README.md
+
+  Module:   rsc.io/qr v0.2.0
+  Origin:   https://pkg.go.dev/rsc.io/qr (repository: https://github.com/rsc/qr)
+  License:  BSD-3-Clause, Copyright (c) 2009 The Go Authors (see LICENSE)
+  Verified: module zip hash h1:6vBLea5/NRMVTz8V66gipeLycZMl/+UlFmk8DvqQ6WY=
+            (sum.golang.org lookup for rsc.io/qr@v0.2.0, 2026-12-04;
+            zip sha256 8eb213702cd69a31bf7ce2783a0e82d0fa80dfb98178bfb0201f79452a4067c9)
+
+Modifications (the only ones):
+
+1. Import paths rewritten to this module's internal packages:
+     "rsc.io/qr"          -> "example.org/pursae-web-app/internal/qr"
+     "rsc.io/qr/coding"   -> "example.org/pursae-web-app/internal/qr/coding"
+     "rsc.io/qr/gf256"    -> "example.org/pursae-web-app/internal/qr/gf256"
+   The canonical import comments on the package clauses were rewritten to match.
+2. Upstream files not vendored because nothing here needs them:
+     png.go, png_test.go (PNG output; the SVG emitter is ours),
+     coding/qr_test.go (compares against libqrencode through cgo),
+     libqrencode/ (that cgo helper).
+   `coding/gen.go` is kept; it carries a build-ignore constraint upstream and is
+   not part of the build. The only change in that file is `gofmt`'s insert of the
+   modern `//go:build ignore` line next to the legacy `// +build ignore` one, so
+   the repository-wide `make lint` gofmt check stays green.
+3. `gf256/gf256_test.go` and `gf256/blog_test.go` are vendored unchanged and run
+   under `make test`, so the vendored arithmetic is verified by upstream's own
+   vectors.
+
+No Go source line of the encoder itself was changed. Everything else in the
+package is ours and documented in its own file header:
+
+  svg.go     deterministic SVG emitter and the strict output grammar (Allowed)
+  verify.go  re-encodes the stored URL and compares the matrix (Verify)
+  idn.go     RFC 3492 Punycode for internationalised hosts (no new dependency)
+
+There is no new go.mod requirement: the package is internal to this module.

@@ -1,0 +1,27 @@
+ok 1 - the QR tab loads its export script only there, and presets/level lock work
+ok 2 - saving the draft updates the server-rendered preview with the draft colours and URL
+ok 3 - publish stores and shows the generated code for the website home
+decode Download SVG (home): http://localhost:18840/
+decode Download PNG 512 (home): http://localhost:18840/
+decode Download PNG 1024 (home): http://localhost:18840/
+ok 4 - the downloaded SVG and 512/1024 px PNG files decode to the published URL
+Copy image button visible (Chromium supports ClipboardItem): true
+Copy image status: Copied.
+ok 5 - Copy URL matches the published URL and the image clipboard button is feature-detected
+decode Download SVG with logo: http://localhost:18840/
+decode Download PNG 1024 with logo: http://localhost:18840/
+ok 6 - a reserved logo square forces level H; the exported SVG embeds the icon as a data: URI and still decodes
+axe admin QR tab: 20 passes, 1 incomplete, violations []
+decode landing page QR: http://localhost:18840/app/
+axe landing page with QR: 18 passes, 0 incomplete, violations []
+ok 7 - the landing page renders the published code and it decodes to the landing page URL
+decode shortcode page QR: http://localhost:18840/app/
+axe page with the QR shortcode: 11 passes, 0 incomplete, violations []
+ok 8 - the [pursae_web_app_qr] shortcode renders the published code and it decodes to the same URL
+decode fallback PNG 512: http://localhost:18840/
+ok 9 - a disabled landing page falls back to the website home with a visible notice, and no unpublished URL is encoded
+plugin assets on a page without QR: assets/css/install.css, assets/js/install.js
+ok 10 - a page without a QR code still loads exactly install.js + install.css
+
+Passed 10 browser checks for the Phase 5 QR code generator.
+Screenshots: docs/studio/evidence/phase5/screens/

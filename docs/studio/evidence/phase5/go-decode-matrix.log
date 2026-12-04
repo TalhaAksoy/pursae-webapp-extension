@@ -1,0 +1,57 @@
+=== RUN   TestDecodeMatrixLevelsAndSizes
+    decode_test.go:106: decoded level L black/white                             200 px → https://example.test/app/
+    decode_test.go:106: decoded level L black/white                             512 px → https://example.test/app/
+    decode_test.go:106: decoded level L black/white                            1024 px → https://example.test/app/
+    decode_test.go:106: decoded level M black/white                             200 px → https://example.test/app/
+    decode_test.go:106: decoded level M black/white                             512 px → https://example.test/app/
+    decode_test.go:106: decoded level M black/white                            1024 px → https://example.test/app/
+    decode_test.go:106: decoded level Q black/white                             200 px → https://example.test/app/
+    decode_test.go:106: decoded level Q black/white                             512 px → https://example.test/app/
+    decode_test.go:106: decoded level Q black/white                            1024 px → https://example.test/app/
+    decode_test.go:106: decoded level H black/white                             200 px → https://example.test/app/
+    decode_test.go:106: decoded level H black/white                             512 px → https://example.test/app/
+    decode_test.go:106: decoded level H black/white                            1024 px → https://example.test/app/
+--- PASS: TestDecodeMatrixLevelsAndSizes (0.55s)
+=== RUN   TestDecodeMatrixColours
+    decode_test.go:125: decoded black on white                                  200 px → https://example.test/app/
+    decode_test.go:125: decoded black on white                                  512 px → https://example.test/app/
+    decode_test.go:125: decoded black on white                                 1024 px → https://example.test/app/
+    decode_test.go:125: decoded dark blue on white                              200 px → https://example.test/app/
+    decode_test.go:125: decoded dark blue on white                              512 px → https://example.test/app/
+    decode_test.go:125: decoded dark blue on white                             1024 px → https://example.test/app/
+    decode_test.go:125: decoded dark green on light yellow                      200 px → https://example.test/app/
+    decode_test.go:125: decoded dark green on light yellow                      512 px → https://example.test/app/
+    decode_test.go:125: decoded dark green on light yellow                     1024 px → https://example.test/app/
+    decode_test.go:134: decoded dark blue on white level L                      512 px → https://example.test/app/
+    decode_test.go:134: decoded dark blue on white level Q                      512 px → https://example.test/app/
+    decode_test.go:134: decoded dark blue on white level H                      512 px → https://example.test/app/
+--- PASS: TestDecodeMatrixColours (0.61s)
+=== RUN   TestDecodeWithLogoSquare
+    decode_test.go:152: decoded black on white logo square                      512 px → https://example.test/app/
+    decode_test.go:155: decoded black on white logo square + icon               512 px → https://example.test/app/
+    decode_test.go:156: decoded black on white logo square + icon              1024 px → https://example.test/app/
+    decode_test.go:152: decoded dark green on light yellow logo square          512 px → https://example.test/app/
+    decode_test.go:155: decoded dark green on light yellow logo square + icon   512 px → https://example.test/app/
+    decode_test.go:156: decoded dark green on light yellow logo square + icon  1024 px → https://example.test/app/
+--- PASS: TestDecodeWithLogoSquare (0.43s)
+=== RUN   TestDecodeURLShapes
+    decode_test.go:179: decoded plain https URL level M                         512 px → https://example.test/app/
+    decode_test.go:179: decoded plain https URL level H                         512 px → https://example.test/app/
+    decode_test.go:179: decoded long URL (94 characters) level M                512 px → https://example.test/app/?utm_source=qr&utm_medium=print&campaign=spring-2026&ref=landing-page
+    decode_test.go:179: decoded long URL (94 characters) level H                512 px → https://example.test/app/?utm_source=qr&utm_medium=print&campaign=spring-2026&ref=landing-page
+    decode_test.go:179: decoded subdirectory install level M                    512 px → https://example.test/sub/app/
+    decode_test.go:179: decoded subdirectory install level H                    512 px → https://example.test/sub/app/
+    decode_test.go:179: decoded custom https domain level M                     512 px → https://app.example-custom.test/
+    decode_test.go:179: decoded custom https domain level H                     512 px → https://app.example-custom.test/
+    decode_test.go:179: decoded custom domain with port level M                 512 px → https://example.test:8443/a/b/
+    decode_test.go:179: decoded custom domain with port level H                 512 px → https://example.test:8443/a/b/
+    decode_test.go:179: decoded IDN host (Turkish, Punycode) level M            512 px → https://xn--rnek-4qa.test/uygulama/
+    decode_test.go:179: decoded IDN host (Turkish, Punycode) level H            512 px → https://xn--rnek-4qa.test/uygulama/
+--- PASS: TestDecodeURLShapes (0.47s)
+=== RUN   TestDecodeQuietZoneVariants
+    decode_test.go:192: decoded quiet zone 4 modules                            512 px → https://example.test/app/
+    decode_test.go:192: decoded quiet zone 8 modules                            512 px → https://example.test/app/
+    decode_test.go:192: decoded quiet zone 10 modules                           512 px → https://example.test/app/
+--- PASS: TestDecodeQuietZoneVariants (0.11s)
+PASS
+ok  	example.org/pursae-web-app/internal/qr	2.180s

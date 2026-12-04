@@ -3,6 +3,8 @@ package landing
 import (
 	"strings"
 	"testing"
+
+	"example.org/pursae-web-app/internal/qr"
 )
 
 func sample(template string) Data {
@@ -170,13 +172,30 @@ func TestRenderQRSlot(t *testing.T) {
 	if strings.Contains(Render(d), "pwa-landing__qr") {
 		t.Fatal("QR slot rendered without a generated code")
 	}
-	d.QR = `<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>`
-	if !strings.Contains(Render(d), "pwa-landing__qr") {
+	generated, err := qr.Render("https://example.test/app/", qr.M, qr.Options{FG: "#000000", BG: "#ffffff", Margin: 4, Label: "https://example.test/app/"})
+	if err != nil {
+		t.Fatalf("generating the fixture QR failed: %v", err)
+	}
+	d.QR, d.QRURL = generated, "https://example.test/app/"
+	out := Render(d)
+	if !strings.Contains(out, "pwa-landing__qr") || !strings.Contains(out, generated) {
 		t.Fatal("generated QR code was not rendered")
 	}
-	d.QR = `<svg><script>alert(1)</script></svg>`
-	if strings.Contains(Render(d), "pwa-landing__qr") {
-		t.Fatal("unsafe QR markup was rendered")
+	if !strings.Contains(out, `<code class="pwa-landing__qr-url">https://example.test/app/</code>`) {
+		t.Fatal("the QR caption does not show the URL text")
+	}
+	// Foreign markup that merely looks like an SVG is dropped: the renderer only
+	// accepts the generator grammar.
+	for _, foreign := range []string{
+		`<svg><script>alert(1)</script></svg>`,
+		`<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>`,
+		strings.Replace(generated, `<rect width=`, `<rect onload="alert(1)" width=`, 1),
+		strings.Replace(generated, `<path fill="#000000"`, `<image href="https://evil.test/x.png"/><path fill="#000000"`, 1),
+	} {
+		d.QR = foreign
+		if strings.Contains(Render(d), "pwa-landing__qr") {
+			t.Fatalf("unsafe QR markup was rendered: %.60s", foreign)
+		}
 	}
 }
 

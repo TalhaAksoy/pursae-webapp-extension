@@ -24,6 +24,7 @@ import (
 	"strings"
 
 	"example.org/pursae-web-app/internal/config"
+	"example.org/pursae-web-app/internal/qr"
 )
 
 // Template names. They are the same allow-list the Studio validator accepts.
@@ -82,8 +83,11 @@ type Data struct {
 	FAQ        []FAQ
 	SupportURL string
 	QR         string
-	Manual     []ManualStep
-	Strings    Text
+	// QRURL is the URL the published code encodes. It is rendered as escaped
+	// text in the caption, so the same destination is readable without a camera.
+	QRURL   string
+	Manual  []ManualStep
+	Strings Text
 	// ShowQR gates the Phase 5 slot. When false (or QR is empty) nothing renders.
 	ShowQR bool
 	// SiteBase is the site's path prefix ("/" or "/sub/"), used to keep every
@@ -108,7 +112,6 @@ type Text struct {
 	FAQ            string
 	Support        string
 	ScanToOpen     string
-	ScanHint       string
 	NoShots        string
 }
 
@@ -131,7 +134,6 @@ func Strings(lang string) Text {
 			FAQ:            "Sık sorulan sorular",
 			Support:        "Destek",
 			ScanToOpen:     "Uygulamayı açmak için bu kodu okutun",
-			ScanHint:       "QR kod",
 			NoShots:        "Henüz ekran görüntüsü eklenmedi.",
 		}
 	}
@@ -150,7 +152,6 @@ func Strings(lang string) Text {
 		FAQ:            "Frequently asked questions",
 		Support:        "Support",
 		ScanToOpen:     "Scan this code to open the app",
-		ScanHint:       "QR code",
 		NoShots:        "No screenshots have been added yet.",
 	}
 }
@@ -370,7 +371,11 @@ func Render(d Data) string {
 		b.WriteString(`<p class="pwa-landing__support"><a href="` + esc(support) + `">` + esc(t.Support) + `</a></p>`)
 	}
 	if d.ShowQR && safeQR(d.QR) {
-		b.WriteString(`<figure class="pwa-landing__qr"><div class="pwa-landing__qr-image" role="img" aria-label="` + esc(t.ScanHint) + `">` + d.QR + `</div><figcaption>` + esc(t.ScanToOpen) + `</figcaption></figure>`)
+		b.WriteString(`<figure class="pwa-landing__qr"><div class="pwa-landing__qr-image">` + d.QR + `</div><figcaption>` + esc(t.ScanToOpen))
+		if u := strings.TrimSpace(d.QRURL); u != "" {
+			b.WriteString(` <code class="pwa-landing__qr-url">` + esc(u) + `</code>`)
+		}
+		b.WriteString(`</figcaption></figure>`)
 	}
 	b.WriteString(`</section>`)
 	return b.String()
@@ -414,16 +419,12 @@ func writeFAQ(b *strings.Builder, d Data, t Text) {
 	b.WriteString(`</section>`)
 }
 
-// safeQR only accepts the Go-generated SVG the Studio QR module stores. It is
-// rendered as-is (never escaped) because it is generated markup, but an
-// unexpected value is dropped entirely.
-func safeQR(svg string) bool {
-	if svg == "" || len(svg) > 8*1024 || !strings.HasPrefix(svg, "<svg") {
-		return false
-	}
-	lower := strings.ToLower(svg)
-	return !strings.Contains(lower, "<script") && !strings.Contains(lower, "javascript:") && !strings.Contains(lower, "<foreignobject")
-}
+// safeQR only accepts the Go-generated SVG the Studio QR module stores. The
+// value is inlined as markup, so it is checked against the generator's own
+// grammar (qr.Allowed: exact element/attribute allowlist, colours, numeric
+// ranges) instead of a "looks harmless" heuristic; anything else renders
+// nothing.
+func safeQR(svg string) bool { return qr.Allowed(svg) }
 
 func maxInt(a, b int) int {
 	if a > b {

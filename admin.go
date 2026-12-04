@@ -58,7 +58,7 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 	}
 	revision := stateRevision(s)
 	step, _ := strconv.Atoi(r.Query["step"])
-	if step < 1 || step > landingStep {
+	if step < 1 || step > qrStep {
 		step = 0
 	}
 	issues := []string{}
@@ -67,6 +67,7 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 		notices = append(notices, wpgo.PageNotice{Type: "error", Message: l("Studio settings could not be read, so Studio is treated as off. The stored Studio value was not overwritten; fix or remove it before using Studio.", "Studio ayarları okunamadığı için Studio kapalı kabul edilir. Kayıtlı Studio değerinin üzerine yazılmadı; Studio’yu kullanmadan önce değeri düzeltin veya kaldırın.")})
 	}
 	justPublished := false
+	var qrGenerated studio.Generated
 	confirmUnpublish := false
 	publishing, unpublishing := false, false
 	designSaved := false
@@ -79,15 +80,18 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 	var designIssues, designWarnings []studio.FieldError
 	var shotIssues []studio.FieldError
 	var landingIssues []studio.FieldError
+	qrView := st.Draft.QR
+	var qrIssues []studio.FieldError
+	qrSaved := false
 	if r.Method == "POST" {
 		action := r.Form["pwa_action"]
 		current, _ := strconv.Atoi(r.Form["pwa_step"])
 		destination, tabErr := strconv.Atoi(r.Form["pwa_tab"])
-		tab := tabErr == nil && destination >= 0 && destination <= landingStep
+		tab := tabErr == nil && destination >= 0 && destination <= qrStep
 		changed := false
 		studioDraftOnly := false
 		corePending, pendingStudio := true, false
-		if current >= 0 && current <= landingStep {
+		if current >= 0 && current <= qrStep {
 			step = current
 		}
 		savesDraft := (tab || action == "save" || action == "next" || action == "back" || action == "review") && current >= 1 && current <= 4
@@ -102,6 +106,10 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 		// action writes the core draft with the core revision. Both stay drafts.
 		shotsSave := action == "save" && current == shotsStep
 		landingSave := action == "save" && current == landingStep
+		// The QR tab stores its settings in the same Studio draft as the landing
+		// page. The generated artifact stays a publish-time output: saving the tab
+		// only writes the inputs.
+		qrSave := action == "save" && current == qrStep
 		addScreenshot := action == "add_screenshot" && current == shotsStep
 		// A batch is one ordered request: the browser exports and uploads every
 		// selected design first, then posts the whole list. The server validates
@@ -230,6 +238,34 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 			studioDraftOnly = true
 			landingSaved = true
 			step = landingStep
+		case qrSave:
+			if studioErr != nil {
+				qrView = formQR(r.Form, st.Draft.QR)
+				issues = append(issues, l("Studio settings could not be read, so nothing was saved. Fix or remove the stored Studio value before editing the QR code.", "Studio ayarları okunamadığı için hiçbir şey kaydedilmedi. QR kodu düzenlemeden önce kayıtlı Studio değerini düzeltin veya kaldırın."))
+				step = qrStep
+				break
+			}
+			if r.Form["pwa_studio_revision"] != studioRevision(st) {
+				issues = append(issues, l("The saved Studio settings changed in another tab or session, or this page was opened before an update. Nothing was saved. Review the latest settings below or reload the page before trying again.", "Kayıtlı Studio ayarları başka bir sekmede veya oturumda değişti ya da bu sayfa bir güncellemeden önce açıldı. Hiçbir şey kaydedilmedi. Tekrar denemeden önce aşağıdaki son ayarları inceleyin veya sayfayı yenileyin."))
+				qrView = st.Draft.QR
+				step = qrStep
+				break
+			}
+			candidate := st.Draft
+			candidate.QR = formQR(r.Form, st.Draft.QR)
+			candidate = studio.Normalize(candidate, home())
+			qrView = candidate.QR
+			qrIssues = qrFieldErrors(studio.ValidateQR(candidate.QR, home()))
+			if len(qrIssues) > 0 {
+				issues = append(issues, l("Some QR code fields need attention. Nothing was saved; fix the marked fields and save again.", "Bazı QR kod alanları düzeltilmeli. Hiçbir şey kaydedilmedi; işaretli alanları düzeltip yeniden kaydedin."))
+				step = qrStep
+				break
+			}
+			st.Draft.QR = candidate.QR
+			changed = true
+			studioDraftOnly = true
+			qrSaved = true
+			step = qrStep
 		case designSave:
 			// An unreadable Studio value is never overwritten by a draft save: the
 			// administrator must fix or remove it first (phase 1 contract).
@@ -318,6 +354,20 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 				issues = append(issues, l("The saved Studio settings changed in another tab or session, or this page was opened before an update. Nothing was saved. Review the latest settings below or reload the page before trying again.", "Kayıtlı Studio ayarları başka bir sekmede veya oturumda değişti ya da bu sayfa bir güncellemeden önce açıldı. Hiçbir şey kaydedilmedi. Tekrar denemeden önce aşağıdaki son ayarları inceleyin veya sayfayı yenileyin."))
 				break
 			}
+			// The QR code is generated here, once per publish, from the values that
+			// are about to go live (ARCHITECTURE §10.6) and before any write: a
+			// failure keeps the previously published code instead of half-publishing.
+			qrGenerated = studio.Generated{}
+			generated, qrErr := generateQR(st.Draft, home())
+			if qrErr != nil {
+				issues = append(issues, l("The QR code could not be generated, so nothing was published. "+qrProblem(qrErr), "QR kod oluşturulamadığı için hiçbir şey yayımlanmadı. "+qrProblem(qrErr)))
+				step = qrStep
+				break
+			}
+			qrGenerated = generated
+			if generated.Fallback {
+				notices = append(notices, wpgo.PageNotice{Type: "info", Message: l("The QR code encodes the website home because the landing page is disabled or not published.", "Açılış sayfası kapalı veya yayımlanmamış olduğu için QR kod web sitesi ana sayfasını kodluyor.")})
+			}
 			// Only touch the core state when it actually changes; a Studio-only
 			// publish must leave the stored core bytes (and therefore the rendered
 			// revision) untouched.
@@ -344,6 +394,10 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 			switch {
 			case publishing:
 				studioToWrite = studio.Publish(st, time.Now())
+				// The artifact generated by the publish step above is what goes
+				// live; the draft keeps only the inputs (canonical drops
+				// generated), so a later publish regenerates from the settings.
+				studioToWrite.Live.QR.Generated = qrGenerated
 				writeCore = corePending
 				writeStudio = pendingStudio
 			case unpublishing:
@@ -384,6 +438,9 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 				}
 				if landingSaved {
 					msg = l("Landing page draft saved. Nothing is public until you publish.", "Açılış sayfası taslağı kaydedildi. Yayımlayana kadar hiçbir şey herkese açık olmaz.")
+				}
+				if qrSaved {
+					msg = l("QR code draft saved. Nothing is public until you publish.", "QR kod taslağı kaydedildi. Yayımlayana kadar hiçbir şey herkese açık olmaz.")
 				}
 				if shotAdded {
 					msg = l("Screenshot added to the draft screenshots. Publish to include it in the manifest.", "Ekran görüntüsü taslak ekran görüntülerine eklendi. Manifeste dahil etmek için yayımlayın.")
@@ -442,11 +499,14 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 				if current == landingStep {
 					step = landingStep
 				}
+				if current == qrStep {
+					step = qrStep
+				}
 			}
 		}
 	}
 	return wpgo.AdminResponse{
-		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, ShotIssues: shotIssues, ShotsSaved: shotsSaved, ShotAdded: shotAdded, ShotsBatchAdded: shotsBatchAdded, Landing: landingView, LandingIssues: landingIssues, LandingSaved: landingSaved, JustPublished: justPublished, ConfirmUnpublish: confirmUnpublish, Design: designView}, l),
+		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, ShotIssues: shotIssues, ShotsSaved: shotsSaved, ShotAdded: shotAdded, ShotsBatchAdded: shotsBatchAdded, Landing: landingView, LandingIssues: landingIssues, LandingSaved: landingSaved, JustPublished: justPublished, ConfirmUnpublish: confirmUnpublish, Design: designView, QR: qrView, QRIssues: qrIssues, QRSaved: qrSaved}, l),
 		Notices: notices,
 	}
 }

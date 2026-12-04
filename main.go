@@ -101,6 +101,10 @@ func init() {
 	wpgo.RegisterBuilderWidget(wpgo.BuilderWidget{ID: "install", Title: "Web App Install", Controls: controls, Render: render})
 	wpgo.RegisterBlock(wpgo.Block{Name: "landing", Title: "Web App Landing Page", Category: "widgets", Icon: "screenoptions", Render: landingBlock})
 	wpgo.RegisterBuilderWidget(wpgo.BuilderWidget{ID: "landing", Title: "Web App Landing Page", Render: landingBlock})
+	// Phase 5: the published QR code, inlined where the administrator places it.
+	wpgo.AddShortcode("pursae_web_app_qr", qrShortcode)
+	wpgo.RegisterBlock(wpgo.Block{Name: "qr", Title: "Web App QR Code", Category: "widgets", Icon: "grid-view", Render: qrBlock})
+	wpgo.RegisterBuilderWidget(wpgo.BuilderWidget{ID: "qr", Title: "Web App QR Code", Render: qrBlock})
 }
 func selectField(key, label string, choices ...string) wpgo.SettingsField {
 	f := wpgo.SettingsField{ID: key, Label: label, Type: "select", Default: choices[0]}

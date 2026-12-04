@@ -82,10 +82,12 @@ func buildLandingData(app config.Config, sections studio.Sections, l studio.Land
 	if strings.TrimSpace(data.Full) == "" {
 		data.Full = app.Description
 	}
-	// The QR slot is wired for Phase 5: render only a QR the server generated.
-	// An empty generated SVG (today's default) renders nothing.
-	if data.ShowQR && sections.QR.Generated.SVG != "" {
+	// The QR slot is wired for Phase 5: render only a QR the server generated for
+	// the PUBLISHED settings. The landing renderer re-validates the SVG and the
+	// caption shows the URL text, so the code is also readable without scanning.
+	if data.ShowQR && sections.QR.Enabled {
 		data.QR = sections.QR.Generated.SVG
+		data.QRURL = sections.QR.Generated.URL
 	}
 	return data
 }

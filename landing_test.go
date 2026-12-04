@@ -177,21 +177,25 @@ func TestLandingQRslotOnlyWithGeneratedCode(t *testing.T) {
 	if out := landingPage(t, h, base); strings.Contains(out, "pwa-landing__qr") {
 		t.Fatal("QR slot rendered before a code was generated")
 	}
-	svg := `<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>`
+	generated := testGeneratedQR(t, "https://example.test/app/", "M")
 	withQR := publishedLandingStudio(t, func(s *studio.Sections) {
 		s.Landing.Template = "minimal"
 		s.Landing.ShowQR = true
 		s.QR.Enabled = true
-		s.QR.Generated = studio.Generated{URL: "https://example.test/app/", SVG: svg, Level: "M", Size: 25}
+		s.QR.Generated = generated
 	})
-	if out := landingPage(t, h, withQR); !strings.Contains(out, "pwa-landing__qr") || !strings.Contains(out, svg) {
+	out := landingPage(t, h, withQR)
+	if !strings.Contains(out, "pwa-landing__qr") || !strings.Contains(out, generated.SVG) {
 		t.Fatal("generated QR code was not rendered")
+	}
+	if !strings.Contains(out, `<code class="pwa-landing__qr-url">https://example.test/app/</code>`) {
+		t.Fatal("the landing QR caption does not show the URL text")
 	}
 	hidden := publishedLandingStudio(t, func(s *studio.Sections) {
 		s.Landing.Template = "minimal"
 		s.Landing.ShowQR = false
 		s.QR.Enabled = true
-		s.QR.Generated = studio.Generated{URL: "https://example.test/app/", SVG: svg, Level: "M", Size: 25}
+		s.QR.Generated = generated
 	})
 	if out := landingPage(t, h, hidden); strings.Contains(out, "pwa-landing__qr") {
 		t.Fatal("QR rendered with the show-QR toggle off")

@@ -134,3 +134,26 @@
 #pwa-admin-screen .pwa-image-dialog img{display:block;max-width:100%;max-height:70dvh;object-fit:contain;margin:0 auto .6rem}
 @media(min-width:1120px){#pwa-admin-screen .pwa-layout{grid-template-columns:minmax(0,1fr) minmax(290px,360px)}#pwa-admin-screen .pwa-layout-single{grid-template-columns:minmax(0,1fr)}#pwa-admin-screen .pwa-preview-panel{position:sticky;top:46px}}
 @media(max-width:560px){#pwa-admin-screen .pwa-tab{padding-inline:.55rem}#pwa-admin-screen .button,#pwa-admin-screen .pwa-shot-tools button{min-height:41px}#pwa-admin-screen .pwa-overview,#pwa-admin-screen .pwa-brand-primary{gap:.55rem}#pwa-admin-screen .pwa-app-icon{width:43px;height:43px}}
+
+/* -------------------------------------------------------------------------
+ * Admin "QR code" tab (Phase 5). Scoped to #pwa-qr-admin so a site that never
+ * opens the tab is unaffected; the public QR styles live in install.css.
+ * ------------------------------------------------------------------------- */
+#pwa-qr-admin .pwa-qr-layout{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:1100px){#pwa-qr-admin .pwa-qr-layout{grid-template-columns:minmax(0,620px) minmax(0,1fr)}}
+#pwa-qr-admin .pwa-qr-controls,#pwa-qr-admin .pwa-qr-preview-pane{min-width:0}
+#pwa-qr-admin .pwa-qr-colors{margin:1rem 0;padding:0;border:0}
+#pwa-qr-admin .pwa-qr-colors>legend{font-weight:600;padding:0}
+#pwa-qr-admin .pwa-qr-presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:.4rem 0 .8rem}
+#pwa-qr-admin .pwa-qr-presets .button{min-height:32px}
+#pwa-qr-admin .pwa-qr-preview-pane{padding:.9rem;border:1px solid #dcdcde;border-radius:8px;background:#f6f7f7}
+#pwa-qr-admin .pwa-qr-preview-head h3{margin:0}
+#pwa-qr-admin .pwa-qr-preview-head p{margin:.3rem 0 .7rem}
+#pwa-qr-admin .pwa-qr-preview{margin:0;display:grid;gap:.5rem;justify-items:center}
+#pwa-qr-admin .pwa-qr-preview__image{width:min(100%,16rem);background:#fff;border:1px solid #dcdcde;border-radius:6px;padding:4px}
+#pwa-qr-admin .pwa-qr-preview__image svg{display:block;width:100%;height:auto}
+#pwa-qr-admin .pwa-qr-preview figcaption{font-size:.8125rem;overflow-wrap:anywhere;text-align:center}
+#pwa-qr-admin .pwa-qr-published dl{margin:.2rem 0 .8rem;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.2rem .8rem}
+#pwa-qr-admin .pwa-qr-published dd{margin:0;overflow-wrap:anywhere}
+#pwa-qr-admin .pwa-qr-size-label{align-self:center}
+#pwa-qr-admin #pwa-qr-contrast{margin:.2rem 0 0}
