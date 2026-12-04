@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "generated_utc": "2026-12-04T20:45:42Z",
+  "generated_utc": "2026-12-04T20:47:32Z",
   "generated_by": "scripts/report_tests.py (make report-tests)",
   "note": "counts are parsed from real command output; nothing here is typed by hand",
   "candidate_version": "0.1.0-rc.4",
@@ -13,9 +13,9 @@
         "example.org/pursae-web-app/internal/config": "pass",
         "example.org/pursae-web-app": "pass",
         "example.org/pursae-web-app/internal/qr/coding": "skip",
+        "example.org/pursae-web-app/internal/qr": "pass",
         "example.org/pursae-web-app/internal/qr/gf256": "pass",
-        "example.org/pursae-web-app/internal/studio": "pass",
-        "example.org/pursae-web-app/internal/qr": "pass"
+        "example.org/pursae-web-app/internal/studio": "pass"
       },
       "top_level": {
         "total": 195,
@@ -56,7 +56,7 @@
       "failed_tests": [],
       "failed_lines": [],
       "output_tail": [
-        "  duration_ms: 0.178214",
+        "  duration_ms: 0.244323",
         "  type: 'test'",
         "  ...",
         "1..172",
@@ -67,7 +67,7 @@
         "# cancelled 0",
         "# skipped 0",
         "# todo 0",
-        "# duration_ms 158.109742"
+        "# duration_ms 161.298611"
       ]
     }
   },
@@ -965,5 +965,15 @@
     }
   ],
   "evidence_directory": "docs/release/rc4/evidence",
-  "waivers_file": "docs/release/rc4/waivers.json"
+  "waivers_file": "docs/release/rc4/waivers.json",
+  "package": {
+    "file": "dist/pursae-web-app-0.1.0-rc.4.zip",
+    "sha256": "476cc6ce6570ec9bf9b4964951b2eb96739b01b2b24ad7bd13b858f7c39328c7",
+    "size": 2698614,
+    "content_digest": "38a648466cb00fae629032873817fc37afe133cf1ef9d27f49abbec1f2d377ed",
+    "signature": "OK",
+    "signing_key": "sha256:c509f3e2b5b4f867518b2e775aa23fdf7b6b88179aa238837c5334f8bb148dde",
+    "signing_key_label": "test key, not distribution",
+    "source": "docs/release/rc4/provenance.json"
+  }
 }

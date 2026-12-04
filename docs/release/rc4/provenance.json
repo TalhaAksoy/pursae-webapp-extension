@@ -1,0 +1,331 @@
+{
+  "schema": 1,
+  "generated_utc": "2026-12-04T20:47:25Z",
+  "generated_by": "scripts/provenance.py (make provenance)",
+  "candidate_version": "0.1.0-rc.4",
+  "plugin": {
+    "commit": "cb7606db8e350099f8e2caf20529e85aa6bd0b4e",
+    "tag": "v0.1.0-rc.4",
+    "tag_describes_head": true,
+    "dirty": false,
+    "dirty_entry_count": 0,
+    "dirty_entries": [],
+    "head_tree_id": "b28bc3041aa8f6fce0a7c3d9cd1fdad1617b0c03",
+    "head_archive_sha256": "e4f40c8bc4b329cb07e702cb9eebe7377c4af26c7a04bdf77d47733620e178f8",
+    "working_tree_sha256": "5ca89c0a36a1b22e06fa181a12c290621c4f6865f433f8ef1b72d618b7983767",
+    "working_tree_file_count": 883,
+    "build_inputs_sha256": "755467e8a954f618d9b4e232fea33dcbc7cbeee1332e662caa31160bbc4286d7",
+    "build_inputs_file_count": 54,
+    "build_inputs_files": [
+      "admin.go",
+      "admin_designer.go",
+      "admin_landing.go",
+      "admin_media.go",
+      "admin_nav.go",
+      "admin_promotion.go",
+      "admin_qr.go",
+      "admin_screenshot.go",
+      "admin_ui.go",
+      "assets/css/admin.css",
+      "assets/css/designer.css",
+      "assets/css/install.css",
+      "assets/css/landing.css",
+      "assets/css/qr.css",
+      "assets/css/shot-designer.css",
+      "assets/css/studio.css",
+      "assets/js/admin-experience.js",
+      "assets/js/admin-landing.js",
+      "assets/js/admin-live-check.js",
+      "assets/js/admin-promotion.js",
+      "assets/js/admin-qr.js",
+      "assets/js/admin.js",
+      "assets/js/install-help.js",
+      "assets/js/install.js",
+      "assets/js/landing-admin-lib.js",
+      "assets/js/media-url.js",
+      "assets/js/promotion-rules.js",
+      "assets/js/promotion.js",
+      "assets/js/renderer.js",
+      "assets/js/screenshot-layout.js",
+      "assets/js/studio-designer.js",
+      "assets/js/studio-public.js",
+      "assets/js/studio-screenshot-designer.js",
+      "go.mod",
+      "internal/config/config.go",
+      "internal/landing/landing.go",
+      "internal/qr/coding/qr.go",
+      "internal/qr/gf256/gf256.go",
+      "internal/qr/idn.go",
+      "internal/qr/qr.go",
+      "internal/qr/svg.go",
+      "internal/qr/verify.go",
+      "internal/studio/contrast.go",
+      "internal/studio/studio.go",
+      "internal/studio/validate.go",
+      "landing.go",
+      "main.go",
+      "plugin.json",
+      "promotion.go",
+      "public_assets.go",
+      "publish.go",
+      "qr.go",
+      "readme.md",
+      "studio_state.go"
+    ],
+    "build_inputs_note": "derived, not hand-listed: every file go list compiles for the GOOS=wasip1 GOARCH=wasm build of this module that lives inside the checkout, plus every file inside the package except the generated plugin.wasm and the detached signature, plus go.mod (and go.sum when present). Test files are not compiled into the wasm, so they are excluded. Vendored licence/notice/README files under internal/qr are not embedded and are not packaged, so they are not inputs; the packaged file list is the authority for that. build_inputs_files is the exact resulting list. Docs, evidence, scripts, tests, plugin.wasm and go.work are deliberately excluded: the packaged bytes are covered by the package sha256 and the wasm sha256 below, and those files are covered by the commit recorded above",
+    "working_tree_sha256_note": "sha256 of the sorted '<sha256>  <path>' lines of every tracked and non-ignored untracked file present in this working tree, excluding this script's own generated reports and the evidence directory, so the value stays stable across evidence runs"
+  },
+  "upstream": {
+    "label": "upstream Pursae SDK (different project; not this plugin)",
+    "path": "/home/alha/Projects/denemelik/pursae",
+    "repo": "https://github.com/pursae/pursae.git",
+    "ref": "v0.6.6",
+    "commit": "869ab73a0e28bd1f41cf3357fcf4761d766ea4d4",
+    "commit_matches_pin": true,
+    "pinned_commit": "869ab73a0e28bd1f41cf3357fcf4761d766ea4d4",
+    "tags_at_head": [
+      "v0.6.6"
+    ],
+    "dirty": false,
+    "go_directives": [
+      "go 1.27.1",
+      "toolchain go1.27.4"
+    ]
+  },
+  "source": {
+    "plugin_version_in_go_mod": [
+      "go 1.27.1",
+      "toolchain go1.27.4"
+    ],
+    "build_source": "the working tree described in .plugin (git archive HEAD is NOT what was packaged)"
+  },
+  "artifact": {
+    "wasm": {
+      "file": "plugin.wasm",
+      "sha256": "aae047f6d44f7641af84d328e9b2a90eac0ad82309b769d4569ddd124cc2ee3f",
+      "size": 8945264,
+      "magic": "0061736d",
+      "target": "wasip1/wasm, c-shared reactor"
+    },
+    "package": {
+      "file": "dist/pursae-web-app-0.1.0-rc.4.zip",
+      "sha256": "476cc6ce6570ec9bf9b4964951b2eb96739b01b2b24ad7bd13b858f7c39328c7",
+      "size": 2698614,
+      "version": "0.1.0-rc.4",
+      "requires": "0.6.6",
+      "asset_count": 24,
+      "content_digest": "38a648466cb00fae629032873817fc37afe133cf1ef9d27f49abbec1f2d377ed",
+      "signature": "OK",
+      "verify_first_line": "pursae-web-app 0.1.0-rc.4 (Pursae Web App): signature OK, digest 38a648466cb00fae629032873817fc37afe133cf1ef9d27f49abbec1f2d377ed",
+      "packaged_wasm_sha256": "aae047f6d44f7641af84d328e9b2a90eac0ad82309b769d4569ddd124cc2ee3f",
+      "packaged_wasm_matches_plugin_wasm": true,
+      "zip_entry_timestamps": {
+        "unique_entry_timestamps": [
+          [
+            1980,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "format": "DOS date/time as decoded by Python's zipfile: (year, month, day, hour, minute, second)",
+        "zero_month_and_day": true,
+        "note": "upstream 'pursae plugin pack' creates every zip entry with zip.FileHeader{Name, Method} and no Modified time (wpgo/internal/plugins/package.go WritePackage), so Go's archive/zip writes 0 into the DOS date field and the entries decode as 1980-00-00 00:00. That is upstream behaviour, not patched here; it is what makes the package bytes deterministic. unzip(1) prints it as 1980-00-00."
+      }
+    },
+    "assets": [
+      {
+        "path": "assets/css/admin.css",
+        "sha256": "a9c268d9a25ffd49fd11c6399f6e5fd9a4b6280089307e55bf97a8774e531c7c",
+        "size": 26824,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/css/designer.css",
+        "sha256": "34a06226d52e891673afe9326d3f26a63fe9cb5817be8143a9c7737ae619ef08",
+        "size": 8469,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/css/install.css",
+        "sha256": "112879693502fb84bdaf574f97b8b7c9d2d8051801c551e8754f3591a28b584f",
+        "size": 985,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/css/landing.css",
+        "sha256": "87f71d417b608576696ae1ad22f468024a9c2b863ad1ca50b694462a057d29ac",
+        "size": 12788,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/css/qr.css",
+        "sha256": "f7d6d1e9654bd89ad10542fb099f23e6bfcf3cc2cf1c46a08977d1b773d3dca5",
+        "size": 287,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/css/shot-designer.css",
+        "sha256": "5d7666a5ed0d4fc779120e660f861957bb732b4026b4005667a0ef9b1caaaeba",
+        "size": 5477,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/css/studio.css",
+        "sha256": "5cd0075ece7c3926dbac5262a0f0e46d598481e5b17e949c992d9b7caa53fc55",
+        "size": 26118,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/admin-experience.js",
+        "sha256": "beb1cd6386336b281e4498ef36f6d0a2493a3d9a26eb0d497ce1fe15f4eac284",
+        "size": 13958,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/admin-landing.js",
+        "sha256": "55d62a86be22f1b201a16334cffc598cafc9843b4366e4bad1fff6dc30a64a1a",
+        "size": 16099,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/admin-live-check.js",
+        "sha256": "316e2179f3eebad46ce1d64416ab6d07d26bc5a51ff0703fa383f4ef69289ff2",
+        "size": 53671,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/admin-promotion.js",
+        "sha256": "80912e5a3351978e6fba5d3acf5fe010d483ebd8a8994993a04455f733d25961",
+        "size": 4712,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/admin-qr.js",
+        "sha256": "f6220ef400aff444bd8ae0631f02106a87eba5c51334e577925b5935e5bf303b",
+        "size": 11753,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/admin.js",
+        "sha256": "7d12bc4902b6f74ab653effb1c84095e1e7aaa4d2c5313dfa06e5c80929e372f",
+        "size": 29132,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/install-help.js",
+        "sha256": "6401e045f88084310ae4e17f1c62ad6a9f2e1c0ecef2cb7215f2025684d0c90b",
+        "size": 3989,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/install.js",
+        "sha256": "162387ab277394ed2f7e3e0c1a5a21279b9add80f530ea723e920cbf595d54df",
+        "size": 15585,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/landing-admin-lib.js",
+        "sha256": "8ecc5e29a81bfb21f23aef59f1a6939c2a1bd0be9d824b62dce0d6fb80e54e97",
+        "size": 4601,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/media-url.js",
+        "sha256": "6189ba4fcc874a93b147d84fca8036323d893f787e0d75a255e54a418883fe99",
+        "size": 5736,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/promotion-rules.js",
+        "sha256": "db9e43f35cbcfbc996a114ee274bc436aedbe93c805c263ce02a64954d4d9270",
+        "size": 13616,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/promotion.js",
+        "sha256": "eee07e48de2c013dffd59dfd319cbd92bf02da9b76d9739195314d8acfd2ffc9",
+        "size": 18319,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/renderer.js",
+        "sha256": "efa7581206e5edf543916c098ac7214a0de2a3a4f503b99753c2a6facd7c9500",
+        "size": 26185,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/screenshot-layout.js",
+        "sha256": "e00c99ed8db8b7a65ba97082523fd79bc9d5681907f327fb1577090da3a3c161",
+        "size": 16406,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/studio-designer.js",
+        "sha256": "438c9f8229073736a85399d024f5a67ac8421c4dec43319d5c6ab10697bdffd4",
+        "size": 13988,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/studio-public.js",
+        "sha256": "77fb699750242ffdc1f0daa1a893530db835d9a68ccbffd04a96763905c1810f",
+        "size": 13022,
+        "matches_manifest_digest": true
+      },
+      {
+        "path": "assets/js/studio-screenshot-designer.js",
+        "sha256": "950836bae38a1abff53a30e0f3bc7e1051037e31ed691a0840aae684c4ba01a3",
+        "size": 83435,
+        "matches_manifest_digest": true
+      }
+    ]
+  },
+  "toolchain": {
+    "go": "go version go1.27.4 linux/amd64",
+    "node": "v24.22.1",
+    "python": "Python 3.14.10",
+    "pursae_cli": "Pursae 0.6.6",
+    "pursae_cli_file": ".tools/bin/pursae",
+    "pursae_cli_sha256": "4bf5373ed277aba4e06b8b1d26624a03ad07bbe41c1ef60b42c203adbd736bed",
+    "node_major": "24"
+  },
+  "build": {
+    "command": "go build -trimpath -buildvcs=false -buildmode=c-shared",
+    "official_cli_command": "go build -buildmode=c-shared (wpgo/internal/plugins/pkgtool/scaffold.go)",
+    "env": {
+      "GOOS": "wasip1",
+      "GOARCH": "wasm",
+      "CGO_ENABLED": "0",
+      "GOFLAGS": ""
+    },
+    "extra_flags_vs_official_cli": [
+      "-trimpath",
+      "-buildvcs=false"
+    ],
+    "go_minimum_from_go_mod": "1.27.1",
+    "go_recommended": "1.27.4",
+    "node_minimum_major_from_make_doctor": "20",
+    "pack_command": "pursae plugin pack -dir . -wasm plugin.wasm -key <private key> -out <zip>",
+    "zip_timestamps": "fixed (1980-01-01); Ed25519 signatures are deterministic"
+  },
+  "signing": {
+    "label": "test key, not distribution",
+    "file": "rc2-test-signing.pub",
+    "stored_outside_repository": true,
+    "file_sha256": "2f9244596d6b200282ca2ffb74f007bb51410e1601799dce54e3f6eefc9cd534",
+    "ed25519_public_key_base64": "B8YEQ7OpQ1fVzJzcwJM4QwkSdmzFu7xWPhN2YdHK7GA=",
+    "fingerprint": "sha256:c509f3e2b5b4f867518b2e775aa23fdf7b6b88179aa238837c5334f8bb148dde",
+    "fingerprint_note": "sha256 over the raw 32-byte Ed25519 public key, not over the key file",
+    "distribution_key": false
+  },
+  "host": {
+    "os": "Linux-7.3.5-2-cachyos-x86_64-with-glibc2.44",
+    "system": "Linux",
+    "release": "7.3.5-2-cachyos",
+    "machine": "x86_64",
+    "uname": "Linux 7.3.5-2-cachyos x86_64",
+    "kernel_version": "#1 SMP PREEMPT_DYNAMIC Fri, 20 Nov 2026 19:34:15 +0000"
+  }
+}

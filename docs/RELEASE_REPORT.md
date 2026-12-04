@@ -1,6 +1,8 @@
 # Release report
 
-**Latest candidate:** `0.1.0-rc.3` (Web App Studio) — [docs/release/RC3_RELEASE_REPORT.md](release/RC3_RELEASE_REPORT.md), [known limitations](release/known-limitations.md), machine-generated [provenance](release/rc3/provenance.json) and [test results](release/rc3/test-results.json). Package `release/rc.3/pursae-web-app-0.1.0-rc.3.zip` (checksums in `release/rc.3/SHA256SUMS`).
+**Latest candidate:** `0.1.0-rc.4` (Web App Studio) — [docs/release/RC4_RELEASE_REPORT.md](release/RC4_RELEASE_REPORT.md), [known limitations](release/known-limitations.md), machine-generated [provenance](release/rc4/provenance.json) and [test results](release/rc4/test-results.json). Package `release/rc.4/pursae-web-app-0.1.0-rc.4.zip` (checksums in `release/rc.4/SHA256SUMS`).
+
+**Superseded:** `0.1.0-rc.3` — [docs/release/RC3_RELEASE_REPORT.md](release/RC3_RELEASE_REPORT.md) (full Studio report; superseded by post-tag findings fixed in rc.4).
 
 **Previous candidate:** `0.1.0-rc.2` — [docs/release/RC2_RELEASE_REPORT.md](release/RC2_RELEASE_REPORT.md), records in `docs/release/rc2/` and `release/rc.2/` (unchanged).
 

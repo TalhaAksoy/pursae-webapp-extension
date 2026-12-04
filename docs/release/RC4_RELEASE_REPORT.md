@@ -5,14 +5,14 @@
 | | |
 | --- | --- |
 | Plugin version | `0.1.0-rc.4` |
-| Base commit | `3c74b78` (rc.3 records) + the rc.4 change set in the working tree (uncommitted at the time of writing; the reviewer commits and tags) |
+| Candidate commit / tag | `cb7606d` / annotated tag `v0.1.0-rc.4`; an independent rebuild from a clean clone of the tag under `env -i` is byte-identical (`476cc6ce…`) |
 | Upstream Pursae | `v0.6.6`, commit `869ab73a0e28bd1f41cf3357fcf4761d766ea4d4` (pinned, unmodified) |
-| Package | `dist/pursae-web-app-0.1.0-rc.4.zip`, sha256 `476cc6ce6570ec9bf9b4964951b2eb96739b01b2b24ad7bd13b858f7c39328c7`, 2,698,614 B |
+| Package | `release/rc.4/pursae-web-app-0.1.0-rc.4.zip` (checksums `release/rc.4/SHA256SUMS`, public key `release/rc.4/rc4-test-signing.pub` = rc.2/rc.3 key), sha256 `476cc6ce6570ec9bf9b4964951b2eb96739b01b2b24ad7bd13b858f7c39328c7`, 2,698,614 B |
 | WASM | sha256 `aae047f6d44f7641af84d328e9b2a90eac0ad82309b769d4569ddd124cc2ee3f`, 8,945,264 B |
 | Signature | Ed25519, `pursae plugin verify` → **signature OK**, digest `38a648466cb00fae629032873817fc37afe133cf1ef9d27f49abbec1f2d377ed` |
 | Signing key | the rc.2/rc.3 disposable **test** key (fingerprint `sha256:c509f3e2…`) — **not a distribution key** |
 | Build environment | Go `go1.27.4 linux/amd64`, Node `v24.22.1`, `GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 go build -trimpath -buildvcs=false -buildmode=c-shared`, Linux 7.3.5 (CachyOS) |
-| Machine records | `docs/release/rc4/test-results.json` (counts parsed from real output), `docs/release/rc4/waivers.json` (empty), evidence in `docs/release/rc4/evidence/` |
+| Machine records | `docs/release/rc4/provenance.json` (generated in the clean tag clone: commit `cb7606d`, `dirty=false`), `docs/release/rc4/test-results.json` (counts parsed from real output), `docs/release/rc4/waivers.json` (empty), evidence in `docs/release/rc4/evidence/` |
 
 `v0.1.0-rc.3` (tag), `release/rc.1|rc.2|rc.3/`, `docs/release/rc2/`, `docs/release/rc3/` and
 all rc.1–rc.3 `dist/` packages are untouched (verified with `git status` before/after).
@@ -20,6 +20,9 @@ all rc.1–rc.3 `dist/` packages are untouched (verified with `git status` befor
 ---
 
 ## 1. What changed
+
+rc.4 is the complete Web App Studio candidate: the five modules, architecture, feature matrix, security assessment and browser-compatibility statements of [RC3_RELEASE_REPORT.md](RC3_RELEASE_REPORT.md) apply unchanged except for the fixes below, and **all evidence was re-run against the rc.4 package** (rc.3 numbers are history).
+
 
 rc.4 fixes the defects found by the independent post-tag audits of rc.3
 (`pursae-build-scratch/audit-rc3/designer.md` and the Phase 8d TLS-matrix
@@ -116,6 +119,6 @@ screen reader, a real CDN/reverse proxy, and distribution-trusted signing. rc.4'
 fix-specific limitations (rules-module race, non-destructive help retry, footprint
 growth) are in `docs/release/known-limitations.md` §rc.4.
 
-**Not done in this session:** no commit, tag or push; the reviewer runs
-`make provenance` at the tag. `make provenance` was exercised into `.build/` and
-produced a complete record without touching `docs/release/rc4/provenance.json`.
+Browser compatibility: automated real-browser runs use Chromium 158 (Linux); Firefox/Safari/mobile were not automated (Scenario F Firefox half skipped). The project owner's RC.2 device reports (Android Chrome, Samsung Internet, Bare Browser, desktop browsers) are owner-reported and **do not carry over** to rc.4 because the shared install controller changed; owner re-testing of rc.4 on real devices is the next step.
+
+**Not done:** no merge to `main`, no GitHub Release, no public distribution; the package is signed only with the disposable test key.
