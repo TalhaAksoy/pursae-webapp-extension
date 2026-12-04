@@ -25,7 +25,7 @@ Sections below are historical and describe the version they name.
 
 - Official Pursae v0.6.6/Linux amd64, `869ab73a0e28bd1f41cf3357fcf4761d766ea4d4`, PostgreSQL 17, Go 1.27.4, Chromium 158. The official binary matched the release's SHA256SUMS.
 - Standalone Wasm ZIP: [`dist/pursae-web-app-0.1.0-alpha.1.zip`](../dist/pursae-web-app-0.1.0-alpha.1.zip). Local alpha public key: `dist/alpha-signing.pub`. `pursae plugin verify` returned `signature OK`, content digest `ea24a34bb2c814fde81cc9a6dae55f47d147330066a2101b2a76cc54e266e9e2`, two asset digests. ZIP SHA-256: `01299bf7cc4573ee171d688a7eca9951a476cbd741ab717c9b71d9b925bee699`. ZIP has only manifest, Wasm, readme, signature and the two assets. No private key is in the project or package.
-- Separate core proposal: [`patches/pursae-v0.6.6-offline-worker.patch`](../patches/pursae-v0.6.6-offline-worker.patch). Not required for this alpha and does not ship in it. See [architecture](ARCHITECTURE.md), [permissions](SECURITY.md), [compatibility matrix](COMPATIBILITY.md) and [build/install](INSTALLATION.md).
+- Separate core proposal: [`patches/pursae-v0.6.6-offline-worker.patch`](../patches/pursae-v0.6.6-offline-worker.patch). Not required for this alpha and does not ship in it. See [architecture](ARCHITECTURE.md), [permissions](security.md), [compatibility matrix](COMPATIBILITY.md) and [build/install](INSTALLATION.md).
 
 ## Delivered
 

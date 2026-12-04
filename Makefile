@@ -119,13 +119,13 @@ verify-package-reproducibility: sdk-check ## Build the signed package twice from
 # Machine-generated evidence. Both targets only record values they measured: a
 # missing artifact, a mismatched version or a failed verification aborts them
 # instead of producing a stale report.
-provenance: ## Write docs/release/rc2/provenance.json from the built package
+provenance: ## Write docs/release/<version>/provenance.json from the built package
 	@test -n "$(PUBLIC_KEY)" && test -f "$(PUBLIC_KEY)" || { echo "error: PUBLIC_KEY=<public key> must point to an existing file" >&2; exit 1; }
 	@test -f "$(ZIP)" || { echo "error: $(ZIP) is missing; run 'make package SIGNING_KEY=...' first" >&2; exit 1; }
 	@test -f "$(WASM)" || { echo "error: $(WASM) is missing; run 'make build' first" >&2; exit 1; }
 	$(PYTHON) scripts/provenance.py
 
-report-tests: ## Run the Go/Node suites and write docs/release/rc2/test-results.json
+report-tests: ## Run the Go/Node suites and write docs/release/<version>/test-results.json
 	$(PYTHON) scripts/report_tests.py
 
 # Host/device release gates are intentionally separate; see docs/release/test-environments.md.

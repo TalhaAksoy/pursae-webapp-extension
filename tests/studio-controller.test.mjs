@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const code = fs.readFileSync(new URL('../assets/js/install.js', import.meta.url), 'utf8');
+const helpCode = fs.readFileSync(new URL('../assets/js/install-help.js', import.meta.url), 'utf8');
 const ISLAND = { v: 1, strings: { manual: { android_chrome: 'Chrome steps', ios_safari: 'Safari steps', other: 'Other steps' } } };
 
 class Element {}
@@ -69,6 +70,8 @@ function makeEnv({ secure = true, manifests = 1, links = 1, island = null, curre
     addEventListener(name, fn) { (globalListeners[name] ||= []).push(fn); },
     console,
   };
+  // The manual help dialog is a separate, lazily requested asset now.
+  vm.runInNewContext(helpCode, sandbox);
   vm.runInNewContext(code, sandbox);
   return {
     api: window.PursaeWebApp,
@@ -228,10 +231,14 @@ test('manual steps use the published per-platform strings', () => {
   assert.equal(other.text, 'Other steps');
 });
 
-test('without a Studio payload the rc.2 guidance is kept', () => {
+test('without a Studio payload the rc.2 guidance is loaded on demand', async () => {
   const env = makeEnv({ userAgent: 'Mozilla/5.0 (X11; Linux; rv:120) Gecko/20100101 Firefox/120' });
-  assert.match(env.api.manualSteps().text, /browser menu/);
+  // The always-loaded controller carries no fallback string table at all.
+  assert.equal(env.api.manualSteps().text, '');
   assert.equal(env.api.manualSteps().platform, 'firefox');
+  await env.click();
+  // No beforeinstallprompt event: the click opens the manual help dialog.
+  assert.match(env.link.replaced.textContent, /browser menu/);
 });
 
 test('the studio script is inserted from install.js own asset directory', () => {

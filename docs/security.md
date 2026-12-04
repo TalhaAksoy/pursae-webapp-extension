@@ -1,0 +1,161 @@
+# Security
+
+This file covers the rc.3 Web App Studio additions. The rc.2 audit remains in
+[docs/release/security-audit.md](release/security-audit.md); the permission set is
+unchanged, so its controls still apply.
+
+## Permission inventory — before and after
+
+`plugin.json` declares exactly the same nine permissions as rc.2 and the same one
+hook. rc.3 adds three shortcodes and three block/widget registrations; it adds no
+permission, no hook, no REST route and no outbound network access.
+
+| Permission | rc.2 | rc.3 | What it covers |
+| --- | --- | --- | --- |
+| `admin:pages` | ✓ | ✓ | the Web App admin screen |
+| `admin:scripts` | ✓ | ✓ | admin JS/CSS (now also the lazy Studio admin assets) |
+| `options:read` / `options:write` | ✓ | ✓ | the plugin's own two options only |
+| `rest:routes` | ✓ | ✓ | the one read-only public manifest route |
+| `content:filter` | ✓ | ✓ | `wp_head`, shortcodes, blocks, front asset |
+| `content:html` | ✓ | ✓ | literal manifest link / packaged front script |
+| `blocks:register` | ✓ | ✓ | install + landing + QR + banner blocks |
+| `builder:widgets` | ✓ | ✓ | the same four builder widgets |
+| `hooks` | `wp_head` | `wp_head` | unchanged |
+
+`content:html` and `admin:scripts` remain the two powerful grants; both are
+documented as such and are never granted by `--grant=all`. No posts, users, mail,
+cron, commerce, telemetry or `pwa:offline` permission. No new Go module
+dependency (the QR encoder is vendored).
+
+## Storage
+
+| Data | Where | Limit | Notes |
+| --- | --- | --- | --- |
+| Core app configuration (draft + published + identity) | `plugin_pursae_web_app_state` | plugin reader refuses > 96,000 B (`internal/config/config.go:350`); core caps one option at 1 MiB | unchanged rc.2 JSON, schema 1 |
+| Studio configuration (draft + published, generated QR SVG, screenshot designs) | `plugin_pursae_web_app_studio` | 64 KiB whole option (`internal/studio/studio.go:27`), enforced by `studio.Encode` | independent of the core state, so rc.2 cannot drop it |
+| Promotion suppression | browser `localStorage`/`sessionStorage` | tiny key/value markers | no cookies, no server copy |
+
+Both options live in the plugin's own namespace (`wasm:pursae-web-app:…`). The
+plugin can read only its own options plus a fixed core allow-list, and can write
+only its own namespace. A publish writes the core option first and the Studio
+option second; a failed second write leaves the previous published Studio state
+untouched (`publish.go`).
+
+## Admin write controls
+
+Every Studio save/publish is the existing admin POST: core CSRF nonce +
+`manage_options` + the stored-state revision guard. A stale tab is rejected, not
+silently applied. This is still not a distributed compare-and-swap.
+Media Library writes (screenshot save) use the current administrator's core REST
+capability and nonce; the plugin exposes no upload endpoint of its own. The
+landing-page "Create page" action uses the administrator's own `POST /wp/v2/pages`
+session after a confirmed slug check.
+
+## Per-module threat model
+
+### Installation Designer
+
+* **Public data**: one `<script type="application/json" id="pwa-studio-data">`
+  island, escaped by `encoding/json` (so `<`, `>`, `&` cannot close the element),
+  emitted only while a public module is published.
+* **DOM construction**: `createElement`/`textContent`/`setAttribute` only; no
+  `innerHTML`, `eval`, `Function`, `blob:` URL or user CSS string. Colours are
+  validated `#rrggbb` and set one CSS custom property at a time; radius is a
+  bounded number.
+* **Install action**: the browser prompt is called only inside a user click, and
+  the event is dropped before the call so it cannot be replayed. The interface
+  never imitates browser chrome and never auto-opens.
+* **Failure**: a blocked lazy script falls back to rc.2's manual help.
+
+### Screenshot Designer
+
+* **Input**: local file or Media Library image only; cross-origin URLs are
+  refused by the shared validator. PNG/JPEG header is checked for 25 MiB and
+  40 MP **before decoding**; corrupt images are rejected at decode.
+* **Output**: canvas → Blob → explicit upload through core REST with the admin's
+  cookie + nonce. No plugin upload endpoint, no server-side image decoding of
+  administrator files, no filename/path supplied by the client.
+* **Form payload**: validated and clamped server-side; unvalidated values never
+  reach CSS.
+
+### Landing Page
+
+* **Rendering**: server-side, HTML-escaped; text is bounded (headline/intro/FAQ/
+  description) and control characters are refused.
+* **Support URL**: empty, `https`, same-origin absolute/path, or one strict
+  `mailto:` address; `javascript:`, `data:`, protocol-relative URLs, userinfo and
+  control characters are refused (`internal/config/config.go` `SupportURL`,
+  covered by tests). The QR slot is the verified published artifact.
+* **Page creation**: explicit and confirmed, through the administrator's own core
+  REST session; slug conflicts are refused.
+* **CSS**: `landing.css` is a package file inserted lazily; no administrator
+  stylesheet or inline `<style>`.
+
+### QR Code Generator
+
+* **Server-generated only**: the public SVG comes from the vendored encoder, not
+  from administrator markup. `internal/qr.Allowed` accepts only the exact output
+  grammar (fixed elements/attributes, numeric viewBox, no scripts, no external
+  references, no event attributes) and `Verify` re-encodes the stored URL and
+  compares the matrix before inlining.
+* **Target URL**: derived from the site's own address/config, `http(s)` only,
+  IDN hosts Punycode-encoded; no `javascript:`/`data:` target.
+* **Exports**: happen in the administrator's browser from the published
+  artifact; no server-side file serving of arbitrary paths.
+* **Budgets**: SVG ≤ 8 KiB, error-correction level and quiet zone validated.
+
+### Smart Install Banner
+
+* **No new surface**: it consumes the same published JSON island and the same
+  renderer; the inline placement is a reserved server-rendered slot.
+* **No network, cookies, fingerprinting or analytics**; suppression uses only
+  `localStorage`/`sessionStorage` markers, every access in `try/catch`.
+* **No auto prompt**: `prompt()` only from the banner's own install click; the
+  banner never takes focus.
+* **Path rules** are evaluated against the site base path, with hard exclusions
+  for admin/login/REST/checkout/account paths.
+
+## CSP compatibility (enforced)
+
+Verified on the fixture with `csp_mode=enforce`:
+
+* The plugin's own static `<script>`/`<link>` tags are emitted by the host with
+  its nonce.
+* Lazy Studio assets are inserted with `document.createElement('script')` from
+  the already-trusted `install.js`, which `'strict-dynamic'` allows; no nonce is
+  invented and no inline script is added.
+* The JSON island is `type="application/json"`, not executable.
+* Styles are external package files; the plugin adds no inline `<style>` and no
+  inline event handlers.
+* QR output is inline `<svg>` with no script or external reference.
+
+## Residual risks
+
+* `content:html` / `admin:scripts` remain powerful; grant them only to a trusted
+  signed package.
+* The Studio is administrator-authored content rendered to visitors; the design
+  surface is deliberately narrow (validated colours/numbers/text), but a
+  compromised administrator account can still publish misleading copy — that is
+  a site-ownership risk, not a plugin escape.
+* No commercial CDN, formal penetration test or physical-device audit. See
+  [known limitations](release/known-limitations.md).
+
+## rc.1-era control notes (retained)
+
+These controls were verified on the rc.1 alpha and are unchanged by rc.3:
+
+* Admin writes require the core CSRF nonce, `manage_options` and the saved-state
+  revision; shortcode/block output is static markup.
+* Admin strings are HTML-escaped, manifest data is encoded with Go JSON, and
+  browser guidance uses `textContent`. The server never performs a request to an
+  input URL.
+* Local path, upload prefix, same-origin media, file extension, dimensions,
+  per-group bounds and aspect ratio are checked. Protocol-relative URLs, query
+  tokens, dot segments, unsafe schemes and encoded path confusion are rejected.
+  Shortcut/scope URLs are explicit local paths only.
+* The Wasm save callback validates configuration, not attachment bytes; do not
+  treat imported or migrated media as independently reverified.
+* Release ZIP signatures authenticate the publisher, not the safety of code. Use
+  a trusted key verified out of band and grant the powerful permissions only to a
+  package you trust. No formal independent audit, and no security or
+  production-readiness guarantee, is made.

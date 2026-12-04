@@ -215,9 +215,13 @@ async function setPreset(page, key) {
 
 async function exportNow(page) {
   const serial = await page.evaluate(() => window.PursaeShotDesigner.state().exportSerial);
+  const started = Date.now();
   await page.click('#pwa-shot-export');
   await page.waitForFunction(expected => window.PursaeShotDesigner.state().exportSerial > expected && !!window.PursaeShotDesigner.state().exported, serial, { timeout: 30000 });
-  return page.evaluate(() => window.PursaeShotDesigner.state().exported);
+  const exported = await page.evaluate(() => window.PursaeShotDesigner.state().exported);
+  exported.exportMs = Date.now() - started;
+  console.log(`export timing: ${exported.width}x${exported.height} ${exported.mime} ${exported.exportMs} ms (click to exported state)`);
+  return exported;
 }
 
 async function downloadTo(page, file) {
@@ -339,8 +343,10 @@ try {
   assert.equal((await state(page)).source, null, 'a corrupt PNG must not become a source');
   ok('a corrupted PNG is refused at decode time');
 
+  const bigStart = Date.now();
   await pickFile(page, bigPixels);
   await page.waitForFunction(() => /40 megapixels/.test(document.querySelector('#pwa-shot-status').textContent), null, { timeout: 10000 });
+  console.log(`40 MP refusal: ${Date.now() - bigStart} ms from selecting the file to the status text (includes the harness's own setInputFiles round trip)`);
   ok('an image above 40 megapixels is refused before decoding');
 
   await pickFile(page, tooLarge);
@@ -434,6 +440,9 @@ try {
   ok('the Turkish headline is rendered into real pixels');
 
   // Presets beyond the two matrix sizes still work.
+  await setPreset(page, 'mobile-1080');
+  const phone = await exportNow(page);
+  assert.equal(`${phone.width}x${phone.height}`, '1080x1920');
   await setPreset(page, 'mobile-2160');
   const tall = await exportNow(page);
   assert.equal(`${tall.width}x${tall.height}`, '1080x2160');

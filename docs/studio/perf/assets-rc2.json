@@ -1,0 +1,30 @@
+{
+ "assets/css/admin.css": {
+  "gzip9": 3196,
+  "raw": 14485
+ },
+ "assets/css/install.css": {
+  "gzip9": 504,
+  "raw": 985
+ },
+ "assets/js/admin-experience.js": {
+  "gzip9": 3626,
+  "raw": 9713
+ },
+ "assets/js/admin-live-check.js": {
+  "gzip9": 15318,
+  "raw": 52673
+ },
+ "assets/js/admin.js": {
+  "gzip9": 7941,
+  "raw": 25428
+ },
+ "assets/js/install.js": {
+  "gzip9": 1805,
+  "raw": 4457
+ },
+ "assets/js/media-url.js": {
+  "gzip9": 2211,
+  "raw": 5736
+ }
+}

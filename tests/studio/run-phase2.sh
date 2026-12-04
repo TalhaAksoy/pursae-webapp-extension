@@ -3,9 +3,11 @@
 # into a disposable fixture and run tests/studio-designer-browser.mjs through
 # scripts/run-evidence.sh (log + sidecar in docs/studio/evidence/phase2/).
 #
-# Development harness only. It never signs anything, never touches dist/ or
-# release/, and only turns on the host's two unsigned switches for the
-# disposable instance it starts.
+# By default it builds and packs an UNSIGNED development package and turns on
+# the host's two unsigned switches for that disposable instance only. With
+# PACKAGE=<signed zip> PUBLIC_KEY=<pub> it installs that signed package through
+# the normal signed path instead (no unsigned switch, no build). It never signs
+# anything and never touches dist/ or release/.
 #
 # Required in the environment: GO, PG_BIN, and optionally
 #   AXE_SOURCE       axe-core browser bundle (required; the same variable
@@ -25,7 +27,7 @@ export GO PG_BIN PURSAE="$pursae"
 evidence=${EVIDENCE_DIR:-$root/docs/studio/evidence/phase2}
 mkdir -p "$evidence"
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/studio-phase2-XXXXXX")
+work=$(mktemp -d "$root/.build/studio-phase2-XXXXXX")
 fixture=
 cleanup() {
   if [ -n "$fixture" ] && [ -d "$fixture" ]; then
@@ -35,14 +37,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "phase2: building plugin.wasm from the working tree"
-(cd "$root" && GOFLAGS= GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 "$GO" build -trimpath -buildvcs=false -buildmode=c-shared -o "$work/plugin.wasm" .)
-
-echo "phase2: packing an unsigned development package"
-"$pursae" plugin pack -dir "$root" -wasm "$work/plugin.wasm" -out "$work/pursae-web-app-dev.zip" >&2
+source "$root/tests/studio/fixture-package.sh"
+prepare_package phase2 "$work"
 
 echo "phase2: starting a disposable fixture"
-fixture=$(PURSAE_DEV_UNSIGNED=1 PACKAGE="$work/pursae-web-app-dev.zip" bash "$root/tests/release/fixture.sh" start)
+fixture=$(bash "$root/tests/release/fixture.sh" start)
 # shellcheck disable=SC1091
 source "$fixture/env"
 
@@ -60,6 +59,6 @@ python3 "$root/tests/live.py" >"$evidence/live-prerequisite.log" 2>&1 || {
 export AXE_SOURCE
 
 export EVIDENCE_DIR="$evidence"
-EVIDENCE_NOTE="Phase 2 install-experience designer (unsigned working-tree build)" \
+EVIDENCE_NOTE="Phase 2 install-experience designer (${PACKAGE_KIND})" \
   bash "$root/scripts/run-evidence.sh" studio-designer-browser \
   node "$root/tests/studio-designer-browser.mjs"

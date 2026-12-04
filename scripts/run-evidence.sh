@@ -3,7 +3,7 @@
 #
 #   scripts/run-evidence.sh <name> <command...>
 #
-# Writes docs/release/rc2/evidence/<name>.log (stdout+stderr, credentials
+# Writes docs/release/<candidate>/evidence/<name>.log (stdout+stderr, credentials
 # scrubbed) and <name>.result.json (exact command, UTC start/end, observed exit
 # code). scripts/report_tests.py parses the log for the pass/fail counts and the
 # sidecar for the command and exit code, so no count is ever typed by hand.
@@ -12,7 +12,9 @@
 # Set-Cookie header, and any `password=` or `pwd=` form field are replaced by
 # [redacted]. The fixture `env` file is never read or copied here.
 #
-# Env: EVIDENCE_DIR (default docs/release/rc2/evidence), EVIDENCE_NOTE (free text)
+# Env: EVIDENCE_DIR (default docs/release/<candidate>/evidence, derived from the
+#      version in plugin.json so a new candidate never edits a recorded one),
+#      EVIDENCE_NOTE (free text)
 set -uo pipefail
 
 name=${1:?usage: run-evidence.sh <name> <command...>}
@@ -20,7 +22,12 @@ shift
 [ "$#" -gt 0 ] || { echo 'run-evidence.sh: no command given' >&2; exit 2; }
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-dir=${EVIDENCE_DIR:-$root/docs/release/rc2/evidence}
+dir=${EVIDENCE_DIR:-}
+if [ -z "$dir" ]; then
+  release=$(python3 "$root/scripts/release_paths.py" --root "$root") || {
+    echo 'run-evidence.sh: could not derive the release directory from plugin.json' >&2; exit 2; }
+  dir="$root/$release/evidence"
+fi
 mkdir -p "$dir"
 log="$dir/$name.log"
 sidecar="$dir/$name.result.json"

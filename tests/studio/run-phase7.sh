@@ -4,9 +4,11 @@
 # scripts/run-evidence.sh (log + sidecar in docs/studio/evidence/phase7/,
 # screenshots in screens/).
 #
-# Development harness only. It never signs anything, never touches dist/ or
-# release/, and only turns on the host's two unsigned switches for the
-# disposable instance it starts.
+# By default it builds and packs an UNSIGNED development package and turns on
+# the host's two unsigned switches for that disposable instance only. With
+# PACKAGE=<signed zip> PUBLIC_KEY=<pub> it installs that signed package through
+# the normal signed path instead (no unsigned switch, no build). It never signs
+# anything and never touches dist/ or release/.
 #
 # Required: GO, PG_BIN, AXE_SOURCE (axe-core browser bundle).
 # Optional: PURSAE, PLAYWRIGHT_MODULE, PWA_PORT, PWA_PGPORT, EVIDENCE_DIR.
@@ -36,16 +38,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "phase7: building plugin.wasm from the working tree"
-(cd "$root" && GOFLAGS= GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 "$GO" build -trimpath -buildvcs=false -buildmode=c-shared -o "$work/plugin.wasm" .)
-printf 'phase7: wasm size %s bytes\n' "$(stat -c %s "$work/plugin.wasm")"
-
-echo "phase7: packing an unsigned development package"
-"$pursae" plugin pack -dir "$root" -wasm "$work/plugin.wasm" -out "$work/pursae-web-app-dev.zip" >&2
+source "$root/tests/studio/fixture-package.sh"
+prepare_package phase7 "$work"
 
 echo "phase7: starting a disposable fixture"
-fixture=$(PURSAE_DEV_UNSIGNED=1 PWA_PORT="${PWA_PORT:-18851}" PWA_PGPORT="${PWA_PGPORT:-56751}" \
-  PACKAGE="$work/pursae-web-app-dev.zip" bash "$root/tests/release/fixture.sh" start)
+fixture=$(PWA_PORT="${PWA_PORT:-18851}" PWA_PGPORT="${PWA_PGPORT:-56751}" bash "$root/tests/release/fixture.sh" start)
 # shellcheck disable=SC1091
 source "$fixture/env"
 
@@ -75,6 +72,6 @@ $live || { echo "phase7: the installed package did not become live" >&2; exit 1;
 sleep 1
 
 export EVIDENCE_DIR="$evidence"
-EVIDENCE_NOTE="Phase 7 unified product experience visual pass (unsigned working-tree build)" \
+EVIDENCE_NOTE="Phase 7 unified product experience visual pass (${PACKAGE_KIND})" \
   bash "$root/scripts/run-evidence.sh" studio-visual-browser \
   node "$root/tests/studio-visual-browser.mjs"

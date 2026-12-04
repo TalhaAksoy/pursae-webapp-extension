@@ -1,5 +1,8 @@
 # Security audit — 2026-12-03
 
+> rc.3 keeps this rc.2 record. The current, per-module threat model is
+> [docs/security.md](../security.md).
+
 ## Permission inventory
 
 | Permission | Reason | Residual risk |

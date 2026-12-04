@@ -1,0 +1,76 @@
+{
+ "/": {
+  "cache_headers": {
+   "age": "6",
+   "content-encoding": "gzip",
+   "content-length": "2172",
+   "x-wpgo-cache": "hit"
+  },
+  "cls_max": 0.005,
+  "cls_median": 0.005,
+  "console_messages": [],
+  "domcontentloaded_ms_median": 16.2,
+  "load_ms_median": 16.45,
+  "load_ms_p95": 18.2,
+  "n": 12,
+  "plugin_request_count_median": 2.0,
+  "plugin_requests": [
+   "http://localhost:18881/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.2",
+   "http://localhost:18881/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.2"
+  ],
+  "plugin_resource_bytes": {
+   "http://localhost:18881/wp-content/plugins/pursae-web-app/assets/css/install.css": {
+    "decodedBodySize": 985,
+    "encodedBodySize": 985,
+    "transferSize": 1285
+   },
+   "http://localhost:18881/wp-content/plugins/pursae-web-app/assets/js/install.js": {
+    "decodedBodySize": 4457,
+    "encodedBodySize": 1808,
+    "transferSize": 2108
+   }
+  },
+  "request_count_median": 6.0,
+  "script_ms_median": 1.6,
+  "task_ms_median": 18.25,
+  "ttfb_ms_median": 1.2,
+  "url": "http://localhost:18881/"
+ },
+ "/plain-page/": {
+  "cache_headers": {
+   "age": "0",
+   "content-encoding": "gzip",
+   "content-length": "4220",
+   "x-wpgo-cache": "miss"
+  },
+  "cls_max": 0,
+  "cls_median": 0.0,
+  "console_messages": [],
+  "domcontentloaded_ms_median": 15.5,
+  "load_ms_median": 19.65,
+  "load_ms_p95": 22.6,
+  "n": 12,
+  "plugin_request_count_median": 2.0,
+  "plugin_requests": [
+   "http://localhost:18881/wp-content/plugins/pursae-web-app/assets/css/install.css?ver=0.1.0-rc.2",
+   "http://localhost:18881/wp-content/plugins/pursae-web-app/assets/js/install.js?ver=0.1.0-rc.2"
+  ],
+  "plugin_resource_bytes": {
+   "http://localhost:18881/wp-content/plugins/pursae-web-app/assets/css/install.css": {
+    "decodedBodySize": 985,
+    "encodedBodySize": 985,
+    "transferSize": 1285
+   },
+   "http://localhost:18881/wp-content/plugins/pursae-web-app/assets/js/install.js": {
+    "decodedBodySize": 4457,
+    "encodedBodySize": 1808,
+    "transferSize": 2108
+   }
+  },
+  "request_count_median": 7.0,
+  "script_ms_median": 1.55,
+  "task_ms_median": 20.6,
+  "ttfb_ms_median": 1.1,
+  "url": "http://localhost:18881/plain-page/"
+ }
+}

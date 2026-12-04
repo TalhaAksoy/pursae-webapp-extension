@@ -6,9 +6,12 @@ stored plugin option, the public manifest, the locked identity, the draft and th
 served media are captured exactly as they are, so a deferred or silently rewritten
 state is visible instead of being described by hand.
 
-    python3 tests/release/upgrade_rollback.py capture  /tmp/state-rc1.json
-    python3 tests/release/upgrade_rollback.py compare  /tmp/state-rc1.json /tmp/state-rc2.json
-    python3 tests/release/upgrade_rollback.py replaced-media-publish /tmp/replacement-192.png
+    python3 tests/release/upgrade_rollback.py capture  .build/state-rc1.json
+    python3 tests/release/upgrade_rollback.py compare  .build/state-rc1.json .build/state-rc2.json
+    python3 tests/release/upgrade_rollback.py replaced-media-publish .build/replacement-192.png
+
+Paths are ordinary arguments (any writable location works, including a fresh
+`mktemp -d`); `.build/` is the repository's gitignored scratch area.
 
 `replaced-media-publish` replaces an existing Media Library file (Pursae then
 serves it under `?v=`), selects that URL in the Branding step and publishes it,

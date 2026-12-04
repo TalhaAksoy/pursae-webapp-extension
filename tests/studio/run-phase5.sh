@@ -4,9 +4,11 @@
 # scripts/run-evidence.sh (log + sidecar in docs/studio/evidence/phase5/, the
 # downloaded QR files in exports/ and the screens in screens/).
 #
-# Development harness only. It never signs anything, never touches dist/ or
-# release/, and only turns on the host's two unsigned switches for the
-# disposable instance it starts.
+# By default it builds and packs an UNSIGNED development package and turns on
+# the host's two unsigned switches for that disposable instance only. With
+# PACKAGE=<signed zip> PUBLIC_KEY=<pub> it installs that signed package through
+# the normal signed path instead (no unsigned switch, no build). It never signs
+# anything and never touches dist/ or release/.
 #
 # Required in the environment: GO, PG_BIN, AXE_SOURCE (axe-core browser bundle),
 #   and zbarimg + magick for the independent decoding.
@@ -41,16 +43,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "phase5: building plugin.wasm from the working tree"
-(cd "$root" && GOFLAGS= GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 "$GO" build -trimpath -buildvcs=false -buildmode=c-shared -o "$work/plugin.wasm" .)
-printf 'phase5: wasm size %s bytes\n' "$(stat -c %s "$work/plugin.wasm")"
-
-echo "phase5: packing an unsigned development package"
-"$pursae" plugin pack -dir "$root" -wasm "$work/plugin.wasm" -out "$work/pursae-web-app-dev.zip" >&2
+source "$root/tests/studio/fixture-package.sh"
+prepare_package phase5 "$work"
 
 echo "phase5: starting a disposable fixture"
-fixture=$(PURSAE_DEV_UNSIGNED=1 PWA_PORT="${PWA_PORT:-18840}" PWA_PGPORT="${PWA_PGPORT:-56740}" \
-  PACKAGE="$work/pursae-web-app-dev.zip" bash "$root/tests/release/fixture.sh" start)
+fixture=$(PWA_PORT="${PWA_PORT:-18840}" PWA_PGPORT="${PWA_PGPORT:-56740}" bash "$root/tests/release/fixture.sh" start)
 # shellcheck disable=SC1091
 source "$fixture/env"
 
@@ -75,6 +72,6 @@ $live || { echo "phase5: the installed package did not become live" >&2; exit 1;
 sleep 1
 
 export EVIDENCE_DIR="$evidence"
-EVIDENCE_NOTE="Phase 5 QR code generator (unsigned working-tree build)" \
+EVIDENCE_NOTE="Phase 5 QR code generator (${PACKAGE_KIND})" \
   bash "$root/scripts/run-evidence.sh" studio-qr-browser \
   node "$root/tests/studio-qr-browser.mjs"

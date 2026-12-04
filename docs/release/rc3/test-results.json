@@ -1,0 +1,129 @@
+{
+  "schema": 2,
+  "generated_utc": "2026-12-04T14:14:21Z",
+  "generated_by": "scripts/report_tests.py (make report-tests)",
+  "note": "counts are parsed from real command output; nothing here is typed by hand",
+  "candidate_version": "0.1.0-rc.3",
+  "suites": {
+    "go": {
+      "command": "/home/alha/.local/opt/go1.27.4/bin/go test -json ./...",
+      "exit": 0,
+      "packages": {
+        "example.org/pursae-web-app/internal/landing": "pass",
+        "example.org/pursae-web-app": "pass",
+        "example.org/pursae-web-app/internal/config": "pass",
+        "example.org/pursae-web-app/internal/qr/coding": "skip",
+        "example.org/pursae-web-app/internal/qr/gf256": "pass",
+        "example.org/pursae-web-app/internal/qr": "pass",
+        "example.org/pursae-web-app/internal/studio": "pass"
+      },
+      "top_level": {
+        "total": 186,
+        "passed": 186,
+        "failed": 0,
+        "skipped": 0
+      },
+      "subtests": {
+        "total": 199,
+        "passed": 199,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failed_tests": [],
+      "output_tail": []
+    },
+    "node": {
+      "command": "node --test --test-reporter=tap tests/install.test.mjs tests/landing-admin.test.mjs tests/live-check.test.mjs tests/media-url.test.mjs tests/promotion.test.mjs tests/screenshot-layout.test.mjs tests/studio-controller.test.mjs tests/studio-public.test.mjs tests/studio-renderer.test.mjs",
+      "exit": 0,
+      "files": [
+        "tests/install.test.mjs",
+        "tests/landing-admin.test.mjs",
+        "tests/live-check.test.mjs",
+        "tests/media-url.test.mjs",
+        "tests/promotion.test.mjs",
+        "tests/screenshot-layout.test.mjs",
+        "tests/studio-controller.test.mjs",
+        "tests/studio-public.test.mjs",
+        "tests/studio-renderer.test.mjs"
+      ],
+      "counters": {
+        "tests": 151,
+        "pass": 151,
+        "fail": 0,
+        "skipped": 0
+      },
+      "failed_tests": [],
+      "failed_lines": [],
+      "output_tail": [
+        "  duration_ms: 0.170134",
+        "  type: 'test'",
+        "  ...",
+        "1..151",
+        "# tests 151",
+        "# suites 0",
+        "# pass 151",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# duration_ms 177.52918"
+      ]
+    }
+  },
+  "totals": {
+    "go": {
+      "total": 385,
+      "passed": 385,
+      "failed": 0,
+      "skipped": 0
+    },
+    "node": {
+      "total": 151,
+      "passed": 151,
+      "failed": 0,
+      "skipped": 0
+    },
+    "harness_checks": {
+      "passed": 0,
+      "failed": 0,
+      "note": "assertions/pages/scenarios/fields/records parsed from harness logs"
+    },
+    "harness_exit_code_only_runs": {
+      "total": 0,
+      "ok": 0,
+      "failed": 0,
+      "note": "harnesses that printed no countable results; pass/fail is the process exit code only"
+    },
+    "waived": {
+      "runs": 0,
+      "checks_passed": 0,
+      "checks_failed": 0,
+      "exit_code_only_ok": 0,
+      "exit_code_only_failed": 0,
+      "reasons": [],
+      "note": "recorded but never counted as passing"
+    },
+    "ok": true,
+    "all": {
+      "checks_passed": 536,
+      "checks_failed": 0,
+      "skipped": 0,
+      "exit_code_only_runs_ok": 0,
+      "exit_code_only_runs_failed": 0,
+      "waived_runs": 0
+    }
+  },
+  "harnesses": [],
+  "waivers_file": "docs/release/rc3/waivers.json",
+  "evidence_directory": "docs/release/rc3/evidence",
+  "package": {
+    "file": ".build/rc3/pursae-web-app-0.1.0-rc.3.zip",
+    "sha256": "a3559e501be407fc620f8efbd36d06816f26757f56ea44dae82399ee646c9599",
+    "size": 2691894,
+    "content_digest": "e5d4c5a8bb2de4e290443632608bbad313b84e44a1c19376a94dc4ce44dd84e1",
+    "signature": "OK",
+    "signing_key": "sha256:c509f3e2b5b4f867518b2e775aa23fdf7b6b88179aa238837c5334f8bb148dde",
+    "signing_key_label": "test key, not distribution",
+    "source": "docs/release/rc3/provenance.json"
+  }
+}

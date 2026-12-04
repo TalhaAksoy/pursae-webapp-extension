@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Write docs/release/rc2/test-results.json with counts COMPUTED from command output.
+"""Write docs/release/<candidate>/test-results.json with counts COMPUTED from command output.
 
 Two kinds of evidence go into the file:
 
 1. The automated suites, which this script runs itself
    (`go test -json ./...` and `node --test --test-reporter=tap tests/*.test.mjs`).
-2. Harness runs from `docs/release/rc2/evidence/*.result.json` sidecars written by
+2. Harness runs from `docs/release/<candidate>/evidence/*.result.json` sidecars written by
    `scripts/run-evidence.sh`. For every sidecar the matching `.log` is parsed and
    its pass/fail counts are counted from the log text; the sidecar only supplies
    the command and the observed exit code. Nothing is typed by hand.
@@ -15,7 +15,7 @@ a hand-added key (such as a hand-written waiver) is a hard error.
 
 A run whose log shows failures, or whose exit code is non-zero, fails the report
 and `make report-tests` exits non-zero. The only way to record a known-failing run
-without failing the report is `docs/release/rc2/waivers.json`, which names the run
+without failing the report is `docs/release/<candidate>/waivers.json`, which names the run
 and states a reviewer-visible reason. Waived runs stay in the file, are counted
 separately and never count as passing.
 
@@ -41,6 +41,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+
+sys.path.insert(0, str(ROOT / "scripts"))
+from release_paths import plugin_version, release_dir  # noqa: E402
+
+CANDIDATE_VERSION = plugin_version(ROOT)
+RELEASE_DIR = release_dir(CANDIDATE_VERSION)
+RELEASE_REL = str(RELEASE_DIR.relative_to(ROOT)) if RELEASE_DIR.is_relative_to(ROOT) else str(RELEASE_DIR)
 
 OK_LINE = re.compile(r"^ok \d+ - ")
 NOT_OK_LINE = re.compile(r"^(?:not ok|FAILED|FAIL) \d* ?-? ")
@@ -221,16 +228,17 @@ def load_waivers(path: Path) -> dict:
 
 def harness_runs(evidence: Path, waivers: dict) -> list[dict]:
     runs = []
-    for sidecar in sorted(evidence.glob("*.result.json")):
+    for sidecar in sorted(evidence.rglob("*.result.json")):
         meta = json.loads(sidecar.read_text())
         unknown = set(meta) - SIDECAR_KEYS
         if unknown:
             raise SystemExit(
                 f"report-tests: {sidecar.name} has keys {sorted(unknown)} that scripts/run-evidence.sh never writes; "
-                "sidecars must be exactly what the runner produced (waivers belong in docs/release/rc2/waivers.json)")
+                "sidecars must be exactly what the runner produced (waivers belong in docs/release/<candidate>/waivers.json)")
         if meta.get("name") in SELF_NAMES:
             continue
-        log_path = evidence / meta.get("log", sidecar.stem + ".log")
+        log_name = meta.get("log", sidecar.stem + ".log")
+        log_path = Path(log_name) if os.path.isabs(log_name) else sidecar.parent / log_name
         lines = log_path.read_text(errors="replace").splitlines() if log_path.is_file() else []
         counts = classify(lines)
         failed_by_log = counts["failed"] > 0
@@ -261,9 +269,9 @@ def harness_runs(evidence: Path, waivers: dict) -> list[dict]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--evidence", default=str(ROOT / "docs/release/rc2/evidence"))
-    parser.add_argument("--out", default=str(ROOT / "docs/release/rc2/test-results.json"))
-    parser.add_argument("--waivers", default=str(ROOT / "docs/release/rc2/waivers.json"))
+    parser.add_argument("--evidence", default=str(RELEASE_DIR / "evidence"))
+    parser.add_argument("--out", default=str(RELEASE_DIR / "test-results.json"))
+    parser.add_argument("--waivers", default=str(RELEASE_DIR / "waivers.json"))
     parser.add_argument("--skip-suites", action="store_true", help="only re-parse existing evidence")
     args = parser.parse_args()
 
@@ -354,7 +362,7 @@ def main() -> int:
     }
     # The package identity is copied from provenance.json when it exists, so the
     # two machine-generated files cannot disagree.
-    provenance = ROOT / "docs/release/rc2/provenance.json"
+    provenance = RELEASE_DIR / "provenance.json"
     if provenance.is_file():
         recorded = json.loads(provenance.read_text())
         data["package"] = {
@@ -365,7 +373,7 @@ def main() -> int:
             "signature": recorded["artifact"]["package"]["signature"],
             "signing_key": recorded["signing"]["fingerprint"],
             "signing_key_label": recorded["signing"]["label"],
-            "source": "docs/release/rc2/provenance.json",
+            "source": str(provenance.relative_to(ROOT)) if provenance.is_relative_to(ROOT) else str(provenance),
         }
 
     out = Path(args.out)

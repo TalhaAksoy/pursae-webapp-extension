@@ -341,7 +341,8 @@ change.
 * The public landing page still carries the theme's own comment form and footer
   (the fixture page is a normal page); the captures show the landing component,
   not a custom page template.
-* Version stays `0.1.0-rc.2`; the candidate bump belongs to the release step
+* Version stayed `0.1.0-rc.2` during Phase 7; Phase 8a bumped it to
+  `0.1.0-rc.3` as the release step
   (ARCHITECTURE §10.9). Nothing is signed, tagged or pushed.
 
 ## 10. Reproduce

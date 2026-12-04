@@ -15,20 +15,22 @@
     } catch { assetDir = ''; assetQuery = ''; }
   }
   const assetStyleDir = /\/js\/$/.test(assetDir) ? assetDir.replace(/js\/$/, '') + 'css/' : assetDir;
-  // Landing page styles are inserted only when the server-rendered landing
-  // markup is actually on this page: a site that does not use the landing
-  // module keeps exactly the rc.2 public asset set (docs/studio/phase4.md).
-  if (assetStyleDir && typeof document.querySelector === 'function' && document.querySelector('.pwa-landing')
-    && !document.querySelector('link[data-pwa-landing-css]')) {
+  // Styles for server-rendered Studio output are requested only when that
+  // markup is actually on the page: an all-off site keeps exactly the rc.2
+  // public asset set (docs/studio/phase4.md, phase5.md).
+  const lazyStyle = (file, selector, marker) => {
+    if (!assetStyleDir || typeof document.createElement !== 'function' || typeof document.querySelector !== 'function') return;
+    if (!document.querySelector(selector) || document.querySelector('link[' + marker + ']')) return;
     const parent = document.head || document.documentElement;
-    if (parent && typeof document.createElement === 'function' && typeof parent.appendChild === 'function') {
-      const style = document.createElement('link');
-      style.rel = 'stylesheet';
-      style.href = assetStyleDir + 'landing.css' + assetQuery;
-      style.setAttribute('data-pwa-landing-css', '');
-      parent.appendChild(style);
-    }
-  }
+    if (!parent || typeof parent.appendChild !== 'function') return;
+    const style = document.createElement('link');
+    style.rel = 'stylesheet';
+    style.href = assetStyleDir + file + assetQuery;
+    style.setAttribute(marker, '');
+    parent.appendChild(style);
+  };
+  lazyStyle('landing.css', '.pwa-landing', 'data-pwa-landing-css');
+  lazyStyle('qr.css', '.pwa-qr', 'data-pwa-qr-css');
   const links = [...document.querySelectorAll('a.pwa-install[href="#pwa-install-help"]')];
   if (!window.isSecureContext) return;
   const manifests = [...document.querySelectorAll('link[rel~="manifest"]')];
@@ -51,9 +53,6 @@
   // would suppress the native mini-infobar for nothing.
   if (!links.length && !studio) return;
 
-  const tr = /^tr(?:-|$)/i.test(document.documentElement.lang);
-  const t = (en, turkish) => tr ? turkish : en;
-  const copy = (key, fallback) => studio && studio.strings && typeof studio.strings[key] === 'string' ? studio.strings[key] : fallback;
   const modes = ['standalone', 'fullscreen', 'minimal-ui'].map(mode => matchMedia('(display-mode: ' + mode + ')'));
   let installed = false;
   let deferred = null; // the beforeinstallprompt event; consumed at most once
@@ -89,60 +88,40 @@
     const table = studio && studio.strings && studio.strings.manual;
     return table && typeof table[key] === 'string' ? table[key] : '';
   };
-  // rc.2 wording, kept for pages without a Studio payload.
-  function fallback() {
-    const ua = navigator.userAgent || '';
-    if (/FBAN|FBAV|Instagram|Line\//i.test(ua)) {
-      return t('Open this page in your regular browser, then look for an install option.',
-        'Bu sayfayı normal tarayıcınızda açın ve yükleme seçeneğini arayın.');
-    }
-    if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
-      return t('In Safari, open Share → Add to Home Screen, then confirm.',
-        'Safari’de Paylaş → Ana Ekrana Ekle seçeneğini açın ve onaylayın.');
-    }
-    if (/Android/i.test(ua)) return t('Open your browser menu and choose Install app or Add to Home screen, if available.',
-      'Tarayıcı menüsünde varsa Uygulamayı yükle veya Ana ekrana ekle seçeneğini kullanın.');
-    if (/Macintosh/i.test(ua) && /Safari/i.test(ua) && !/Chrom(e|ium)|Edg|Firefox/i.test(ua)) {
-      return t('In supported Safari versions, choose File → Add to Dock.',
-        'Destekleyen Safari sürümlerinde Dosya → Dock’a Ekle seçeneğini kullanın.');
-    }
-    return t('Look for an install icon in the address bar or an install option in the browser menu. If neither is available, use the website normally.',
-      'Adres çubuğunda yükleme simgesi veya tarayıcı menüsünde yükleme seçeneği arayın. İkisi de yoksa siteyi normal şekilde kullanın.');
-  }
   const manualSteps = () => {
     const key = platform();
-    return { platform: key, text: publishedSteps(key) || fallback() };
+    return { platform: key, text: publishedSteps(key) };
   };
-  const guidance = () => manualSteps().text;
 
-  let dialog;
-  function showHelp(trigger) {
-    if (typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) {
-      const message = document.createElement('p');
-      message.setAttribute('role', 'status');
-      message.textContent = guidance();
-      trigger.replaceWith(message);
-      return;
+  // The manual help dialog and its platform wording live in a separate file
+  // requested only when a visitor actually needs them. That keeps the rc.2
+  // string table off the critical path of every page load. A failed request is
+  // not fatal: the next click can request it again.
+  let helpPromise = null;
+  function helpOptions() {
+    // Title/close are localized by install-help.js; published Studio copy wins.
+    return { steps: publishedSteps(platform()), strings: studio && studio.strings };
+  }
+  function openHelp(trigger) {
+    if (!trigger) return;
+    if (window.PursaeInstallHelp) { window.PursaeInstallHelp.open(trigger, helpOptions()); return; }
+    if (!helpPromise) {
+      const parent = document.head || document.documentElement;
+      if (!assetDir || typeof document.createElement !== 'function' || !parent || typeof parent.appendChild !== 'function') return;
+      helpPromise = new Promise(resolve => {
+        const script = document.createElement('script');
+        script.src = assetDir + 'install-help.js' + assetQuery;
+        script.defer = true;
+        script.setAttribute('data-pwa-help', '');
+        script.addEventListener('load', () => resolve(window.PursaeInstallHelp || null));
+        script.addEventListener('error', () => resolve(null));
+        parent.appendChild(script);
+      });
     }
-    if (!dialog) {
-      dialog = document.createElement('dialog');
-      dialog.className = 'pwa-help';
-      dialog.setAttribute('aria-label', t('Installation help', 'Yükleme yardımı'));
-      const title = document.createElement('h2');
-      title.textContent = copy('title', t('Install this app', 'Bu uygulamayı yükleyin'));
-      const details = document.createElement('p');
-      details.textContent = guidance();
-      const close = document.createElement('button');
-      close.type = 'button';
-      close.textContent = copy('close', t('Close', 'Kapat'));
-      close.addEventListener('click', () => dialog.close());
-      dialog.append(title, details, close);
-      document.body.append(dialog);
-    }
-    if (!dialog.open) {
-      dialog.addEventListener('close', () => trigger.focus(), { once: true });
-      dialog.showModal();
-    }
+    helpPromise.then(help => {
+      if (help && typeof help.open === 'function') help.open(trigger, helpOptions());
+      else helpPromise = null;
+    });
   }
 
   // prompt() is called synchronously in the user gesture; the event is dropped
@@ -154,7 +133,7 @@
     const event = deferred;
     if (!event || typeof event.prompt !== 'function') {
       setState('unsupported-manual');
-      if (trigger) showHelp(trigger);
+      if (trigger) openHelp(trigger);
       return state;
     }
     deferred = null;
@@ -166,7 +145,7 @@
       setState(choice && choice.outcome === 'accepted' ? 'accepted' : 'dismissed');
     } catch {
       setState('unsupported-manual');
-      if (trigger && !installed && !standalone()) showHelp(trigger);
+      if (trigger && !installed && !standalone()) openHelp(trigger);
     }
     return state;
   }

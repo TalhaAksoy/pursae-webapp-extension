@@ -38,6 +38,44 @@ Consequence for operators: rolling back to rc.1 after having used a replaced
 Media Library file requires that extra re-save+publish step. See
 [known-limitations](known-limitations.md) item 12.
 
+## rc.2 → rc.3 (candidate; same test key)
+
+**Upgrade.** rc.2 and rc.3 are signed with the **same** disposable test key, so a
+plain install upgrades an active rc.2 installation: Pursae refuses a replacement
+only for an older version or a different signer (`../pursae/internal/server/plugins.go:1337-1345`,
+checked at `:1399-1401`). Measured on a disposable fixture: rc.2 active →
+`pursae plugin install pursae-web-app-0.1.0-rc.3.zip` printed
+`Success: Updated pursae-web-app to 0.1.0-rc.3.` (exit 0, no `--force`) and the
+plugin stayed active. No key change, no deactivate step.
+
+**State.** The core `State`/`Config` JSON shape is unchanged from rc.2. A Go test
+marshals a state with the current code, decodes it with a frozen copy of the rc.2
+struct, re-encodes it byte for byte and decodes that again with the current code
+(`internal/config/config_compat_test.go`). A published rc.2 configuration is
+therefore read unchanged by rc.3 and written in a shape rc.2 can read. Studio data
+is stored in a **separate** option, so it cannot be dropped by rc.2's core-state
+re-marshalling.
+
+**Rollback rc.3 → rc.2.** The target is an older version and must be forced
+(`--force`, with the same test key still trusted; `--force` does not skip
+signature verification). Consequences, to be measured in the candidate phase
+(8b) and currently **pending**:
+
+* The published core configuration is unchanged and rc.2 continues to serve the
+  same manifest/identity (state shape unchanged, above).
+* The Studio option is preserved byte for byte but rc.2 does not read it: the
+  designed install interface, landing page server output, inline QR and
+  promotion stop rendering. Nothing is deleted, and a later rc.3 re-upgrade sees
+  the same Studio data.
+* A page containing a shortcode rc.2 does not know
+  (`[pursae_web_app_landing]`, `[pursae_web_app_qr]`, `[pursae_web_app_banner]`)
+  is expected to render the shortcode as raw text, because rc.2 does not register
+  it. **PENDING 8b verification** — do not rely on the exact rendering until the
+  rollback run is recorded.
+* The rc.2 Publish screen still offers its own purge/recovery steps; the rc.3
+  Studio warnings (for example the QR home-change warning) disappear with the
+  Studio UI.
+
 ## Same-site upgrade (rc.1 baseline)
 
 Baseline: signed alpha.5 with a published app and separately saved draft. Recorded the entire plugin option and the public manifest, then deactivated → installed rc.1 → reactivated with the same explicit grants → restarted → cache flush.

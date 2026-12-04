@@ -1,5 +1,65 @@
 # Known limitations
 
+## rc.3 (Web App Studio)
+
+These are the rc.3-specific limitations. The rc.2 list below still applies;
+items it changes are marked.
+
+1. **Screen readers are not tested.** Automated axe checks pass and keyboard
+   behaviour is exercised in the browser harnesses, but NVDA/JAWS/VoiceOver/
+   TalkBack, forced-colours and a formal WCAG audit were not performed (external).
+   See [accessibility](../accessibility.md).
+2. **Physical devices are not verified.** Browser results for Android Chrome,
+   Samsung Internet, Bare Browser and desktop browsers are owner-reported from
+   the rc.2 cycle; no version numbers are claimed and no rc.3 device run exists.
+   Samsung Internet and macOS Safari do not show Chromium's richer install sheet —
+   a browser capability difference, not a defect. See
+   [browser compatibility](../browser-compatibility.md).
+3. **Cache purge is best effort.** Item 1 below is unchanged in substance: there
+   is still no host API for page-cache invalidation. rc.3 additionally asks the
+   core `POST /wp-json/pursae/v1/cache/purge` endpoint through the administrator's
+   own session after a successful publish and reports the outcome; a failure
+   keeps the manual Pursae Cache → Toolbox → Purge All instructions.
+4. **Studio data is a separate option that rc.2 ignores.** Rolling back to rc.2
+   preserves the stored Studio data but stops rendering the designed interface,
+   landing page, QR and promotion. Pages that use a shortcode rc.2 does not know
+   are expected to show the shortcode as raw text; **this rollback rendering is
+   pending verification in the candidate phase (8b)** and is marked pending in
+   [upgrade-and-rollback](upgrade-and-rollback.md).
+5. **Promotion suppression is per browser.** `localStorage`/`sessionStorage`
+   markers only; there is no server-side frequency capping across devices, and
+   clearing site data resets the cooldown. This is deliberate (no cookies, no
+   fingerprinting, no analytics).
+6. **Admin pages got heavier.** The always-loaded admin assets grew from
+   108,035 B raw / 32,292 B gzip (rc.2) to 127,855 B / 37,864 B because of the
+   eleven Studio sections; section-specific scripts/styles stay lazy. Public
+   pages are unaffected when modules are off. Measured in
+   [docs/studio/perf](../studio/perf/README.md).
+7. **QR limits.** The SVG budget (8 KiB) bounds the encoded URL length (192/162/
+   130/98 characters at L/M/Q/H); an internationalised host is Punycode-encoded
+   because no ECI designator is emitted; scanning depends on the visitor's camera
+   and scanner quality, which the plugin cannot verify.
+8. **Screenshot Designer.** Rendering/export happens in the administrator's
+   browser (canvas); source images are limited to 25 MiB / 40 MP, batch uploads
+   run with concurrency 1, and a cross-origin image is refused by design.
+9. **Landing page creation.** The plugin can create the page only through the
+   administrator's own core REST session and only with the shortcode as content;
+   it never edits or deletes the page afterwards, and a page cache purge is still
+   required for a published change to reach visitors.
+10. **Distribution.** The rc.2 distribution item below still applies: rc.3 is
+    signed with the same disposable test key as rc.2 and is not submitted to
+    Pursae Hub. It is not a distribution build.
+11. **Cold-cache landing-page layout shift.** The landing page's stylesheet is
+    inserted lazily by `install.js` after the server-rendered markup has painted
+    (Pursae cannot enqueue conditionally per request). On a cold first visit this
+    re-lays out the landing block: measured CLS 0.088 median / 0.185 max on `/`
+    with every module on, and 0 / 0.240 on `/app/`; blocking `landing.css`
+    removes it. The Phase 4 harness reports 0.0000 because it measures after
+    `networkidle` with the stylesheet already cached. All-off pages keep rc.2's
+    0.005. Raw data and attribution: `docs/studio/perf/README.md`.
+
+## rc.2 fundamentals
+
 1. **No automatic cache purge.** Pursae v0.6.6 exposes no Wasm host API for page-cache invalidation. A visitor with a warmed page can miss the manifest link until Pursae Cache and any proxy/CDN cache are purged. The live check detects this; instructions are in Publish.
 2. **No offline support.** No Service Worker is registered and no visitor content is cached. Offline access is outside this release; never market it as available.
 3. **Native installation varies.** Physical Android and iOS were not verified; Android rich UI was verified only in an emulator. A manifest check is not proof any browser will offer installation.

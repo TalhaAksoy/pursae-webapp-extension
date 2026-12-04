@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write docs/release/rc2/provenance.json from values measured on this machine.
+"""Write docs/release/<candidate>/provenance.json from values measured on this machine.
 
 Every field is read from a real command, a real file or a real artifact; nothing
 is typed by hand or copied from an earlier report. The script fails loudly when a
@@ -34,7 +34,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(os.environ.get("ROOT") or Path(__file__).resolve().parent.parent)
-OUT = Path(os.environ.get("OUT") or ROOT / "docs/release/rc2/provenance.json")
+
+# The release record directory is derived from the version in plugin.json, so a
+# new candidate never edits a recorded one (rc.2 -> docs/release/rc2,
+# rc.3 -> docs/release/rc3). OUT and RELEASE_DIR may still override it.
+sys.path.insert(0, str(ROOT / "scripts"))
+from release_paths import plugin_version, release_dir  # noqa: E402
+
+CANDIDATE_VERSION = plugin_version(ROOT)
+RELEASE_DIR = Path(os.environ.get("RELEASE_DIR") or release_dir(CANDIDATE_VERSION))
+OUT = Path(os.environ.get("OUT") or RELEASE_DIR / "provenance.json")
+RELEASE_REL = str(RELEASE_DIR.relative_to(ROOT)) if RELEASE_DIR.is_relative_to(ROOT) else str(RELEASE_DIR)
 WASM_FLAGS = ["-trimpath", "-buildvcs=false", "-buildmode=c-shared"]
 WASM_ENV = {
     "GOOS": "wasip1",
@@ -99,23 +109,79 @@ def toolchain(root: Path) -> tuple[dict, str]:
     }, go_bin
 
 
-# The files that actually determine the packaged bytes and the compiled module.
 # Everything else (docs, evidence, scripts, tests, the built wasm, go.work) is
-# recorded by its Git commit instead. The predicate and the note below are the
-# same list; build_inputs_files shows the concrete result.
-BUILD_INPUT_EXACT = {"plugin.json", "readme.md", "go.mod", "go.sum"}
+# recorded by its Git commit instead. The list is derived below; the note and
+# build_inputs_files show the concrete result.
 # Generated outputs: they are what this script produces, so hashing them would make
 # the recorded value change on every run instead of describing the source tree.
-GENERATED_PREFIXES = ("docs/release/rc2/evidence/",)
-GENERATED_FILES = {"docs/release/rc2/provenance.json", "docs/release/rc2/test-results.json"}
+# Derived from the same version-based release directory as OUT.
+GENERATED_PREFIXES = (RELEASE_REL + "/evidence/",)
+GENERATED_FILES = {RELEASE_REL + "/provenance.json", RELEASE_REL + "/test-results.json"}
 
 
-def is_build_input(name: str) -> bool:
-    # Test files do not reach the wasm, so they are not build inputs.
-    return name in BUILD_INPUT_EXACT or name.startswith("assets/") or (name.endswith(".go") and not name.endswith("_test.go"))
+def package_input_paths(package: Path) -> set[str]:
+    """Every packaged file except the generated wasm and the signature itself."""
+    with zipfile.ZipFile(package) as archive:
+        names = archive.namelist()
+    return {name for name in names if name not in ("plugin.wasm", "signature") and not name.endswith("/")}
 
 
-def working_tree_state(root: Path) -> dict:
+def go_source_paths(root: Path, go_bin: str) -> set[str]:
+    """Files go list compiles for the wasip1/wasm build of this module.
+
+    Uses the same environment and target as the build, so build tags select the
+    same files; dependencies outside the checkout (the SDK, GOROOT) are skipped
+    because they are recorded by the upstream commit instead.
+    """
+    env = {**os.environ, **WASM_ENV}
+    result = subprocess.run(
+        [go_bin, "list", "-deps", "-json", "."], cwd=str(root), env=env, capture_output=True, text=True
+    )
+    if result.returncode != 0:
+        die("go list -deps -json . failed; cannot derive the build-input list\n" + result.stderr.strip())
+    decoder = json.JSONDecoder()
+    text = result.stdout
+    index = 0
+    files: set[str] = set()
+    fields = (
+        "GoFiles", "CgoFiles", "CFiles", "CXXFiles", "MFiles", "HFiles", "FFiles",
+        "SFiles", "SwigFiles", "SwigCXXFiles", "SysoFiles", "EmbedFiles",
+    )
+    while index < len(text):
+        while index < len(text) and text[index].isspace():
+            index += 1
+        if index >= len(text):
+            break
+        record, index = decoder.raw_decode(text, index)
+        directory = record.get("Dir") or ""
+        if not directory:
+            continue
+        try:
+            relative = Path(directory).resolve().relative_to(root.resolve())
+        except ValueError:
+            continue  # dependency outside this checkout
+        for field in fields:
+            for name in record.get(field) or []:
+                files.add((relative / name).as_posix())
+    return files
+
+
+def build_input_files(root: Path, package: Path, go_bin: str) -> list[str]:
+    """The exact source files that determine plugin.wasm or the packaged bytes."""
+    candidates = package_input_paths(package) | go_source_paths(root, go_bin)
+    for exact in ("go.mod", "go.sum"):
+        if (root / exact).is_file():
+            candidates.add(exact)
+    files = []
+    for name in candidates:
+        if name.endswith("_test.go"):
+            continue
+        if (root / name).is_file():
+            files.append(name)
+    return sorted(files)
+
+
+def working_tree_state(root: Path, build_inputs: set[str]) -> dict:
     head = git_out("rev-parse", "HEAD")
     tree = git_out("rev-parse", "HEAD^{tree}")
     exact_tag = git("describe", "--tags", "--exact-match", "HEAD", check=False)
@@ -135,7 +201,7 @@ def working_tree_state(root: Path) -> dict:
         if name.startswith(GENERATED_PREFIXES) or name in GENERATED_FILES:
             continue
         entries.append(f"{sha256_file(path)}  {name}")
-        if is_build_input(name):
+        if name in build_inputs:
             build_entries.append(f"{sha256_file(path)}  {name}")
     worktree_digest = hashlib.sha256(("\n".join(entries) + "\n").encode()).hexdigest()
     build_digest = hashlib.sha256(("\n".join(build_entries) + "\n").encode()).hexdigest()
@@ -154,12 +220,17 @@ def working_tree_state(root: Path) -> dict:
         "build_inputs_file_count": len(build_entries),
         "build_inputs_files": [entry.split("  ", 1)[1] for entry in build_entries],
         "build_inputs_note": (
-            "every tracked or non-ignored untracked file whose name is plugin.json, readme.md, "
-            "go.mod or go.sum, that lives under assets/, or that ends with .go but not _test.go "
-            "(tests are not compiled into the wasm); build_inputs_files "
-            "is that exact list. Docs, evidence, scripts, tests, plugin.wasm and go.work are "
-            "deliberately excluded: the packaged bytes are covered by the package sha256 and the "
-            "wasm sha256 below, and those files are covered by the commit recorded above"
+            "derived, not hand-listed: every file go list compiles for the GOOS=wasip1 "
+            "GOARCH=wasm build of this module that lives inside the checkout, plus every "
+            "file inside the package except the generated plugin.wasm and the detached "
+            "signature, plus go.mod (and go.sum when present). Test files are not compiled "
+            "into the wasm, so they are excluded. Vendored licence/notice/README files "
+            "under internal/qr are not embedded and are not packaged, so they are not "
+            "inputs; the packaged file list is the authority for that. build_inputs_files "
+            "is the exact resulting list. Docs, evidence, scripts, tests, plugin.wasm and "
+            "go.work are deliberately excluded: the packaged bytes are covered by the "
+            "package sha256 and the wasm sha256 below, and those files are covered by the "
+            "commit recorded above"
         ),
         "working_tree_sha256_note": (
             "sha256 of the sorted '<sha256>  <path>' lines of every tracked and "
@@ -289,6 +360,7 @@ def main() -> None:
     ref = os.environ.get("PURSAE_REF") or "v0.6.6"
     commit = os.environ.get("PURSAE_COMMIT") or "869ab73a0e28bd1f41cf3357fcf4761d766ea4d4"
     versions, go_bin = toolchain(ROOT)
+    inputs = build_input_files(ROOT, package, go_bin)
     verification = verify_package(pursae, pub, package)
     if not verification["signature_ok"]:
         die(f"package does not verify with {pub.name}: {verification['first_line']}")
@@ -314,7 +386,7 @@ def main() -> None:
         "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "generated_by": "scripts/provenance.py (make provenance)",
         "candidate_version": version,
-        "plugin": working_tree_state(ROOT),
+        "plugin": working_tree_state(ROOT, set(inputs)),
         "upstream": upstream_state(source, ref, commit),
         "source": {
             "plugin_version_in_go_mod": module_directives(ROOT),

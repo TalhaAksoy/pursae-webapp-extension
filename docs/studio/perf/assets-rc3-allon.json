@@ -1,0 +1,18 @@
+{
+ "assets/css/install.css": {
+  "gzip9": 504,
+  "raw": 985
+ },
+ "assets/css/landing.css": {
+  "gzip9": 3536,
+  "raw": 12788
+ },
+ "assets/css/qr.css": {
+  "gzip9": 189,
+  "raw": 287
+ },
+ "assets/js/install.js": {
+  "gzip9": 3582,
+  "raw": 10541
+ }
+}

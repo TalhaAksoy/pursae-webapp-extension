@@ -1,7 +1,7 @@
 # Web App Studio — Phase 5 (QR Code Generator, spec module 4)
 
-Status: implemented on `feat/web-app-studio` (unsigned working tree, version still
-`0.1.0-rc.2`; the rc.3 bump belongs to the release step). The module adds no
+Status: implemented on `feat/web-app-studio` (unsigned working tree; the rc.3
+version bump happened later, in Phase 8a). The module adds no
 permission, no public route, no third-party service and no new Go module
 dependency.
 

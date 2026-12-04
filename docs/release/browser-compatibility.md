@@ -1,5 +1,8 @@
 # Browser and device verification
 
+> rc.3 keeps this record as the version-specific evidence. The current,
+> capability-based summary is [docs/browser-compatibility.md](../browser-compatibility.md).
+
 Test date 2026-12-03. All sites are local disposable Pursae fixtures; no production or CDN site was touched. "Native UI" means a browser-owned surface, not the plugin's simulated preview. Screenshots are in `evidence/`.
 
 | Environment | Version / mode | Manifest discovery | Native UI | Richer metadata | Launch / standalone | Status |

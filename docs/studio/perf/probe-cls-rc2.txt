@@ -1,0 +1,10 @@
+{
+ "with_install_js": {
+  "median": 0.005038293600082397,
+  "max": 0.005038293600082397
+ },
+ "install_js_aborted": {
+  "median": 0.0,
+  "max": 0
+ }
+}

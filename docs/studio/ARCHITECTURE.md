@@ -1,4 +1,27 @@
-# Web App Studio — Phase 0 architecture
+# Web App Studio — architecture
+
+> **Final status (rc.3, Phase 8).** This document started as the Phase 0 design and
+> capability study. That design was implemented in Phases 1–7 and is released as
+> `0.1.0-rc.3`. The Phase 0 findings below are kept as written, because they are
+> citations and measurements, not plans. What changed between the design and the
+> shipped code is recorded here and in the per-phase records
+> (`docs/studio/phase1.md` … `phase7.md`).
+>
+> | Phase 0 item | rc.3 outcome |
+> | --- | --- |
+> | §1c per-request enqueue is impossible → lazy insertion from the nonced controller (`'strict-dynamic'`) | implemented exactly so: `install.js` inserts `studio-public.js`, `renderer.js`, `promotion.js`, `install-help.js`, `landing.css` and `qr.css` only when the page needs them |
+> | §1b Media Library writes with the admin cookie + REST nonce, no new permission | implemented for Screenshot Designer save and Landing Page create/lookup |
+> | §3/R4 versioned sections, separate option | final shape: one separate Studio option (`plugin_pursae_web_app_studio`) with draft/published `Sections`; the core `State` is untouched (rc.2 round-trip test) |
+> | §3/R5 base controller extended, new UI lazy, rc.2 assets when everything is off | implemented, then tightened in Phase 8a: the rc.2 help text and the QR/landing styles moved to lazy files; the always-loaded `install.js` is 3,635 B gzip vs rc.2's 1,808 B (+1,827 B, under the +2 KiB target). See `docs/studio/perf/` |
+> | §10.1 best-effort `POST /wp-json/pursae/v1/cache/purge` after publish | implemented in `admin-experience.js`; failure keeps the manual Pursae Cache instructions |
+> | §10.2 Landing page: admin-supplied path, confirmed creation via core REST | implemented; the plugin never edits or deletes the page it created |
+> | §10.3 island only when a public module is enabled; all-off output byte-identical | implemented; pinned by `golden_test.go` and every browser harness |
+> | §10.4 new admin assets not enqueued globally | implemented; Phase 7 additionally grouped the eleven sections into Build · Promote · Manage |
+> | §10.5 promotion hard exclusions and suppression | implemented; Phase 7 replaced the three dismissal buttons with a configurable `×` (`page`/`session`/`cooldown`) plus a persistent "Don't show again" link and compacted the row |
+> | §10.6 QR levels/logo/quiet zone/contrast, absolute URL, home-change warning | implemented, plus Punycode for internationalised hosts and the 8 KiB SVG budget discovered in Phase 5 |
+> | §10.8 permissions unchanged | verified: `git diff v0.1.0-rc.2 -- plugin.json` changes only the version and adds three shortcode names |
+> | §10.9 next candidate `0.1.0-rc.3`, same test key | done; the rc.2 → rc.3 upgrade needs no `--force` (`docs/INSTALLATION.md`) |
+> | §9 "not verified" list | partially closed by the phase harnesses (real Chromium under enforced CSP, subdirectory probe, axe/CLS, 200 % text); physical devices, screen readers and multi-language stay open, see `docs/accessibility.md`, `docs/browser-compatibility.md`, `docs/release/known-limitations.md` |
 
 Status: Phase 0 (capability verification, baseline measurement, design). No feature code exists
 yet. Every claim below is either a **citation** (`file:line`) or a **measurement** recorded in

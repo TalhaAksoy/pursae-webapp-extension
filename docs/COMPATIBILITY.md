@@ -1,5 +1,9 @@
 # Compatibility
 
+> This is the rc.1/alpha capability matrix, kept as a historical record. The
+> rc.3 capability-based summary (with owner-reported rc.2 device results) is
+> [browser-compatibility.md](browser-compatibility.md).
+
 **Verified host:** official Pursae v0.6.6/Linux amd64 (rc.1 requires 0.6.6; v0.6.5 correctly rejected it), PostgreSQL 17, bundled default theme and a custom `.Head` theme, Pursae Cache on, loopback HTTP and a loopback HTTPS reverse proxy, and Pursae CSP mode Enforce. Browser-owned installation was observed in real desktop Chromium 158 under Xwayland and in Chrome 145 on an Android API 37 emulator. Headless Chromium diagnostics and the emulator are not physical-device evidence.
 
 | Client | Intended behavior | Evidence |

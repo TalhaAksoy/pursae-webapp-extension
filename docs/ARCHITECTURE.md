@@ -1,5 +1,8 @@
 # Architecture
 
+> This is the rc.1/alpha architecture record. The Web App Studio architecture and
+> its final rc.3 status are in [studio/ARCHITECTURE.md](studio/ARCHITECTURE.md).
+
 ## Stock Pursae: installation-only (Option A)
 
 The signed Wasm plugin uses only public v0.6.6 SDK methods. The admin writes one versioned, scoped option containing separate draft and published snapshots; the first published ID is locked across edits and unpublishing. Alpha.2 acquires same-origin Media Library URLs through inline file uploads to Pursae Media REST; alpha.1 used a native settings page, whose saved draft selections are migrated. A typed compiler normalizes paths and constructs a JSON manifest. The stable plugin REST URL is unauthenticated by design and responds with revalidation headers. There is no dependency on theme edits when a theme renders the core head.

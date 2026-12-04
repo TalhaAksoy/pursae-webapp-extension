@@ -1,0 +1,5 @@
+.pwa-qr{margin:1.5rem 0;text-align:center}
+.pwa-qr__image{display:block}
+.pwa-qr__image svg{display:block;width:100%;height:auto;max-width:320px;margin-inline:auto}
+.pwa-qr__caption{margin-top:.5rem;font-size:.9375rem}
+.pwa-qr__url{display:block;margin-top:.2rem;overflow-wrap:anywhere}
