@@ -21,7 +21,8 @@
   "shortcodes": [
     "pursae_web_app_install",
     "pursae_web_app_landing",
-    "pursae_web_app_qr"
+    "pursae_web_app_qr",
+    "pursae_web_app_banner"
   ],
   "setup": [
     {

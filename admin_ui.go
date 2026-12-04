@@ -245,6 +245,9 @@ type adminRender struct {
 	QR               studio.QR
 	QRIssues         []studio.FieldError
 	QRSaved          bool
+	Promotion        studio.Promotion
+	PromotionIssues  []studio.FieldError
+	PromotionSaved   bool
 }
 
 func renderAdminWithStudio(s config.State, st studio.State, step int, issues []string, justPublished, confirmUnpublish bool, l translator) string {
@@ -263,8 +266,8 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 	normalized, check := config.Normalize(c, u.site)
 	diff := s.Live == nil || len(check) > 0 || !equalPublication(*s.Live, normalized)
 	setup := s.Identity == ""
-	names := []string{l("Dashboard", "Pano"), l("Identity", "Kimlik"), l("Branding", "Görünüm"), l("Screenshots", "Ekran görüntüleri"), l("Installation", "Yükleme"), l("Publish", "Yayımla"), l("Install experience", "Yükleme deneyimi"), l("Screenshot designer", "Ekran görüntüsü tasarımcısı"), l("Landing page", "Açılış sayfası"), l("QR code", "QR kod")}
-	descriptions := []string{l("Create and manage your website as an installable application.", "Sitenizi yüklenebilir bir uygulama olarak oluşturun ve yönetin."), l("Choose the name and description people see when installing your app.", "Ziyaretçilerin yükleme sırasında göreceği adı ve açıklamayı belirleyin."), l("Choose an app icon, colors and launch appearance.", "Uygulama simgesini, renklerini ve açılış görünümünü seçin."), l("Show visitors what they can do in your app.", "Ziyaretçilere uygulamanızda neler yapabileceklerini gösterin."), l("Choose how visitors can install your website as an application.", "Ziyaretçilerin sitenizi uygulama olarak nasıl yükleyeceğini seçin."), l("Review your app before the configuration goes live.", "Ayarları yayına almadan önce uygulamanızı gözden geçirin."), l("Design the install interface visitors see before the browser's own dialog.", "Ziyaretçilerin tarayıcının kendi penceresinden önce göreceği yükleme arayüzünü tasarlayın."), l("Turn a screenshot into a store-style promo image, entirely in this browser.", "Bir ekran görüntüsünü tamamen bu tarayıcıda mağaza tarzı tanıtım görseline dönüştürün."), l("Describe your app on a normal page, with screenshots, benefits and install instructions.", "Uygulamanızı normal bir sayfada ekran görüntüleri, avantajlar ve yükleme yönergeleriyle anlatın."), l("Create a scannable code that opens your app, and export it as SVG or PNG.", "Uygulamanızı açan okunabilir bir kod oluşturun; SVG veya PNG olarak dışa aktarın.")}
+	names := []string{l("Dashboard", "Pano"), l("Identity", "Kimlik"), l("Branding", "Görünüm"), l("Screenshots", "Ekran görüntüleri"), l("Installation", "Yükleme"), l("Publish", "Yayımla"), l("Install experience", "Yükleme deneyimi"), l("Screenshot designer", "Ekran görüntüsü tasarımcısı"), l("Landing page", "Açılış sayfası"), l("QR code", "QR kod"), l("Install promotion", "Yükleme tanıtımı")}
+	descriptions := []string{l("Create and manage your website as an installable application.", "Sitenizi yüklenebilir bir uygulama olarak oluşturun ve yönetin."), l("Choose the name and description people see when installing your app.", "Ziyaretçilerin yükleme sırasında göreceği adı ve açıklamayı belirleyin."), l("Choose an app icon, colors and launch appearance.", "Uygulama simgesini, renklerini ve açılış görünümünü seçin."), l("Show visitors what they can do in your app.", "Ziyaretçilere uygulamanızda neler yapabileceklerini gösterin."), l("Choose how visitors can install your website as an application.", "Ziyaretçilerin sitenizi uygulama olarak nasıl yükleyeceğini seçin."), l("Review your app before the configuration goes live.", "Ayarları yayına almadan önce uygulamanızı gözden geçirin."), l("Design the install interface visitors see before the browser's own dialog.", "Ziyaretçilerin tarayıcının kendi penceresinden önce göreceği yükleme arayüzünü tasarlayın."), l("Turn a screenshot into a store-style promo image, entirely in this browser.", "Bir ekran görüntüsünü tamamen bu tarayıcıda mağaza tarzı tanıtım görseline dönüştürün."), l("Describe your app on a normal page, with screenshots, benefits and install instructions.", "Uygulamanızı normal bir sayfada ekran görüntüleri, avantajlar ve yükleme yönergeleriyle anlatın."), l("Create a scannable code that opens your app, and export it as SVG or PNG.", "Uygulamanızı açan okunabilir bir kod oluşturun; SVG veya PNG olarak dışa aktarın."), l("Offer a small, dismissible install invitation only where it respects the visitor.", "Küçük ve kapatılabilir bir yükleme davetini yalnızca ziyaretçiye saygılı olduğu yerde sunun.")}
 	if step == 5 && len(issues) == 0 {
 		issues = check
 	}
@@ -301,7 +304,7 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		u.w(tabButton(0, l("Cancel", "İptal")) + `</div></div>`)
 	}
 	layoutClass := "pwa-layout"
-	if step == designStep || step == shotsStep || step == landingStep || step == qrStep {
+	if step == designStep || step == shotsStep || step == landingStep || step == qrStep || step == promotionStep {
 		layoutClass += " pwa-layout-single"
 	}
 	u.w(`<div class="` + layoutClass + `"><section class="pwa-panel" aria-label="` + esc(names[step]) + `">`)
@@ -338,6 +341,8 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		u.landing(st, v.Landing, v.LandingIssues, v.LandingSaved)
 	case qrStep:
 		u.qr(st, v.QR, v.QRIssues, v.QRSaved)
+	case promotionStep:
+		u.promotion(st, v.Promotion, v.PromotionIssues, v.PromotionSaved)
 	}
 	if step >= 1 && step <= 4 {
 		u.w(`<div class="pwa-actions"><span class="pwa-save-state" role="status">` + u.say("Editing saved draft", "Kayıtlı taslak düzenleniyor") + `</span><div class="pwa-toolbar">`)
@@ -351,7 +356,7 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		}
 		u.w(`</div></div>`)
 	}
-	if step == shotsStep || step == landingStep || step == qrStep {
+	if step == shotsStep || step == landingStep || step == qrStep || step == promotionStep {
 		u.w(`<div class="pwa-actions"><span class="pwa-save-state" role="status">` + u.say("Editing saved draft", "Kayıtlı taslak düzenleniyor") + `</span><div class="pwa-toolbar"><button type="button" class="button pwa-discard" hidden>` + u.say("Discard changes", "Değişiklikleri geri al") + `</button>`)
 		u.action("save", l("Save draft", "Taslağı kaydet"), true, ` data-save-draft`)
 		u.w(tabButton(5, l("Review & publish", "İncele ve yayımla")) + `</div></div>`)
@@ -363,7 +368,7 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		origin = l("Published configuration", "Yayımlanan ayarlar")
 	}
 	u.w(`</section>`)
-	if step != designStep && step != shotsStep && step != landingStep && step != qrStep {
+	if step != designStep && step != shotsStep && step != landingStep && step != qrStep && step != promotionStep {
 		u.preview(preview, origin)
 	}
 	u.w(`</div></div>`)

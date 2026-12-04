@@ -298,8 +298,24 @@
     controller,
     mount,
     openInstallUI,
+    // ensureRenderer lets the Phase 6 promotion load the shared renderer lazily
+    // without a second loader or a second UI implementation.
+    ensureRenderer,
     isOpen: () => !!current,
     close: () => shut(current),
     base: dir + query,
   };
+
+  // Phase 6: the Smart Install Banner is a separate lazy file, requested only
+  // when the PUBLISHED promotion is enabled. It reuses this module's renderer
+  // and openInstallUI, so install.js stays unchanged and no page without a
+  // promotion ever requests it.
+  if (data.promotion && data.promotion.enabled === true && dir
+    && !document.querySelector('script[data-pwa-promotion]')) {
+    const promotion = document.createElement('script');
+    promotion.src = dir + 'promotion.js' + query;
+    promotion.defer = true;
+    promotion.setAttribute('data-pwa-promotion', '');
+    append(promotion);
+  }
 })();

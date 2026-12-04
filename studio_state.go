@@ -62,23 +62,34 @@ type studioApp struct {
 }
 
 type studioStrings struct {
-	Install     string            `json:"install"`
-	NotNow      string            `json:"not_now"`
-	Close       string            `json:"close"`
-	Title       string            `json:"title"`
-	Benefits    string            `json:"benefits"`
-	Screenshots string            `json:"screenshots"`
-	ManualTitle string            `json:"manual_title"`
-	Unsupported string            `json:"unsupported"`
-	ViaBrowser  string            `json:"via_browser"`
-	Installed   string            `json:"installed"`
-	PrevShot    string            `json:"prev_screenshot"`
-	NextShot    string            `json:"next_screenshot"`
-	Manual      map[string]string `json:"manual"`
+	Install     string `json:"install"`
+	NotNow      string `json:"not_now"`
+	Close       string `json:"close"`
+	Title       string `json:"title"`
+	Benefits    string `json:"benefits"`
+	Screenshots string `json:"screenshots"`
+	ManualTitle string `json:"manual_title"`
+	Unsupported string `json:"unsupported"`
+	ViaBrowser  string `json:"via_browser"`
+	Installed   string `json:"installed"`
+	PrevShot    string `json:"prev_screenshot"`
+	NextShot    string `json:"next_screenshot"`
+	// Phase 6 promotion strings. The message is the honest default copy the
+	// promotion uses when the administrator leaves the optional message empty.
+	PromotionMessage string            `json:"promotion_message"`
+	Later            string            `json:"later"`
+	Never            string            `json:"never"`
+	Details          string            `json:"details"`
+	DismissChoices   string            `json:"dismiss_choices"`
+	Manual           map[string]string `json:"manual"`
 }
 
 type studioPayload struct {
-	Version   int              `json:"v"`
+	Version int `json:"v"`
+	// Base is the site base path ("" for the site root), so the browser can
+	// match the include/exclude and hard-exclusion paths relative to the site
+	// root of a subdirectory install (ARCHITECTURE §10.5).
+	Base      string           `json:"base"`
 	Design    studio.Design    `json:"design"`
 	Promotion studio.Promotion `json:"promotion"`
 	App       studioApp        `json:"app"`
@@ -123,7 +134,14 @@ func publicStrings() studioStrings {
 		Installed:  pick("Installed. Open the app from your home screen or app list.", "Yüklendi. Uygulamayı ana ekranınızdan veya uygulama listesinden açın."),
 		PrevShot:   pick("Previous screenshot", "Önceki ekran görüntüsü"),
 		NextShot:   pick("Next screenshot", "Sonraki ekran görüntüsü"),
-		Manual:     manualStrings(),
+		// Honest, non-manipulative default copy: no countdown, no urgency, no
+		// "only today". The administrator may replace it with their own line.
+		PromotionMessage: pick("Install this site as an app for quick access.", "Hızlı erişim için bu siteyi uygulama olarak yükleyin."),
+		Later:            pick("Later", "Daha sonra"),
+		Never:            pick("Don't show again", "Bir daha gösterme"),
+		Details:          pick("Details", "Ayrıntılar"),
+		DismissChoices:   pick("Dismiss options", "Kapatma seçenekleri"),
+		Manual:           manualStrings(),
 	}
 }
 
@@ -192,6 +210,7 @@ func studioHead() string {
 	}
 	payload := studioPayload{
 		Version:   1,
+		Base:      base(),
 		Design:    st.Live.Design,
 		Promotion: st.Live.Promotion,
 		App:       studioAppData(home()),

@@ -42,6 +42,10 @@ const (
 	MaxSupportURLRunes   = 512
 	MaxPaths             = 16
 	MaxPathRunes         = 128
+	// MaxPromoMessageRunes bounds the administrator's own promotion line. The
+	// copy is plain text (the renderer only ever uses textContent) and an empty
+	// value means "use the shipped honest default".
+	MaxPromoMessageRunes = 140
 )
 
 // Screenshot designer bounds. They are enforced in Go (ValidateScreenshotDesigns)
@@ -213,7 +217,10 @@ type QR struct {
 }
 
 type Promotion struct {
-	Enabled        bool     `json:"enabled"`
+	Enabled bool `json:"enabled"`
+	// Message is the optional administrator copy for the banner/card. Empty
+	// means the localized default from studioStrings.PromotionMessage.
+	Message        string   `json:"message"`
 	Placement      string   `json:"placement"`
 	OpensTemplate  string   `json:"opens_template"`
 	DelayS         int      `json:"delay_s"`
@@ -243,6 +250,10 @@ var (
 	QRPlacements        = []string{"top", "bottom", "floating", "inline", "sheet"}
 	QRTargets           = []string{"landing", "home"}
 	PromotionDevices    = []string{"all", "mobile", "desktop"}
+	// PromotionPlacements are the five respectful surfaces of spec module 5:
+	// minimal top banner, bottom banner, compact floating button, inline card
+	// (only into a [pursae_web_app_banner] placeholder) and mobile bottom sheet.
+	PromotionPlacements = []string{"top", "bottom", "floating", "inline", "sheet"}
 )
 
 // QRSizes are the PNG export presets. The stored value is the default raster
@@ -365,6 +376,10 @@ func DefaultSections() Sections {
 		QR:                QR{Level: "M", FG: "#000000", BG: "#ffffff", Size: 256, Margin: 4, Target: "home"},
 		Promotion: Promotion{
 			Placement: "bottom", OpensTemplate: "minimal", Devices: "all",
+			// Opt-in and respectful defaults: five seconds after the page view,
+			// at least one page view and one visit, native-install browsers only,
+			// three impressions and a one-week cooldown after a dismissal.
+			DelayS: 5, MinPageviews: 1, MinVisits: 1, OnlyNative: true,
 			IncludePaths: []string{}, ExcludePaths: []string{}, CooldownDays: 7, MaxImpressions: 3,
 		},
 	}

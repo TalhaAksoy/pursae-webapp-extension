@@ -157,3 +157,66 @@
 #pwa-qr-admin .pwa-qr-published dd{margin:0;overflow-wrap:anywhere}
 #pwa-qr-admin .pwa-qr-size-label{align-self:center}
 #pwa-qr-admin #pwa-qr-contrast{margin:.2rem 0 0}
+
+/* ------------------------------------------------------- Phase 6 promotion
+   Admin previews render the public promotion surface, so the stage only
+   neutralises its fixed placement while keeping every internal style. */
+.pwa-promo-previews {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+
+.pwa-promo-preview-stage {
+  position: relative;
+  min-block-size: 12rem;
+  padding: 0.75rem;
+  border: 1px dashed #c3c4c7;
+  border-radius: 8px;
+  background: #f6f7f7;
+  overflow: hidden;
+}
+
+.pwa-promo-preview-instance.pwa-promo {
+  position: static !important;
+  inset: auto !important;
+  inline-size: 100% !important;
+  max-inline-size: none !important;
+  margin: 0 !important;
+  animation: none !important;
+  box-shadow: none;
+}
+
+.pwa-promo-preview-instance .pwa-promo-float { align-items: flex-start; }
+.pwa-promo-preview-instance .pwa-promo-fab-dismiss { display: none; }
+
+/* Placement thumbnails drawn with CSS, native radio inputs stay in charge. */
+.pwa-promo-option .pwa-template-thumb {
+  position: relative;
+  display: block;
+  flex: none;
+  inline-size: 64px;
+  block-size: 44px;
+  border: 1px solid #8c8f94;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.pwa-promo-option .pwa-template-thumb::before {
+  content: "";
+  position: absolute;
+  background: #184dab;
+  border-radius: 2px;
+}
+
+.pwa-thumb-promo-top::before { inset: 4px 4px auto 4px; block-size: 9px; }
+.pwa-thumb-promo-bottom::before { inset: auto 4px 4px 4px; block-size: 9px; }
+.pwa-thumb-promo-floating::before { inset: auto 6px 6px auto; inline-size: 18px; block-size: 18px; border-radius: 50%; }
+.pwa-thumb-promo-inline::before { inset: 10px 12px; border-radius: 4px; opacity: 0.55; }
+.pwa-thumb-promo-sheet::before { inset: auto 8px 4px 8px; block-size: 18px; border-radius: 6px 6px 2px 2px; }
+
+.pwa-promotion-admin textarea {
+  inline-size: 100%;
+  font-family: inherit;
+}

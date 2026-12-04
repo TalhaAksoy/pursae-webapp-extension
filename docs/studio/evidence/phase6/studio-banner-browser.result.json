@@ -1,0 +1,14 @@
+{
+  "name": "studio-banner-browser",
+  "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/studio-banner-browser.mjs",
+  "started_utc": "2026-12-04T12:15:11Z",
+  "finished_utc": "2026-12-04T12:16:27Z",
+  "exit": 0,
+  "log": "studio-banner-browser.log",
+  "note": "Phase 6 Smart Install Banner (unsigned working-tree build)",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

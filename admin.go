@@ -58,7 +58,7 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 	}
 	revision := stateRevision(s)
 	step, _ := strconv.Atoi(r.Query["step"])
-	if step < 1 || step > qrStep {
+	if step < 1 || step > promotionStep {
 		step = 0
 	}
 	issues := []string{}
@@ -83,15 +83,18 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 	qrView := st.Draft.QR
 	var qrIssues []studio.FieldError
 	qrSaved := false
+	promotionView := st.Draft.Promotion
+	var promotionIssues []studio.FieldError
+	promotionSaved := false
 	if r.Method == "POST" {
 		action := r.Form["pwa_action"]
 		current, _ := strconv.Atoi(r.Form["pwa_step"])
 		destination, tabErr := strconv.Atoi(r.Form["pwa_tab"])
-		tab := tabErr == nil && destination >= 0 && destination <= qrStep
+		tab := tabErr == nil && destination >= 0 && destination <= promotionStep
 		changed := false
 		studioDraftOnly := false
 		corePending, pendingStudio := true, false
-		if current >= 0 && current <= qrStep {
+		if current >= 0 && current <= promotionStep {
 			step = current
 		}
 		savesDraft := (tab || action == "save" || action == "next" || action == "back" || action == "review") && current >= 1 && current <= 4
@@ -110,6 +113,9 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 		// page. The generated artifact stays a publish-time output: saving the tab
 		// only writes the inputs.
 		qrSave := action == "save" && current == qrStep
+		// The promotion tab edits the Studio draft only, guarded by the Studio
+		// revision, exactly like the other Studio tabs.
+		promotionSave := action == "save" && current == promotionStep
 		addScreenshot := action == "add_screenshot" && current == shotsStep
 		// A batch is one ordered request: the browser exports and uploads every
 		// selected design first, then posts the whole list. The server validates
@@ -266,6 +272,34 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 			studioDraftOnly = true
 			qrSaved = true
 			step = qrStep
+		case promotionSave:
+			if studioErr != nil {
+				promotionView = formPromotion(r.Form, st.Draft.Promotion)
+				issues = append(issues, l("Studio settings could not be read, so nothing was saved. Fix or remove the stored Studio value before editing the install promotion.", "Studio ayarları okunamadığı için hiçbir şey kaydedilmedi. Yükleme tanıtımını düzenlemeden önce kayıtlı Studio değerini düzeltin veya kaldırın."))
+				step = promotionStep
+				break
+			}
+			if r.Form["pwa_studio_revision"] != studioRevision(st) {
+				promotionView = formPromotion(r.Form, st.Draft.Promotion)
+				issues = append(issues, l("The saved Studio settings changed in another tab or session, or this page was opened before an update. Nothing was saved. Review the latest settings below or reload the page before trying again.", "Kayıtlı Studio ayarları başka bir sekmede veya oturumda değişti ya da bu sayfa bir güncellemeden önce açıldı. Hiçbir şey kaydedilmedi. Tekrar denemeden önce aşağıdaki son ayarları inceleyin veya sayfayı yenileyin."))
+				step = promotionStep
+				break
+			}
+			candidate := st.Draft
+			candidate.Promotion = formPromotion(r.Form, st.Draft.Promotion)
+			candidate = studio.Normalize(candidate, home())
+			promotionView = candidate.Promotion
+			promotionIssues = promotionFieldErrors(studio.ValidatePromotion(candidate.Promotion))
+			if len(promotionIssues) > 0 {
+				issues = append(issues, l("Some install promotion fields need attention. Nothing was saved; fix the marked fields and save again.", "Bazı yükleme tanıtımı alanları düzeltilmeli. Hiçbir şey kaydedilmedi; işaretli alanları düzeltip yeniden kaydedin."))
+				step = promotionStep
+				break
+			}
+			st.Draft.Promotion = candidate.Promotion
+			changed = true
+			studioDraftOnly = true
+			promotionSaved = true
+			step = promotionStep
 		case designSave:
 			// An unreadable Studio value is never overwritten by a draft save: the
 			// administrator must fix or remove it first (phase 1 contract).
@@ -442,6 +476,9 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 				if qrSaved {
 					msg = l("QR code draft saved. Nothing is public until you publish.", "QR kod taslağı kaydedildi. Yayımlayana kadar hiçbir şey herkese açık olmaz.")
 				}
+				if promotionSaved {
+					msg = l("Install promotion draft saved. Nothing is public until you publish.", "Yükleme tanıtımı taslağı kaydedildi. Yayımlayana kadar hiçbir şey herkese açık olmaz.")
+				}
 				if shotAdded {
 					msg = l("Screenshot added to the draft screenshots. Publish to include it in the manifest.", "Ekran görüntüsü taslak ekran görüntülerine eklendi. Manifeste dahil etmek için yayımlayın.")
 				}
@@ -502,11 +539,14 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 				if current == qrStep {
 					step = qrStep
 				}
+				if current == promotionStep {
+					step = promotionStep
+				}
 			}
 		}
 	}
 	return wpgo.AdminResponse{
-		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, ShotIssues: shotIssues, ShotsSaved: shotsSaved, ShotAdded: shotAdded, ShotsBatchAdded: shotsBatchAdded, Landing: landingView, LandingIssues: landingIssues, LandingSaved: landingSaved, JustPublished: justPublished, ConfirmUnpublish: confirmUnpublish, Design: designView, QR: qrView, QRIssues: qrIssues, QRSaved: qrSaved}, l),
+		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, ShotIssues: shotIssues, ShotsSaved: shotsSaved, ShotAdded: shotAdded, ShotsBatchAdded: shotsBatchAdded, Landing: landingView, LandingIssues: landingIssues, LandingSaved: landingSaved, JustPublished: justPublished, ConfirmUnpublish: confirmUnpublish, Design: designView, QR: qrView, QRIssues: qrIssues, QRSaved: qrSaved, Promotion: promotionView, PromotionIssues: promotionIssues, PromotionSaved: promotionSaved}, l),
 		Notices: notices,
 	}
 }

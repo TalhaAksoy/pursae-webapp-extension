@@ -112,6 +112,13 @@
         installed: text(strings.installed, 200) || 'Installed.',
         prev_screenshot: text(strings.prev_screenshot, 60) || 'Previous screenshot',
         next_screenshot: text(strings.next_screenshot, 60) || 'Next screenshot',
+        // Phase 6 promotion copy. The default message is honest and contains no
+        // countdown, urgency or other manipulative language.
+        promotion_message: text(strings.promotion_message, 200) || 'Install this site as an app for quick access.',
+        later: text(strings.later, 40) || 'Later',
+        never: text(strings.never, 60) || "Don't show again",
+        details: text(strings.details, 60) || 'Details',
+        dismiss_choices: text(strings.dismiss_choices, 80) || 'Dismiss options',
         manual: table,
       },
     };
@@ -434,6 +441,105 @@
     return render(raw, { platform, width }).element;
   }
 
+  // ---------------------------------------------------------------- promotion
+  // The Smart Install Banner reuses this renderer's model, design application
+  // and class names instead of introducing a second UI system. It builds the
+  // surface only; assets/js/promotion.js owns the rules, storage, dismissal and
+  // the install action. Nothing here focuses, opens or prompts anything.
+  const PROMO_PLACEMENTS = ['top', 'bottom', 'floating', 'inline', 'sheet'];
+
+  function promotionMessage(m, p) {
+    return text(p && p.message, 140) || m.strings.promotion_message;
+  }
+
+  function promoIcon(m, className) {
+    if (!m.app.icon) return null;
+    const icon = node('img', className);
+    icon.setAttribute('src', m.app.icon);
+    icon.setAttribute('alt', '');
+    icon.setAttribute('width', '40');
+    icon.setAttribute('height', '40');
+    return icon;
+  }
+
+  function dismissRow(m, className) {
+    const row = node('div', className);
+    [['page', m.strings.not_now], ['session', m.strings.later], ['never', m.strings.never]].forEach(([kind, label]) => {
+      const control = button('pwa-promo-dismiss-option', label);
+      control.setAttribute('data-pwa-promo-dismiss', kind);
+      row.append(control);
+    });
+    return row;
+  }
+
+  function promoManual(m, platform) {
+    const wrap = manualBlock(m, platform || 'other');
+    wrap.setAttribute('data-pwa-promo-manual', '');
+    return wrap;
+  }
+
+  function promoStatus() {
+    const status = statusLine();
+    status.setAttribute('data-pwa-promo-status', '');
+    return status;
+  }
+
+  // renderPromotion builds one promotion surface. Returning an element (not an
+  // object) keeps the caller trivial: promotion.js inserts it, the admin preview
+  // renders each placement with the draft data.
+  function renderPromotion(raw, options) {
+    const opts = options && typeof options === 'object' ? options : {};
+    const m = model(raw);
+    const p = raw && raw.promotion && typeof raw.promotion === 'object' ? raw.promotion : {};
+    const requested = typeof opts.placement === 'string' ? opts.placement : p.placement;
+    const placement = pick(requested, PROMO_PLACEMENTS, 'bottom');
+    const message = promotionMessage(m, p);
+    const className = 'pwa-promo pwa-promo-' + placement + ' pwa-studio-interface' + (opts.preview ? ' pwa-promo-preview-surface' : '');
+    const root = node(placement === 'floating' ? 'aside' : 'section', className);
+    root.setAttribute('data-pwa-promo', placement);
+    root.setAttribute('data-pwa-promo-surface', '');
+    root.setAttribute('role', 'region');
+    root.setAttribute('aria-label', m.strings.title);
+    applyDesign(root, m.design);
+
+    if (placement === 'floating') {
+      const wrap = node('div', 'pwa-promo-float');
+      const open = button('pwa-promo-fab');
+      open.setAttribute('data-pwa-promo-open', '');
+      const icon = promoIcon(m, 'pwa-promo-fab-icon');
+      if (icon) open.append(icon);
+      open.append(label('span', 'pwa-promo-fab-label', m.strings.install));
+      const dismiss = button('pwa-promo-fab-dismiss', '\u00d7', m.strings.dismiss_choices);
+      dismiss.setAttribute('data-pwa-promo-dismiss-toggle', '');
+      dismiss.setAttribute('aria-expanded', 'false');
+      const menu = dismissRow(m, 'pwa-promo-fab-menu');
+      menu.setAttribute('hidden', '');
+      dismiss.setAttribute('data-pwa-promo-menu', '');
+      wrap.append(open, dismiss, menu);
+      root.append(wrap);
+      return root;
+    }
+
+    const body = node('div', 'pwa-promo-body');
+    const icon = promoIcon(m, 'pwa-promo-icon');
+    if (icon) body.append(icon);
+    const textBlock = node('div', 'pwa-promo-text');
+    textBlock.append(label('h2', 'pwa-studio-title', m.app.name));
+    textBlock.append(label('p', 'pwa-studio-message', message));
+    textBlock.append(label('p', 'pwa-studio-via', m.strings.via_browser));
+    body.append(textBlock);
+
+    const actions = node('div', 'pwa-promo-actions');
+    const install = button('pwa-studio-install', m.strings.install);
+    install.setAttribute('data-pwa-promo-install', '');
+    const open = button('pwa-promo-open', m.strings.details);
+    open.setAttribute('data-pwa-promo-open', '');
+    actions.append(install, open);
+
+    root.append(body, actions, dismissRow(m, 'pwa-promo-dismiss'), promoManual(m, opts.platform), promoStatus());
+    return root;
+  }
+
   const root = typeof window !== 'undefined' ? window : globalThis;
   root.PursaeRenderer = {
     version: 2,
@@ -447,6 +553,8 @@
     isModal,
     render,
     renderDialog,
+    renderPromotion,
+    promotionPlacements: PROMO_PLACEMENTS.slice(),
     manualSteps,
     applyDesign,
   };

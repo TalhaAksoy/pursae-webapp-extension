@@ -105,6 +105,12 @@ func init() {
 	wpgo.AddShortcode("pursae_web_app_qr", qrShortcode)
 	wpgo.RegisterBlock(wpgo.Block{Name: "qr", Title: "Web App QR Code", Category: "widgets", Icon: "grid-view", Render: qrBlock})
 	wpgo.RegisterBuilderWidget(wpgo.BuilderWidget{ID: "qr", Title: "Web App QR Code", Render: qrBlock})
+	// Phase 6: the inline placement of the Smart Install Banner is the only
+	// promotion surface that renders server-side (a reserved slot); the floating
+	// banner/card is inserted by scripts only when its published rules pass.
+	wpgo.AddShortcode("pursae_web_app_banner", promotionShortcode)
+	wpgo.RegisterBlock(wpgo.Block{Name: "promotion", Title: "Web App Install Banner", Category: "widgets", Icon: "megaphone", Render: promotionBlock})
+	wpgo.RegisterBuilderWidget(wpgo.BuilderWidget{ID: "promotion", Title: "Web App Install Banner", Render: promotionBlock})
 }
 func selectField(key, label string, choices ...string) wpgo.SettingsField {
 	f := wpgo.SettingsField{ID: key, Label: label, Type: "select", Default: choices[0]}

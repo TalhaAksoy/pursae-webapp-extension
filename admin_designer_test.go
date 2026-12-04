@@ -114,8 +114,8 @@ func TestDesignerTabRendersControlsAndPayload(t *testing.T) {
 	}
 	// Ten tabs now (rc.2 six + two designers + landing page + QR code), and the
 	// created tab reports itself as current.
-	if got := strings.Count(markup, `class="pwa-tab"`); got != 10 {
-		t.Fatalf("%d tab buttons, want 10", got)
+	if got := strings.Count(markup, `class="pwa-tab"`); got != 11 {
+		t.Fatalf("%d tab buttons, want 11", got)
 	}
 	if !strings.Contains(markup, `aria-current="page">Install experience`) {
 		t.Fatal("designer tab is not marked current")

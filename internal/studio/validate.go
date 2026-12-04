@@ -237,6 +237,7 @@ func Normalize(s Sections, home string) Sections {
 	}
 
 	p := &out.Promotion
+	p.Message = clean(p.Message)
 	p.Placement = clean(p.Placement)
 	p.OpensTemplate = clean(p.OpensTemplate)
 	p.Devices = clean(p.Devices)
@@ -594,41 +595,58 @@ func Validate(s Sections, home string) []FieldError {
 	errs = append(errs, ValidateQR(s.QR, home)...)
 
 	if p := s.Promotion; p.Enabled {
-		if !Allowed(p.Placement, QRPlacements) {
-			errs = append(errs, fe("promotion.placement", "enum"))
+		errs = append(errs, ValidatePromotion(p)...)
+	}
+	return errs
+}
+
+// ValidatePromotion checks one promotion section against every limit. It is
+// split out of Validate so the admin promotion tab validates exactly the
+// section it saves, without an unrelated module blocking it.
+func ValidatePromotion(p Promotion) []FieldError {
+	var errs []FieldError
+	if !p.Enabled {
+		// A disabled promotion emits nothing publicly, so leftover values (for
+		// example a path saved before a move) must not block anything.
+		return errs
+	}
+	if !Allowed(p.Placement, PromotionPlacements) {
+		errs = append(errs, fe("promotion.placement", "enum"))
+	}
+	if !Allowed(p.OpensTemplate, DesignTemplates) {
+		errs = append(errs, fe("promotion.opens_template", "enum"))
+	}
+	if !Allowed(p.Devices, PromotionDevices) {
+		errs = append(errs, fe("promotion.devices", "enum"))
+	}
+	if !text(p.Message, MaxPromoMessageRunes) {
+		errs = append(errs, fe("promotion.message", "length"))
+	}
+	for _, field := range []struct {
+		name  string
+		value int
+		max   int
+	}{
+		{"promotion.delay_s", p.DelayS, 600},
+		{"promotion.min_pageviews", p.MinPageviews, 50},
+		{"promotion.min_visits", p.MinVisits, 50},
+		{"promotion.cooldown_days", p.CooldownDays, 365},
+		{"promotion.max_impressions", p.MaxImpressions, 20},
+	} {
+		if field.value < 0 || field.value > field.max {
+			errs = append(errs, fe(field.name, "range"))
 		}
-		if !Allowed(p.OpensTemplate, DesignTemplates) {
-			errs = append(errs, fe("promotion.opens_template", "enum"))
+	}
+	for _, group := range []struct {
+		field string
+		list  []string
+	}{{"promotion.include_paths", p.IncludePaths}, {"promotion.exclude_paths", p.ExcludePaths}} {
+		if len(group.list) > MaxPaths {
+			errs = append(errs, fe(group.field, "count"))
 		}
-		if !Allowed(p.Devices, PromotionDevices) {
-			errs = append(errs, fe("promotion.devices", "enum"))
-		}
-		for _, field := range []struct {
-			name  string
-			value int
-			max   int
-		}{
-			{"promotion.delay_s", p.DelayS, 600},
-			{"promotion.min_pageviews", p.MinPageviews, 50},
-			{"promotion.min_visits", p.MinVisits, 50},
-			{"promotion.cooldown_days", p.CooldownDays, 365},
-			{"promotion.max_impressions", p.MaxImpressions, 20},
-		} {
-			if field.value < 0 || field.value > field.max {
-				errs = append(errs, fe(field.name, "range"))
-			}
-		}
-		for _, group := range []struct {
-			field string
-			list  []string
-		}{{"promotion.include_paths", p.IncludePaths}, {"promotion.exclude_paths", p.ExcludePaths}} {
-			if len(group.list) > MaxPaths {
-				errs = append(errs, fe(group.field, "count"))
-			}
-			for i, item := range group.list {
-				if !utf8.ValidString(item) || utf8.RuneCountInString(item) > MaxPathRunes || !internalPath(item) {
-					errs = append(errs, fe(fieldIndex(group.field, i), "url"))
-				}
+		for i, item := range group.list {
+			if !utf8.ValidString(item) || utf8.RuneCountInString(item) > MaxPathRunes || !internalPath(item) {
+				errs = append(errs, fe(fieldIndex(group.field, i), "url"))
 			}
 		}
 	}

@@ -10,7 +10,8 @@
   const screenshotSection = root.querySelector('#pwa-shot-designer');
   const landingSection = root.querySelector('#pwa-landing-admin');
   const qrSection = root.querySelector('#pwa-qr-admin');
-  if (designSection || screenshotSection || landingSection || qrSection) {
+  const promotionSection = root.querySelector('#pwa-promotion-admin');
+  if (designSection || screenshotSection || landingSection || qrSection || promotionSection) {
     const self = document.currentScript;
     let dir = '', query = '';
     if (self && self.src) {
@@ -64,6 +65,12 @@
         addStyle('landing.css', 'data-pwa-landing-css');
         addScript('landing-admin-lib.js', 'data-pwa-landing-lib');
         addScript('admin-landing.js', 'data-pwa-landing-js');
+      }
+      if (promotionSection) {
+        // The promotion previews use the public renderer and stylesheet, so the
+        // admin preview and the visitor's invitation cannot drift apart.
+        addStyle('studio.css', 'data-pwa-studio-css');
+        addScript('admin-promotion.js', 'data-pwa-promotion-admin');
       }
     }
   }

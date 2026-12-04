@@ -496,3 +496,278 @@ dialog.pwa-studio-interface.pwa-studio-dialog { width: min(calc(100% - 1.5rem), 
     scroll-behavior: auto !important;
   }
 }
+
+/* ------------------------------------------------------------------ Phase 6
+   Smart Install Banner surfaces. They reuse the install-interface components
+   (.pwa-studio-interface, title/message/via, install button, manual block) and
+   add only placement. The design colours arrive as CSS custom properties from
+   the same renderer, so light/dark follows the published design theme.
+
+   Layout safety: safe-area insets are respected, --pwa-promo-offset is the
+   clamped --pwa-banner-offset a theme can set for its sticky bottom bar, and the
+   top banner starts below #wpadminbar when it is present. Nothing here pushes
+   page content except the inline slot, which the server reserves itself. */
+
+.pwa-promo {
+  z-index: 2147483000;
+  box-shadow: 0 10px 30px #0002;
+}
+
+.pwa-promo[data-pwa-promo="top"],
+.pwa-promo[data-pwa-promo="bottom"] {
+  position: fixed;
+  inset-inline: 0;
+  inline-size: min(100%, 52rem);
+  margin-inline: auto;
+  /* Enlarged text can make the row tall; it scrolls inside the surface instead
+     of clipping a dismissal control outside the viewport. */
+  max-block-size: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.pwa-promo[data-pwa-promo="top"] {
+  inset-block-start: var(--pwa-promo-top, 0px);
+  border-radius: 0 0 var(--pwa-studio-radius, 12px) var(--pwa-studio-radius, 12px);
+  border-block-start: 0;
+}
+
+.pwa-promo[data-pwa-promo="bottom"] {
+  inset-block-end: calc(env(safe-area-inset-bottom, 0px) + var(--pwa-promo-offset, 0px));
+  border-radius: var(--pwa-studio-radius, 12px) var(--pwa-studio-radius, 12px) 0 0;
+  border-block-end: 0;
+}
+
+.pwa-promo[data-pwa-promo="sheet"] {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  inline-size: min(100%, 36rem);
+  margin-inline: auto;
+  max-block-size: 82dvh;
+  overflow: auto;
+  border-radius: var(--pwa-studio-radius, 12px) var(--pwa-studio-radius, 12px) 0 0;
+  padding-block-start: 0.5rem;
+  padding-block-end: calc(env(safe-area-inset-bottom, 0px) + var(--pwa-promo-offset, 0px));
+}
+
+.pwa-promo[data-pwa-promo="floating"] {
+  position: fixed;
+  inset-inline-end: max(1rem, env(safe-area-inset-right));
+  inset-block-end: calc(1rem + env(safe-area-inset-bottom, 0px) + var(--pwa-promo-offset, 0px));
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+
+.pwa-promo[data-pwa-promo="inline"] {
+  position: static;
+  inline-size: 100%;
+}
+
+.pwa-promo-inline-slot {
+  display: block;
+}
+
+.pwa-promo .pwa-promo-body {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem max(1rem, env(safe-area-inset-left)) 0.5rem max(1rem, env(safe-area-inset-right));
+}
+
+.pwa-promo-icon {
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: calc(var(--pwa-studio-radius, 12px) / 2);
+  object-fit: cover;
+  flex: none;
+}
+
+.pwa-promo-text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: grid;
+  gap: 0.125rem;
+}
+
+.pwa-promo .pwa-studio-title {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.pwa-promo .pwa-studio-message {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.pwa-promo .pwa-studio-via {
+  margin: 0.1rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  opacity: 0.85;
+  text-align: start;
+}
+
+.pwa-promo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.5rem 0.75rem;
+  padding: 0 max(1rem, env(safe-area-inset-left)) 0.5rem max(1rem, env(safe-area-inset-right));
+}
+
+/* The "details" control opens the designed install interface; it is visibly
+   secondary to the install action. */
+.pwa-promo-open {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding: 0.55rem 1rem;
+  border: 2px solid var(--pwa-studio-accent, #184dab);
+  border-radius: var(--pwa-studio-radius, 12px);
+  background: transparent;
+  color: var(--pwa-studio-text, CanvasText);
+  font: inherit;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.pwa-promo-dismiss {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  padding: 0 max(1rem, env(safe-area-inset-left)) 0.6rem max(1rem, env(safe-area-inset-right));
+}
+
+.pwa-promo-dismiss-option {
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--pwa-studio-text, CanvasText) 28%, transparent);
+  border-radius: var(--pwa-studio-radius, 12px);
+  background: transparent;
+  color: var(--pwa-studio-text, CanvasText);
+  font: inherit;
+  font-size: 0.82rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.pwa-promo .pwa-studio-manual {
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+}
+
+.pwa-promo .pwa-studio-manual[hidden] { display: none !important; }
+
+/* Floating: the compact button opens the install details; the dismiss control
+   reveals the same three dismissal choices instead of inventing new ones. */
+.pwa-promo-float {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.pwa-promo-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 48px;
+  padding: 0.5rem 1rem 0.5rem 0.6rem;
+  border: 2px solid var(--pwa-studio-button, #184dab);
+  border-radius: 999px;
+  background: var(--pwa-studio-button, #184dab);
+  color: var(--pwa-studio-button-text, #ffffff);
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.2;
+  box-shadow: 0 8px 24px #0004;
+  cursor: pointer;
+}
+
+.pwa-promo-fab-icon {
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+
+.pwa-promo-fab-dismiss {
+  position: absolute;
+  /* Sit fully above the pill: a corner overlap would cover the end of the
+     "Install app" label, which the compact row cannot afford. */
+  inset-block-start: auto;
+  inset-block-end: calc(100% + 0.35rem);
+  inset-inline-end: 0;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--pwa-studio-text, CanvasText) 30%, transparent);
+  border-radius: 50%;
+  background: var(--pwa-studio-bg, Canvas);
+  color: var(--pwa-studio-text, CanvasText);
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pwa-promo-fab-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border-radius: var(--pwa-studio-radius, 12px);
+  background: var(--pwa-studio-bg, Canvas);
+  color: var(--pwa-studio-text, CanvasText);
+  box-shadow: 0 10px 30px #0003;
+}
+
+.pwa-promo-fab-menu[hidden] { display: none !important; }
+
+.pwa-promo-fab:focus-visible,
+.pwa-promo-fab-dismiss:focus-visible,
+.pwa-promo-open:focus-visible,
+.pwa-promo-dismiss-option:focus-visible {
+  outline: 3px solid var(--pwa-studio-accent, #bb5311);
+  outline-offset: 3px;
+}
+
+/* A short, non-blocking entrance; only opacity/transform, so it never moves the
+   page layout. Reduced-motion users get no animation at all. */
+.pwa-promo[data-pwa-promo="top"],
+.pwa-promo[data-pwa-promo="bottom"],
+.pwa-promo[data-pwa-promo="sheet"],
+.pwa-promo[data-pwa-promo="floating"] {
+  animation: pwa-promo-in 180ms ease-out;
+}
+
+@keyframes pwa-promo-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 480px) {
+  .pwa-promo .pwa-promo-body { gap: 0.6rem; }
+  .pwa-promo .pwa-studio-title { font-size: 0.98rem; }
+  .pwa-promo-actions { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-promo,
+  .pwa-promo-float,
+  .pwa-promo-fab-menu {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

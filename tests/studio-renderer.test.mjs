@@ -270,3 +270,106 @@ test('the renderer source never reaches an HTML parser or evaluator', () => {
   assert.match(css, /color-scheme/);
   assert.doesNotMatch(css, /!important\s*{[^}]*}\s*$/m);
 });
+
+// ---------------------------------------------------------- Phase 6 promotion
+
+const promoView = {
+  app: {
+    name: 'Example </script><script>alert(1)</script>',
+    short_name: 'Example',
+    description: 'An “example” app & more',
+    icon: '/wp-content/uploads/icon.png',
+    origin: 'https://example.test',
+    screenshots: { narrow: [], wide: [] },
+  },
+  design: { template: 'minimal', theme: 'dark', colors: { background: '#101010', text: '#fefefe', accent: '#ffcc00', button: '#ffcc00', button_text: '#101010' }, radius: 18, align: 'start' },
+  promotion: { enabled: true, placement: 'bottom', opens_template: 'minimal', message: 'Install <b>this</b> & that?' },
+  strings: {
+    install: 'Install app', not_now: 'Not now', close: 'Close', title: 'Install this app',
+    via_browser: 'Install via your browser', manual_title: 'How to install', unsupported: 'Manual',
+    promotion_message: 'Default honest line', later: 'Later', never: "Don't show again", details: 'Details', dismiss_choices: 'Dismiss options',
+    manual: { other: 'Open the browser menu.' },
+  },
+};
+
+const walkPromo = node => [node, ...node.children.flatMap(walkPromo)];
+const findPromo = (node, predicate) => walkPromo(node).find(predicate);
+const findAllPromo = (node, predicate) => walkPromo(node).filter(predicate);
+
+test('promotion: every placement reuses the install-interface components', () => {
+  for (const placement of ['top', 'bottom', 'floating', 'inline', 'sheet']) {
+    const el = renderer.renderPromotion(promoView, { placement });
+    assert.equal(el.tagName, placement === 'floating' ? 'ASIDE' : 'SECTION');
+    assert.ok(el.className.includes('pwa-studio-interface'), placement + ' does not reuse the shared interface class');
+    assert.ok(el.className.includes('pwa-promo-' + placement));
+    assert.equal(el.getAttribute('role'), 'region');
+    assert.equal(el.getAttribute('aria-label'), 'Install this app');
+    assert.equal(el.getAttribute('data-pwa-promo'), placement);
+    assert.equal(el.getAttribute('data-pwa-studio-theme'), 'dark');
+    assert.equal(el.style.props['--pwa-studio-bg'], '#101010');
+
+    const open = findPromo(el, node => node.attrs && node.attrs['data-pwa-promo-open'] !== undefined);
+    assert.ok(open, placement + ' has no open/details control');
+    if (placement === 'floating') {
+      assert.equal(findAllPromo(el, node => node.attrs && node.attrs['data-pwa-promo-install'] !== undefined).length, 0);
+      const kinds = findAllPromo(el, node => node.attrs && node.attrs['data-pwa-promo-dismiss'] !== undefined).map(node => node.attrs['data-pwa-promo-dismiss']);
+      assert.deepEqual(kinds, ['page', 'session', 'never'], 'floating dismissal choices');
+      continue;
+    }
+    const message = findPromo(el, node => node.className === 'pwa-studio-message');
+    assert.equal(message.textContent, 'Install <b>this</b> & that?', placement + ' message must be plain text');
+    assert.equal(findPromo(el, node => node.className === 'pwa-studio-via').textContent, 'Install via your browser');
+    const kinds = findAllPromo(el, node => node.attrs && node.attrs['data-pwa-promo-dismiss'] !== undefined).map(node => node.attrs['data-pwa-promo-dismiss']);
+    assert.deepEqual(kinds, ['page', 'session', 'never'], placement + ' dismissal choices');
+    assert.equal(findAllPromo(el, node => node.attrs && node.attrs['data-pwa-promo-install'] !== undefined).length, 1);
+    assert.equal('hidden' in findPromo(el, node => node.className === 'pwa-studio-manual').attrs, true, 'manual steps stay hidden until needed');
+  }
+});
+
+test('promotion: the floating button is a compact open control with a dismissal menu', () => {
+  const el = renderer.renderPromotion(promoView, { placement: 'floating' });
+  const open = findPromo(el, node => node.className === 'pwa-promo-fab');
+  assert.ok(open.textContent.includes('Install app'));
+  const toggle = findPromo(el, node => node.attrs && node.attrs['data-pwa-promo-dismiss-toggle'] !== undefined);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(toggle.getAttribute('aria-label'), 'Dismiss options');
+  const menu = findPromo(el, node => node.className === 'pwa-promo-fab-menu');
+  assert.equal('hidden' in menu.attrs, true);
+});
+
+test('promotion: the default copy is honest and folded into the model', () => {
+  const el = renderer.renderPromotion(Object.assign({}, promoView, { promotion: { enabled: true, placement: 'bottom' } }), {});
+  const message = findPromo(el, node => node.className === 'pwa-studio-message');
+  assert.equal(message.textContent, 'Default honest line');
+  for (const forbidden of ['Only today', 'Hurry', 'Limited time', 'countdown']) {
+    assert.equal(message.textContent.includes(forbidden), false);
+  }
+});
+
+test('promotion: an unknown placement falls back to the bottom banner', () => {
+  const el = renderer.renderPromotion(promoView, { placement: 'corner' });
+  assert.equal(el.getAttribute('data-pwa-promo'), 'bottom');
+  assert.ok(el.className.includes('pwa-promo-bottom'));
+});
+
+test('promotion: preview and data values cannot inject markup or styles', () => {
+  const evil = Object.assign({}, promoView, {
+    promotion: { enabled: true, placement: 'top', message: '"><img src=x onerror=alert(1)>' },
+    design: { template: 'minimal', theme: 'light', colors: { background: 'red; background-image:url(x)', text: '#fff' }, radius: 999 },
+  });
+  const el = renderer.renderPromotion(evil, { placement: 'top', preview: true });
+  assert.ok(el.className.includes('pwa-promo-preview-surface'));
+  assert.equal(el.style.props['--pwa-studio-bg'], undefined, 'invalid colour reached a custom property');
+  assert.equal(el.style.props['--pwa-studio-radius'], '12px', 'invalid radius was not replaced');
+  const message = findPromo(el, node => node.className === 'pwa-studio-message');
+  assert.equal(message.textContent, '"><img src=x onerror=alert(1)>');
+  assert.equal(message.children.length, 0, 'the message was parsed as markup');
+});
+
+test('promotion: renderer source never prompts, focuses or fetches', () => {
+  for (const forbidden of ['prompt(', '.focus(', 'fetch(', 'XMLHttpRequest', 'eval(']) {
+    assert.equal(source.includes(forbidden), false, 'renderer.js must not contain ' + forbidden);
+  }
+  assert.ok(typeof renderer.renderPromotion === 'function');
+  assert.deepEqual(Array.from(renderer.promotionPlacements), ['top', 'bottom', 'floating', 'inline', 'sheet']);
+});
