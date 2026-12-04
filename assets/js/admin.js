@@ -2,6 +2,43 @@
   'use strict';
   const root = document.querySelector('#pwa-admin-screen');
   if (!root || new URLSearchParams(location.search).get('page') !== 'pursae-web-app') return;
+
+  // Studio designer assets are NOT enqueued globally (docs/studio/ARCHITECTURE.md
+  // §10.4): rc.2 keeps its five admin assets on every admin screen, and the
+  // designer is inserted here only when its own section is on this page.
+  const designSection = root.querySelector('#pwa-design-designer');
+  if (designSection) {
+    const self = document.currentScript;
+    let dir = '', query = '';
+    if (self && self.src) {
+      try {
+        const asset = new URL(self.src, location.href);
+        asset.hash = '';
+        asset.pathname = asset.pathname.replace(/[^/]*$/, '');
+        dir = asset.origin + asset.pathname;
+        // Keep admin.js's own ?ver= so an upgrade is not masked by the plugin
+        // assets' one-week cache window.
+        query = asset.search;
+      } catch { dir = ''; query = ''; }
+    }
+    if (dir) {
+      const styleDir = /\/js\/$/.test(dir) ? dir.replace(/js\/$/, '') + 'css/' : dir;
+      if (!document.querySelector('link[data-pwa-designer-css]')) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = styleDir + 'designer.css' + query;
+        link.setAttribute('data-pwa-designer-css', '');
+        document.head.append(link);
+      }
+      if (!document.querySelector('script[data-pwa-designer]')) {
+        const script = document.createElement('script');
+        script.src = dir + 'studio-designer.js' + query;
+        script.defer = true;
+        script.setAttribute('data-pwa-designer', '');
+        document.head.append(script);
+      }
+    }
+  }
   // The Media Library validator is shared with the preview and the live check
   // (assets/js/media-url.js) and is bound to this site's layout, which
   // admin_ui.go renders: a subdirectory install serves uploads and REST under

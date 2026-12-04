@@ -14,6 +14,7 @@ class Dom {
     this.children = [];
     this.attrs = {};
     this.className = '';
+    this.hidden = false;
     this._text = '';
     this.style = { props: {}, setProperty(name, value) { this.props[name] = value; } };
   }
@@ -21,6 +22,7 @@ class Dom {
   get textContent() { return this._text + this.children.map(child => child.textContent).join(''); }
   setAttribute(name, value) { this.attrs[name] = String(value); }
   getAttribute(name) { return this.attrs[name]; }
+  removeAttribute(name) { delete this.attrs[name]; }
   append(...items) { this.children.push(...items); }
   set innerHTML(_) { throw new Error('innerHTML must never be assigned'); }
   get innerHTML() { throw new Error('innerHTML must never be read'); }
@@ -48,9 +50,10 @@ const view = {
     screenshots: {
       narrow: [
         { src: '/wp-content/uploads/m1.png', width: 720, height: 1280, label: 'Home <b>' },
+        { src: '/wp-content/uploads/m2.png', width: 720, height: 1280, label: 'Second' },
         { src: 'javascript:alert(1)', width: 1, height: 1 },
       ],
-      wide: [{ src: '/wp-content/uploads/d1.jpg', width: 1280, height: 720 }],
+      wide: [{ src: '/wp-content/uploads/d1.jpg', width: 1280, height: 720, label: 'Wide' }],
     },
   },
   design: {
@@ -64,16 +67,22 @@ const view = {
     show_description: true,
     show_origin: true,
     show_close: true,
-    benefits: ['Fast', 'Private', 'Offline-ready', 'Türkçe', 'ignored fifth'],
+    benefits: ['Home-screen access', 'A dedicated window', 'Türkçe', 'No app store needed', 'ignored fifth'],
     button_label: 'Get the app',
   },
   strings: {
     install: 'Install app',
+    not_now: 'Not now',
     close: 'Close',
     title: 'Install this app',
     benefits: 'What you can do',
+    screenshots: 'Screenshots',
     manual_title: 'How to install',
     unsupported: 'Use your browser menu.',
+    via_browser: 'Install via your browser',
+    installed: 'Installed.',
+    prev_screenshot: 'Previous screenshot',
+    next_screenshot: 'Next screenshot',
     manual: { ios_safari: 'In Safari, tap Share → Add to Home Screen.', other: 'Look in the browser menu.' },
   },
 };
@@ -83,33 +92,135 @@ function walk(node, visit) {
   for (const child of node.children) walk(child, visit);
 }
 
-function byClass(root, className) {
+function all(root, predicate) {
   const found = [];
-  walk(root, node => { if (node.className === className) found.push(node); });
+  walk(root, node => { if (predicate(node)) found.push(node); });
   return found;
 }
 
-test('minimal template renders every value as text, never as markup', () => {
-  const dialog = renderer.renderDialog(view);
-  assert.equal(dialog.tagName, 'DIALOG');
-  const titles = byClass(dialog, 'pwa-studio-title');
-  assert.equal(titles.length, 1);
-  assert.equal(titles[0].textContent, view.app.name, 'the payload stays literal text');
-  const description = byClass(dialog, 'pwa-studio-description')[0];
-  assert.equal(description.textContent, 'An “example” app & more');
-  const caption = byClass(dialog, 'pwa-studio-caption')[0];
-  assert.equal(caption.textContent, 'Home <b>');
-  const steps = byClass(dialog, 'pwa-studio-steps')[0];
-  assert.equal(steps.textContent, 'Look in the browser menu.');
+const byClass = (root, className) => all(root, node => node.className.split(' ').includes(className));
+const byAttr = (root, attr) => all(root, node => attr in node.attrs);
+
+test('all five templates plus auto are offered and every template renders', () => {
+  assert.deepEqual(Array.from(renderer.templates), ['minimal', 'appstore', 'sheet', 'dialog', 'banner']);
+  assert.deepEqual(Array.from(renderer.templateChoices), ['minimal', 'appstore', 'sheet', 'dialog', 'banner', 'auto']);
+  for (const template of renderer.templates) {
+    const built = renderer.render(view, { template, platform: 'ios_safari', width: 1280 });
+    assert.equal(built.template, template);
+    assert.equal(built.element.attrs['data-pwa-studio-template'], template);
+    // Every template carries exactly one install action, the visible
+    // "via your browser" label, the manual block and a status line.
+    assert.equal(byAttr(built.element, 'data-pwa-studio-install').length, 1, template + ' install action');
+    assert.equal(byClass(built.element, 'pwa-studio-via').length, 1, template + ' browser label');
+    assert.equal(byAttr(built.element, 'data-pwa-studio-manual').length, 1, template + ' manual block');
+    assert.equal(byAttr(built.element, 'data-pwa-studio-status').length, 1, template + ' status line');
+    assert.equal(byClass(built.element, 'pwa-studio-via')[0].textContent, 'Install via your browser');
+    assert.equal(byClass(built.element, 'pwa-studio-steps')[0].textContent, view.strings.manual.ios_safari);
+  }
 });
 
-test('invalid URLs and colours are dropped instead of reaching the DOM', () => {
-  const dialog = renderer.renderDialog(view);
-  const images = [];
-  walk(dialog, node => { if (node.tagName === 'IMG') images.push(node); });
-  assert.deepEqual(images.map(img => img.attrs.src), ['/wp-content/uploads/icon.png', '/wp-content/uploads/m1.png']);
-  assert.ok(!dialog.textContent.includes('javascript:'));
+test('modal templates use role=dialog and aria-modal; sheet and banner are named regions', () => {
+  const expectations = { minimal: true, appstore: true, dialog: true, sheet: false, banner: false };
+  for (const [template, modal] of Object.entries(expectations)) {
+    const built = renderer.render(view, { template, width: 1280 });
+    assert.equal(built.modal, modal, template);
+    assert.equal(built.element.tagName, modal ? 'DIALOG' : 'SECTION', template);
+    if (modal) {
+      assert.equal(built.element.attrs.role, 'dialog');
+      assert.equal(built.element.attrs['aria-modal'], 'true');
+      assert.ok(built.element.attrs['aria-labelledby']);
+      assert.equal(byClass(built.element, 'pwa-studio-title')[0].attrs.id, built.element.attrs['aria-labelledby']);
+    } else {
+      assert.equal(built.element.attrs.role, 'region');
+      assert.equal(built.element.attrs['aria-label'], view.strings.title);
+      assert.equal(built.element.attrs['aria-modal'], undefined);
+    }
+  }
+});
 
+test('a modal template always keeps its close control; a banner may omit it', () => {
+  const noClose = { ...view, design: { ...view.design, show_close: false } };
+  for (const template of ['minimal', 'appstore', 'dialog']) {
+    assert.equal(byAttr(renderer.render(noClose, { template }).element, 'data-pwa-studio-close').length, 1, template);
+  }
+  for (const template of ['sheet', 'banner']) {
+    assert.equal(byAttr(renderer.render(noClose, { template }).element, 'data-pwa-studio-close').length, 0, template);
+  }
+  const dismissable = renderer.render(view, { template: 'banner' });
+  const close = byAttr(dismissable.element, 'data-pwa-studio-close')[0];
+  // The compact banner carries an icon button with an accessible name instead of
+  // a second text button.
+  assert.equal(close.textContent, '\u00d7');
+  assert.equal(close.attrs['aria-label'], 'Close');
+});
+
+test('auto picks the narrow template below the breakpoint and the wide one above', () => {
+  const auto = { ...view, design: { ...view.design, template: 'auto', mobile_template: 'sheet', desktop_template: 'dialog' } };
+  assert.equal(renderer.render(auto, { width: 390 }).template, 'sheet');
+  assert.equal(renderer.render(auto, { width: 767 }).template, 'sheet');
+  assert.equal(renderer.render(auto, { width: 768 }).template, 'dialog');
+  assert.equal(renderer.render(auto, { width: 1280 }).template, 'dialog');
+  const flipped = { ...view, design: { ...auto.design, mobile_template: 'banner', desktop_template: 'appstore' } };
+  assert.equal(renderer.render(flipped, { width: 390 }).template, 'banner');
+  assert.equal(renderer.render(flipped, { width: 1280 }).template, 'appstore');
+  // Missing preferences fall back to the shipped sheet/dialog pair.
+  assert.equal(renderer.render({ ...view, design: { ...view.design, template: 'auto' } }, { width: 390 }).template, 'sheet');
+  assert.equal(renderer.render({ ...view, design: { ...view.design, template: 'auto' } }, { width: 1280 }).template, 'dialog');
+  // resolveTemplate is exported for the admin preview's automatic label.
+  assert.equal(renderer.resolveTemplate(auto.design, 400), 'sheet');
+  assert.equal(renderer.resolveTemplate(auto.design, 1400), 'dialog');
+});
+
+test('payload values stay literal text, never markup', () => {
+  const built = renderer.render(view, { template: 'appstore' });
+  assert.equal(byClass(built.element, 'pwa-studio-title')[0].textContent, view.app.name);
+  assert.equal(byClass(built.element, 'pwa-studio-description')[0].textContent, 'An “example” app & more');
+  // Benefits render as list items with escaped text and are capped at four.
+  const items = all(built.element, node => node.tagName === 'LI');
+  assert.deepEqual(items.map(i => i.textContent), ['Home-screen access', 'A dedicated window', 'Türkçe', 'No app store needed']);
+  const hostile = {
+    ...view,
+    design: { ...view.design, benefits: ['</li><img src=x onerror=alert(1)>', '<script>x</script>'] },
+    strings: { ...view.strings, install: '<b>Install</b>' },
+  };
+  const text = renderer.render(hostile, { template: 'minimal' }).element.textContent;
+  assert.ok(text.includes('</li><img src=x onerror=alert(1)>'), 'benefit is stored as text');
+  assert.ok(!all(renderer.render(hostile, { template: 'minimal' }).element, n => n.tagName === 'IMG').some(img => img.attrs.src === 'x'));
+});
+
+test('only safe image URLs reach the DOM and screenshots can be switched off', () => {
+  const images = all(renderer.render(view, { template: 'appstore' }).element, node => node.tagName === 'IMG');
+  const shots = images.filter(img => img.className.split(' ').includes('pwa-studio-screenshot'));
+  const sources = shots.map(img => img.attrs.src);
+  assert.ok(!sources.includes('javascript:alert(1)'), 'unsafe URL dropped');
+  assert.equal(sources.filter(src => src.includes('/wp-content/uploads/m')).length, 2);
+  for (const img of shots) {
+    assert.equal(img.attrs.loading, 'lazy');
+    assert.equal(img.attrs.decoding, 'async');
+  }
+  const off = { ...view, design: { ...view.design, show_screenshots: false, show_description: false, show_origin: false } };
+  const built = renderer.render(off, { template: 'minimal' }).element;
+  assert.equal(byClass(built, 'pwa-studio-gallery').length, 0);
+  assert.equal(all(built, node => node.tagName === 'IMG').length, 1, 'only the app icon remains');
+  assert.equal(byClass(built, 'pwa-studio-description').length, 0);
+  assert.equal(byClass(built, 'pwa-studio-origin').length, 0);
+});
+
+test('the carousel is a scroll-snap track with keyboard-reachable buttons', () => {
+  const built = renderer.render(view, { template: 'appstore' }).element;
+  const track = byAttr(built, 'data-pwa-studio-track')[0];
+  assert.equal(track.attrs.role, 'group');
+  assert.equal(track.attrs.tabindex, '0');
+  assert.equal(track.attrs['aria-label'], 'Screenshots');
+  const buttons = byAttr(built, 'data-pwa-studio-scroll');
+  assert.equal(buttons.length, 2);
+  assert.deepEqual(buttons.map(b => b.attrs['aria-label']), ['Previous screenshot', 'Next screenshot']);
+  assert.ok(buttons.every(b => b.attrs.type === 'button'));
+  const single = { ...view, app: { ...view.app, screenshots: { narrow: [view.app.screenshots.narrow[0]], wide: [] } } };
+  assert.equal(byAttr(renderer.render(single, { template: 'appstore' }).element, 'data-pwa-studio-scroll').length, 0);
+});
+
+test('invalid design values are dropped instead of reaching CSS', () => {
   const hostile = renderer.applyDesign(new Dom('div'), {
     colors: { background: 'red;}body{display:none', text: '#12345', accent: '#ffcc00' },
     radius: 999,
@@ -121,44 +232,26 @@ test('invalid URLs and colours are dropped instead of reaching the DOM', () => {
   assert.equal(hostile.style.props['--pwa-studio-accent'], '#ffcc00');
   assert.equal(hostile.style.props['--pwa-studio-radius'], '12px');
   assert.equal(hostile.attrs['data-pwa-studio-template'], 'minimal');
-  assert.equal(hostile.attrs['data-pwa-studio-align'], 'center');
+  // The fallback alignment is the shipped "start" default, not centre.
+  assert.equal(hostile.attrs['data-pwa-studio-align'], 'start');
+  const unknown = renderer.render({ ...view, design: { ...view.design, template: 'nonsense' } }, { width: 800 });
+  assert.equal(unknown.template, 'minimal');
 });
 
-test('design booleans, limits and server strings are respected', () => {
-  const off = { ...view, design: { ...view.design, show_description: false, show_screenshots: false, show_close: false, benefits: [] } };
-  const dialog = renderer.renderDialog(off);
-  assert.equal(byClass(dialog, 'pwa-studio-description').length, 0);
-  assert.equal(byClass(dialog, 'pwa-studio-shot').length, 0);
-  assert.equal(byClass(dialog, 'pwa-studio-close').length, 0);
-  assert.equal(byClass(dialog, 'pwa-studio-benefits').length, 0);
-
-  const many = { ...view, design: { ...view.design, benefits: ['1', '2', '3', '4', '5', '6'] } };
-  const lists = byClass(renderer.renderDialog(many), 'pwa-studio-benefits');
-  assert.equal(lists.length, 1, 'minimal renders one benefits list');
-  assert.equal(lists[0].children.length, 4, 'only four benefits are rendered');
-
-  const localized = renderer.renderDialog({ ...view, strings: { ...view.strings, install: 'Yükle', close: 'Kapat' } }, 'ios_safari');
-  assert.equal(byClass(localized, 'pwa-studio-install')[0].textContent, 'Get the app', 'button_label wins over the string');
+test('button label wins over the localized string and manual steps are keyed by platform', () => {
+  const localized = renderer.render({ ...view, strings: { ...view.strings, install: 'Yükle' } }, { template: 'minimal', platform: 'ios_safari' }).element;
+  assert.equal(byAttr(localized, 'data-pwa-studio-install')[0].textContent, 'Get the app');
   assert.equal(byClass(localized, 'pwa-studio-steps')[0].textContent, view.strings.manual.ios_safari);
-  const noLabel = renderer.renderDialog({ ...view, design: { ...view.design, button_label: '' }, strings: { ...view.strings, install: 'Yükle' } });
-  assert.equal(byClass(noLabel, 'pwa-studio-install')[0].textContent, 'Yükle');
+  const noLabel = renderer.render({ ...view, design: { ...view.design, button_label: '' }, strings: { ...view.strings, install: 'Yükle' } }, { template: 'minimal' }).element;
+  assert.equal(byAttr(noLabel, 'data-pwa-studio-install')[0].textContent, 'Yükle');
+  assert.equal(renderer.manualSteps(view, 'beos').textContent, view.strings.manual.other);
+  assert.equal(renderer.manualSteps({ ...view, strings: { ...view.strings, manual: {} } }, 'android_chrome').textContent, view.strings.unsupported);
 });
 
-test('manualSteps is keyed by platform with an explicit fallback', () => {
-  const ios = renderer.manualSteps(view, 'ios_safari');
-  assert.equal(ios.textContent, view.strings.manual.ios_safari);
-  const unknown = renderer.manualSteps(view, 'beos');
-  assert.equal(unknown.textContent, view.strings.manual.other);
-  const missing = renderer.manualSteps({ ...view, strings: { ...view.strings, manual: {} } }, 'android_chrome');
-  assert.equal(missing.textContent, view.strings.unsupported);
-});
-
-test('only the implemented template exists in phase 1 and unknown values fall back', () => {
-  assert.deepEqual(Array.from(renderer.templates), ['minimal', 'appstore', 'sheet', 'dialog', 'banner']);
-  const fallback = renderer.renderDialog({ ...view, design: { ...view.design, template: 'nonsense' } });
-  assert.equal(byClass(fallback, 'pwa-studio-title').length, 1);
-  const appstore = renderer.renderDialog({ ...view, design: { ...view.design, template: 'appstore' } });
-  assert.equal(appstore.tagName, 'DIALOG');
+test('renderDialog stays available for callers that only need the element', () => {
+  const element = renderer.renderDialog(view, 'other', 390);
+  assert.equal(element.tagName, 'DIALOG');
+  assert.ok(byClass(element, 'pwa-studio-title').length === 1);
 });
 
 test('the renderer source never reaches an HTML parser or evaluator', () => {
@@ -167,7 +260,13 @@ test('the renderer source never reaches an HTML parser or evaluator', () => {
   assert.doesNotMatch(source, /new\s+Function\s*\(/);
   assert.doesNotMatch(source, /['"]blob:/);
   assert.doesNotMatch(source, /document\.write/);
-  // And the stylesheet honours the accessibility constraints.
+  assert.doesNotMatch(source, /insertAdjacentHTML/);
+  // And the stylesheet honours the accessibility/behaviour constraints.
   assert.match(css, /prefers-reduced-motion/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
+  assert.match(css, /env\(safe-area-inset-top\)/);
+  assert.match(css, /scroll-snap-type: x mandatory/);
+  assert.match(css, /min-block-size: 44px/);
+  assert.match(css, /color-scheme/);
+  assert.doesNotMatch(css, /!important\s*{[^}]*}\s*$/m);
 });

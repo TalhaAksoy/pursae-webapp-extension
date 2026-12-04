@@ -1,12 +1,22 @@
 #!/usr/bin/env bash
 # Start/stop stock Pursae plus PostgreSQL; all state and test credentials are private.
 # Required: PURSAE, PG_BIN, PACKAGE, PUBLIC_KEY and IMAGEMAGICK command (default magick).
+# Development only: PURSAE_DEV_UNSIGNED=1 installs a locally built UNSIGNED
+# package (PUBLIC_KEY is then not needed). It turns on the host's two explicit
+# unsigned switches for this disposable instance and for nothing else; the
+# signed release path is unchanged.
 set -euo pipefail
 umask 077
 case "${1:-}" in
 start)
- : "${PURSAE:?}" "${PG_BIN:?}" "${PACKAGE:?}" "${PUBLIC_KEY:?}"
- PURSAE=$(realpath "$PURSAE"); PG_BIN=$(realpath "$PG_BIN"); PACKAGE=$(realpath "$PACKAGE"); PUBLIC_KEY=$(realpath "$PUBLIC_KEY")
+ : "${PURSAE:?}" "${PG_BIN:?}" "${PACKAGE:?}"
+ if [ -n "${PURSAE_DEV_UNSIGNED:-}" ]; then
+  if [ -n "${PUBLIC_KEY:-}" ]; then PUBLIC_KEY=$(realpath "$PUBLIC_KEY"); fi
+ else
+  : "${PUBLIC_KEY:?set PUBLIC_KEY, or PURSAE_DEV_UNSIGNED=1 for a local unsigned build}"
+  PUBLIC_KEY=$(realpath "$PUBLIC_KEY")
+ fi
+ PURSAE=$(realpath "$PURSAE"); PG_BIN=$(realpath "$PG_BIN"); PACKAGE=$(realpath "$PACKAGE")
  d=$(mktemp -d "${TMPDIR:-/tmp}/pursae-beta-XXXXXX")
  addr=${PWA_PORT:-18829}; pgport=${PWA_PGPORT:-56729}
  export LD_LIBRARY_PATH="${PG_LIB:-${PG_BIN%/bin}/lib}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
@@ -18,7 +28,12 @@ start)
  PURSAE_SECRET=$(openssl rand -hex 32)
  "$PURSAE" migrate >migrate.log 2>&1
  "$PURSAE" core install --admin_user=test-admin --admin_email=local@example.test >install.log 2>&1
- "$PURSAE" plugin key add "$(grep -v '^#' "$PUBLIC_KEY" | grep .)" >&2
+ if [ -n "${PURSAE_DEV_UNSIGNED:-}" ]; then
+  export PURSAE_ALLOW_UNSIGNED_PLUGINS=1
+  "$PURSAE" option update plugin_allow_unsigned 1 >&2
+ else
+  "$PURSAE" plugin key add "$(grep -v '^#' "$PUBLIC_KEY" | grep .)" >&2
+ fi
  "$PURSAE" plugin install "$PACKAGE" >&2
  "$PURSAE" plugin activate pursae-web-app --grant=admin:pages,admin:scripts,options:read,options:write,rest:routes,content:filter,content:html,blocks:register,builder:widgets >&2
  for pair in '192x192 icon192' '512x512 icon512' '720x1280 mobile' '1280x720 desktop'; do

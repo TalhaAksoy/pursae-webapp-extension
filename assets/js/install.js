@@ -13,6 +13,10 @@
     const node = typeof document.getElementById === 'function' ? document.getElementById('pwa-studio-data') : null;
     if (node && node.textContent) studio = JSON.parse(node.textContent);
   } catch { studio = null; }
+  // The install-experience module replaces rc.2's plain help dialog with the
+  // designed interface, and only when the administrator enabled it and
+  // published it (the island is published data, never the draft).
+  const designOn = !!(studio && studio.design && studio.design.enabled);
   // rc.2 behaviour: a page with no install link and no Studio consumer keeps the
   // browser's own install UI. Intercepting (preventDefault) without a consumer
   // would suppress the native mini-infobar for nothing.
@@ -24,6 +28,7 @@
   const modes = ['standalone', 'fullscreen', 'minimal-ui'].map(mode => matchMedia('(display-mode: ' + mode + ')'));
   let installed = false;
   let deferred = null; // the beforeinstallprompt event; consumed at most once
+  let studioReady = null; // resolves with window.PursaeStudio when the UI module loaded
   let state = 'unknown';
   const subscribers = [];
   const standalone = () => navigator.standalone === true || modes.some(mode => mode.matches);
@@ -172,6 +177,7 @@
     const trigger = event.target instanceof Element ? event.target.closest('a.pwa-install') : null;
     if (!trigger || !links.includes(trigger)) return;
     event.preventDefault();
+    if (designOn) return openDesigned(trigger);
     return requestPrompt(trigger);
   });
 
@@ -198,7 +204,31 @@
       extra.src = dir + 'studio-public.js' + query;
       extra.defer = true;
       extra.setAttribute('data-pwa-studio', '');
+      // Resolved on load so the first click can open the designed interface
+      // without losing the user gesture; a failed load falls back to rc.2 help.
+      studioReady = new Promise(resolve => {
+        extra.addEventListener('load', () => resolve(window.PursaeStudio || null));
+        extra.addEventListener('error', () => resolve(null));
+      });
       parent.appendChild(extra);
     }
+  }
+  if (!studioReady) studioReady = Promise.resolve(typeof window !== 'undefined' ? window.PursaeStudio || null : null);
+
+  // openDesigned waits for the Studio module (already inserted above) and opens
+  // the designed install interface. When it cannot, rc.2's help dialog is used
+  // instead so the visitor is never left without instructions.
+  let opening = false;
+  function openDesigned(trigger) {
+    if (standalone()) { setState('standalone'); return Promise.resolve(null); }
+    if (opening) return Promise.resolve(null);
+    opening = true;
+    return studioReady.then(studioUI => {
+      opening = false;
+      if (studioUI && typeof studioUI.openInstallUI === 'function') {
+        return studioUI.openInstallUI({ trigger }).then(element => element || requestPrompt(trigger));
+      }
+      return requestPrompt(trigger);
+    }, () => { opening = false; return requestPrompt(trigger); });
   }
 })();

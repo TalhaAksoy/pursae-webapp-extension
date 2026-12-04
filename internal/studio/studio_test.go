@@ -407,3 +407,97 @@ func TestContrast(t *testing.T) {
 		t.Fatal("disabled design warned")
 	}
 }
+
+func TestAutoTemplateResolution(t *testing.T) {
+	d := DefaultDesign()
+	d.Template = AutoTemplate
+	if got := ResolveTemplate(d, 390); got != "sheet" {
+		t.Fatalf("narrow default = %q", got)
+	}
+	if got := ResolveTemplate(d, 1280); got != "dialog" {
+		t.Fatalf("wide default = %q", got)
+	}
+	if got := ResolveTemplate(d, AutoBreakpoint-1); got != "sheet" {
+		t.Fatalf("below breakpoint = %q", got)
+	}
+	if got := ResolveTemplate(d, AutoBreakpoint); got != "dialog" {
+		t.Fatalf("at breakpoint = %q", got)
+	}
+	d.MobileTemplate, d.DesktopTemplate = "banner", "appstore"
+	if got := ResolveTemplate(d, 400); got != "banner" {
+		t.Fatalf("narrow preference = %q", got)
+	}
+	if got := ResolveTemplate(d, 1200); got != "appstore" {
+		t.Fatalf("wide preference = %q", got)
+	}
+	// Unset or unknown preferences never leak an unknown template.
+	d.MobileTemplate, d.DesktopTemplate = "", "carousel"
+	if got := ResolveTemplate(d, 400); got != "sheet" {
+		t.Fatalf("narrow fallback = %q", got)
+	}
+	if got := ResolveTemplate(d, 1200); got != "dialog" {
+		t.Fatalf("wide fallback = %q", got)
+	}
+	// Auto is a design.template choice, never a concrete template.
+	if Allowed(AutoTemplate, DesignTemplates) || !Allowed(AutoTemplate, DesignTemplateChoices) {
+		t.Fatal("auto must only be allowed for design.template")
+	}
+	for _, template := range DesignTemplates {
+		if IsModal(template) != (template == "minimal" || template == "appstore" || template == "dialog") {
+			t.Fatalf("IsModal(%q) is wrong", template)
+		}
+	}
+}
+
+func TestNormalizeKeepsModalCloseControl(t *testing.T) {
+	s := DefaultSections()
+	s.Design.Enabled = true
+	s.Design.ShowClose = false
+	s.Design.Template = "minimal"
+	if got := Normalize(s, testHome).Design; !got.ShowClose {
+		t.Fatal("a modal template lost its close control")
+	}
+	// A banner may hide it: it is a non-modal region with an obvious dismiss.
+	s.Design.Template = "banner"
+	if got := Normalize(s, testHome).Design; got.ShowClose {
+		t.Fatal("a banner's close toggle was overridden")
+	}
+	// The same rule applies to every template an automatic choice can reach.
+	s.Design.Template, s.Design.MobileTemplate, s.Design.DesktopTemplate = AutoTemplate, "sheet", "dialog"
+	if got := Normalize(s, testHome).Design; !got.ShowClose {
+		t.Fatal("auto could produce a modal without a close control")
+	}
+	s.Design.DesktopTemplate = "banner"
+	if got := Normalize(s, testHome).Design; got.ShowClose {
+		t.Fatal("auto with only non-modal preferences was overridden")
+	}
+}
+
+func TestValidateAcceptsAutoTemplate(t *testing.T) {
+	s := Normalize(validSections(), testHome)
+	s.Design.Template = AutoTemplate
+	s.Design.MobileTemplate = "banner"
+	s.Design.DesktopTemplate = "dialog"
+	if errs := Validate(s, testHome); len(errs) > 0 {
+		t.Fatalf("auto design rejected: %v", errs)
+	}
+	s.Design.MobileTemplate = AutoTemplate
+	if got := fields(Validate(s, testHome)); got["design.mobile_template"] != "enum" {
+		t.Fatalf("concrete template field accepted auto: %v", got)
+	}
+}
+
+func TestMessagesExposeEveryCode(t *testing.T) {
+	msgs := Messages()
+	for _, code := range []string{"color", "enum", "range", "contrast", "count", "length", "url", "upload"} {
+		m, ok := msgs[code]
+		if !ok || m.EN == "" || m.TR == "" {
+			t.Fatalf("message %q = %#v", code, m)
+		}
+	}
+	// The map is a copy: a caller cannot break the catalogue.
+	msgs["color"] = Message{EN: "changed"}
+	if Messages()["color"].EN != messages["color"][0] {
+		t.Fatal("Messages exposes the internal map")
+	}
+}

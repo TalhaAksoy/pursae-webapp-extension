@@ -54,7 +54,7 @@ try {
   await wait(!!user && `!!${q('#loginform')}`, 'login form');
   await ev(`(() => {${q('#user_login')}.value=${JSON.stringify(user)}; ${q('#user_pass')}.value=${JSON.stringify(password)}; ${q('[name=redirect_to]')}.value=${JSON.stringify(admin)};${q('#loginform')}.submit()})()`);
   await wait(`!!${q('#pwa-admin-screen.pwa-enhanced')}`, 'admin initial render');
-  await ok(`${q('.pwa-tabs')}.children.length===6 && !!${q('#pwa-app-preview')}`, 'six sections and shared preview');
+  await ok(`${q('.pwa-tabs')}.children.length===7 && !!${q('#pwa-app-preview')}`, 'seven sections (six rc.2 tabs plus Install experience) and shared preview');
   await step(1);
   await ok(`!!${q('.pwa-setup progress')} && !${q('.pwa-details')}.open && ${q('#pwa_lang')}.tagName==='SELECT'`, 'first-time setup, language select and collapsed advanced fields');
   const set = (sel,val) => ev(`(()=>{const a=${q(sel)};a.value=${JSON.stringify(val)};a.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);

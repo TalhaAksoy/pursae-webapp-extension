@@ -176,6 +176,52 @@ var (
 	QRSizes             = []int{128, 192, 256, 384, 512}
 )
 
+// AutoTemplate is the extra design.template value that means "pick by viewport":
+// MobileTemplate below AutoBreakpoint, DesktopTemplate from it on. It is not a
+// template of its own and never appears in DesignTemplates, so a promotion or
+// preference field can never select it.
+const AutoTemplate = "auto"
+
+// AutoBreakpoint is the CSS width (px) that separates "narrow" from "wide" for
+// AutoTemplate. The renderer uses the same number in assets/js/renderer.js.
+const AutoBreakpoint = 768
+
+// DesignTemplateChoices is the full picker for design.template.
+var DesignTemplateChoices = append(append([]string{}, DesignTemplates...), AutoTemplate)
+
+// ModalTemplates use role=dialog, aria-modal and a focus trap. The bottom sheet
+// and the compact banner are non-modal regions (ARCHITECTURE §7.1): they must
+// keep the page usable, so they never take focus away on their own.
+var ModalTemplates = []string{"minimal", "appstore", "dialog"}
+
+// IsModal reports whether template is rendered as a modal dialog.
+func IsModal(template string) bool { return Allowed(template, ModalTemplates) }
+
+// ResolveTemplate returns the template that is actually rendered at width.
+// Narrow means "below AutoBreakpoint", matching matchMedia(
+// "(max-width: 767px)") in the renderer and the admin preview.
+func ResolveTemplate(d Design, width int) string {
+	template := d.Template
+	if template != AutoTemplate {
+		if !Allowed(template, DesignTemplates) {
+			return "minimal"
+		}
+		return template
+	}
+	mobile := d.MobileTemplate
+	if !Allowed(mobile, DesignTemplates) {
+		mobile = "sheet"
+	}
+	desktop := d.DesktopTemplate
+	if !Allowed(desktop, DesignTemplates) {
+		desktop = "dialog"
+	}
+	if width > 0 && width < AutoBreakpoint {
+		return mobile
+	}
+	return desktop
+}
+
 // Allowed reports whether v is in one of the explicit allowlists above.
 func Allowed(v string, list []string) bool {
 	for _, x := range list {
@@ -190,15 +236,21 @@ func Allowed(v string, list []string) bool {
 // contrast requirement enforced by Validate (see contrast.go).
 var DefaultColors = Colors{Background: "#ffffff", Text: "#181818", Accent: "#184dab", Button: "#184dab", ButtonText: "#ffffff"}
 
+// DefaultDesign is the shipped install-interface design. It is also what the
+// admin "reset to template defaults" action restores.
+func DefaultDesign() Design {
+	return Design{
+		Template: "minimal", Theme: "auto", Colors: DefaultColors, Radius: 12, Align: "start",
+		ShowScreenshots: true, ShowDescription: true, ShowOrigin: true, ShowClose: true,
+		Benefits: []string{}, ButtonLabel: "", MobileTemplate: "sheet", DesktopTemplate: "dialog",
+	}
+}
+
 // DefaultSections is the safe "everything off" state. Enabled modules are never
 // implied; every default keeps the public output byte-identical to RC.2.
 func DefaultSections() Sections {
 	return Sections{
-		Design: Design{
-			Template: "minimal", Theme: "auto", Colors: DefaultColors, Radius: 12, Align: "center",
-			ShowScreenshots: true, ShowDescription: true, ShowOrigin: true, ShowClose: true,
-			Benefits: []string{}, ButtonLabel: "", MobileTemplate: "", DesktopTemplate: "",
-		},
+		Design:            DefaultDesign(),
 		ScreenshotDesigns: []ScreenshotDesign{},
 		Landing:           Landing{Template: "minimal", Path: "/", FAQ: []FAQEntry{}},
 		QR:                QR{Level: "M", FG: "#000000", BG: "#ffffff", Size: 256, Margin: 4, Target: "home"},

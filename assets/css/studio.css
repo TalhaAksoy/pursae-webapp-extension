@@ -1,55 +1,107 @@
-/* Web App Studio public/admin styling. Loaded lazily by studio-public.js.
-   Values come from validated colours and numbers set as CSS custom properties
-   (style.setProperty) by assets/js/renderer.js; no data is concatenated into a
-   style attribute. Safe-area insets keep the dialog clear of device notches,
-   and every transition is disabled for prefers-reduced-motion. */
+/* Web App Studio install-interface styling. Loaded lazily by studio-public.js on
+   the public site and by the admin designer for its preview, so the preview and
+   the public dialog are one implementation.
 
-.pwa-studio-dialog {
+   Values come from validated colours and numbers set as CSS custom properties
+   (style.setProperty) by assets/js/renderer.js; no data is ever concatenated
+   into a style attribute. Layout uses rem so 200% text scaling cannot clip
+   content, interactive targets are at least 44px, safe-area insets keep the
+   sheet clear of device notches, and every transition is disabled for
+   prefers-reduced-motion.
+
+   The element is a <dialog> for the modal templates (minimal, appstore, dialog)
+   and a <section role="region"> for the non-modal sheet and banner; the
+   template name is also a class, the modal flag a data attribute. */
+
+.pwa-studio-interface {
   box-sizing: border-box;
-  width: calc(100% - 2rem);
-  max-width: 32rem;
-  max-height: 88dvh;
-  padding: 0;
   border: 0;
   border-radius: var(--pwa-studio-radius, 12px);
   background: var(--pwa-studio-bg, Canvas);
   color: var(--pwa-studio-text, CanvasText);
+  color-scheme: light dark;
+  overflow-wrap: anywhere;
+}
+
+.pwa-studio-interface[data-pwa-studio-theme="light"] { color-scheme: only light; }
+.pwa-studio-interface[data-pwa-studio-theme="dark"] { color-scheme: only dark; }
+
+dialog.pwa-studio-interface {
+  width: min(calc(100% - 1.5rem), 34rem);
+  max-block-size: 88dvh;
+  margin: auto;
+  /* Bottom breathing room so the last line (the browser-distinguishing label)
+     is never flush with the dialog edge. */
+  padding: 0 0 max(1rem, env(safe-area-inset-bottom));
   overflow: auto;
   overscroll-behavior: contain;
 }
 
-.pwa-studio-dialog::backdrop {
-  background: #0008;
+dialog.pwa-studio-interface::backdrop { background: #0008; }
+
+/* Non-modal variants stay in the page flow, so they never trap the user inside
+   an interface they did not ask to enter. */
+section.pwa-studio-interface {
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--pwa-studio-text, CanvasText) 22%, transparent);
+  box-shadow: 0 8px 26px #0003;
 }
 
-.pwa-studio-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  box-sizing: border-box;
-  padding: max(1.1rem, env(safe-area-inset-top)) max(1.1rem, env(safe-area-inset-right))
-    max(1.1rem, env(safe-area-inset-bottom)) max(1.1rem, env(safe-area-inset-left));
-  border-radius: var(--pwa-studio-radius, 12px);
-  background: var(--pwa-studio-bg, Canvas);
-  color: var(--pwa-studio-text, CanvasText);
-  overflow-wrap: anywhere;
-  text-align: start;
+section.pwa-studio-interface.pwa-studio-sheet,
+section.pwa-studio-interface.pwa-studio-banner {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 2147483000;
 }
 
-.pwa-studio-card[data-pwa-studio-align="center"] { text-align: center; }
-.pwa-studio-card[data-pwa-studio-align="end"] { text-align: end; }
+section.pwa-studio-interface.pwa-studio-sheet {
+  width: min(100%, 36rem);
+  margin-inline: auto;
+  max-block-size: 82dvh;
+  padding-block-end: max(0.5rem, env(safe-area-inset-bottom));
+  overflow: auto;
+}
 
-.pwa-studio-card[data-pwa-studio-theme="light"] { color-scheme: light; }
-.pwa-studio-card[data-pwa-studio-theme="dark"] { color-scheme: dark; }
+section.pwa-studio-interface.pwa-studio-banner {
+  width: min(100%, 45rem);
+  margin-inline: auto;
+  margin-block-end: max(0.5rem, env(safe-area-inset-bottom));
+  max-block-size: 90dvh;
+  overflow: auto;
+}
 
-.pwa-studio-head {
+/* One spacing scale for every template: 8 / 12 / 16 / 24 px (0.5/0.75/1/1.5rem). */
+.pwa-studio-interface .pwa-studio-head,
+.pwa-studio-interface .pwa-studio-description,
+.pwa-studio-interface .pwa-studio-benefits,
+.pwa-studio-interface .pwa-studio-actionblock,
+.pwa-studio-interface .pwa-studio-manual,
+.pwa-studio-interface .pwa-studio-status {
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+}
+
+.pwa-studio-interface .pwa-studio-head {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  padding-block-start: max(1rem, env(safe-area-inset-top));
+  padding-block-end: 0.75rem;
 }
 
-.pwa-studio-card[data-pwa-studio-align="center"] .pwa-studio-head { justify-content: center; }
-.pwa-studio-card[data-pwa-studio-align="end"] .pwa-studio-head { justify-content: flex-end; }
+section.pwa-studio-interface .pwa-studio-head { padding-block-start: 0.75rem; }
+
+.pwa-studio-titles { min-width: 0; }
+
+.pwa-studio-interface[data-pwa-studio-align="center"] .pwa-studio-head {
+  justify-content: center;
+  text-align: center;
+}
+
+.pwa-studio-interface[data-pwa-studio-align="end"] .pwa-studio-head {
+  justify-content: flex-end;
+  text-align: end;
+}
 
 .pwa-studio-icon {
   inline-size: 56px;
@@ -63,67 +115,176 @@
   margin: 0;
   font-size: 1.25rem;
   line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .pwa-studio-origin,
 .pwa-studio-caption {
   margin: 0;
   font-size: 0.85rem;
-  opacity: 0.8;
+  line-height: 1.4;
+  opacity: 0.85;
 }
 
-.pwa-studio-description {
-  margin: 0;
-  line-height: 1.45;
+.pwa-studio-origin { word-break: break-all; }
+
+.pwa-studio-description,
+.pwa-studio-message {
+  margin: 0.75rem 0;
+  line-height: 1.5;
+}
+
+.pwa-studio-interface[data-pwa-studio-align="center"] .pwa-studio-description,
+.pwa-studio-interface[data-pwa-studio-align="center"] .pwa-studio-message { text-align: center; }
+.pwa-studio-interface[data-pwa-studio-align="end"] .pwa-studio-description { text-align: end; }
+
+/* Carousel: scroll-snap with real buttons; the track is focusable so a keyboard
+   user can scroll it without the buttons. Images are lazy and unmodified, so
+   the browser keeps their aspect ratio at any text scale. */
+.pwa-studio-gallery {
+  margin: 0.75rem 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.pwa-studio-track {
+  display: flex;
+  gap: 0.6rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  /* A single screenshot sits centred instead of hugging the left edge; the
+     safe keyword keeps the first item reachable once the track overflows. */
+  justify-content: safe center;
+  padding-block: 0.2rem 0.5rem;
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+  scrollbar-width: thin;
 }
 
 .pwa-studio-shot {
   margin: 0;
+  flex: 0 0 auto;
   display: grid;
   gap: 0.35rem;
   justify-items: center;
+  inline-size: min(78%, 22rem);
+  scroll-snap-align: center;
 }
 
 .pwa-studio-screenshot {
   max-inline-size: 100%;
-  max-block-size: 40dvh;
   block-size: auto;
+  max-block-size: 34dvh;
   border-radius: calc(var(--pwa-studio-radius, 12px) / 1.5);
+  background: #0001;
+}
+
+.pwa-studio-gallery-controls {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.pwa-studio-gallery-button {
+  box-sizing: border-box;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0 0.6rem;
+  border: 2px solid var(--pwa-studio-accent, #184dab);
+  border-radius: var(--pwa-studio-radius, 12px);
+  background: transparent;
+  color: var(--pwa-studio-text, CanvasText);
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pwa-studio-benefits {
+  margin: 1rem 0;
 }
 
 .pwa-studio-benefits-title,
 .pwa-studio-manual-title {
-  margin: 0;
+  margin: 0 0 0.5rem;
   font-size: 0.95rem;
 }
 
-.pwa-studio-benefits {
+.pwa-studio-benefits-list {
   margin: 0;
-  padding-inline-start: 1.1rem;
+  padding-inline-start: 1.15rem;
+  line-height: 1.5;
+  text-align: start;
+  /* Explicit, because the admin preview lives inside an admin stylesheet that
+     resets every list to list-style: none; the preview must look exactly like
+     the public interface. */
+  list-style: disc outside;
+}
+
+/* Alignment is applied to the block, never to the list items: with "center" the
+   benefits block itself is centred and capped, while every bullet keeps a
+   left-aligned reading edge so the list stays scannable. */
+.pwa-studio-interface[data-pwa-studio-align="center"] .pwa-studio-benefits {
+  inline-size: fit-content;
+  max-inline-size: min(100%, 30rem);
+  margin-inline: auto;
+  text-align: center;
+}
+
+.pwa-studio-interface[data-pwa-studio-align="center"] .pwa-studio-benefits-list {
+  display: inline-block;
   text-align: start;
 }
+
+.pwa-studio-interface[data-pwa-studio-align="end"] .pwa-studio-benefits {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+.pwa-studio-interface[data-pwa-studio-align="end"] .pwa-studio-benefits-list {
+  display: inline-block;
+  text-align: start;
+}
+
+/* Action row: the install and dismiss controls share ONE row with a single
+   height (stretch + centred content), and the browser-distinguishing caption is
+   its own full-width line below the row. Nothing about the caption can move a
+   button out of alignment. */
+.pwa-studio-actionblock { padding-block: 0.75rem 0.5rem; }
 
 .pwa-studio-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
-  justify-content: center;
+  gap: 0.5rem 0.75rem;
+  align-items: stretch;
+  justify-content: flex-start;
 }
+
+.pwa-studio-interface[data-pwa-studio-align="center"] .pwa-studio-actions { justify-content: center; }
+.pwa-studio-interface[data-pwa-studio-align="end"] .pwa-studio-actions { justify-content: flex-end; }
 
 .pwa-studio-install,
 .pwa-studio-close {
   box-sizing: border-box;
-  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
   padding: 0.55rem 1.1rem;
   border: 2px solid var(--pwa-studio-button, #184dab);
   border-radius: var(--pwa-studio-radius, 12px);
   font: inherit;
+  line-height: 1.25;
+  text-align: center;
   cursor: pointer;
 }
 
 .pwa-studio-install {
   background: var(--pwa-studio-button, #184dab);
   color: var(--pwa-studio-button-text, #ffffff);
+  font-weight: 650;
 }
 
 .pwa-studio-close {
@@ -132,23 +293,204 @@
   border-color: var(--pwa-studio-accent, #184dab);
 }
 
+/* The label that keeps the custom interface visibly distinct from the browser's
+   own install UI. It is a full-width line under the whole action row, so it
+   follows the chosen content alignment instead of belonging to one button. */
+.pwa-studio-via {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  opacity: 0.85;
+  text-align: start;
+}
+
+.pwa-studio-interface[data-pwa-studio-align="center"] .pwa-studio-via { text-align: center; }
+.pwa-studio-interface[data-pwa-studio-align="end"] .pwa-studio-via { text-align: end; }
+
 .pwa-studio-install:focus-visible,
-.pwa-studio-close:focus-visible {
+.pwa-studio-close:focus-visible,
+.pwa-studio-dismiss:focus-visible,
+.pwa-studio-gallery-button:focus-visible,
+.pwa-studio-track:focus-visible {
   outline: 3px solid var(--pwa-studio-accent, #bb5311);
   outline-offset: 3px;
 }
 
+.pwa-studio-manual,
+.pwa-studio-status {
+  padding-block: 0.5rem max(1rem, env(safe-area-inset-bottom));
+}
+
+.pwa-studio-manual[hidden],
+.pwa-studio-status[hidden] { display: none !important; }
+
 .pwa-studio-steps {
   margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.45;
+  font-size: 0.92rem;
+  line-height: 1.5;
   text-align: start;
 }
 
+.pwa-studio-status {
+  margin: 0;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.pwa-studio-handle {
+  display: block;
+  inline-size: 2.6rem;
+  block-size: 0.3rem;
+  margin: 0.5rem auto 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pwa-studio-text, CanvasText) 35%, transparent);
+}
+
+/* Compact banner: icon | name + caption + one-line message | install | dismiss,
+   in a single row at every width (64-88px tall). No description block, no
+   screenshots and no benefits list, and the row keeps start alignment so the
+   compact text column stays readable whatever the content alignment is. */
+.pwa-studio-interface.pwa-studio-banner { text-align: start; }
+
+.pwa-studio-interface .pwa-studio-banner-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: max(0.6rem, env(safe-area-inset-left)) max(0.6rem, env(safe-area-inset-right));
+  padding-block: 0.6rem max(0.6rem, env(safe-area-inset-bottom));
+}
+
+@media (min-width: 600px) {
+  .pwa-studio-interface .pwa-studio-banner-row {
+    gap: 0.75rem;
+    padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+    padding-block: 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+  }
+}
+
+.pwa-studio-interface.pwa-studio-banner .pwa-studio-icon {
+  inline-size: 40px;
+  block-size: 40px;
+}
+
+.pwa-studio-interface .pwa-studio-banner-body {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: grid;
+  gap: 0.125rem;
+}
+
+.pwa-studio-interface.pwa-studio-banner .pwa-studio-title {
+  font-size: 1rem;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pwa-studio-interface.pwa-studio-banner .pwa-studio-via {
+  margin: 0;
+  font-size: 0.68rem;
+  line-height: 1.2;
+  text-align: start;
+  opacity: 0.85;
+  /* A wrapped caption is fine (longer locales); an ellipsized caption would hide
+     the one line that distinguishes this interface from the browser dialog. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.pwa-studio-interface.pwa-studio-banner .pwa-studio-message {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  text-align: start;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+
+@media (min-width: 600px) {
+  .pwa-studio-interface.pwa-studio-banner .pwa-studio-message { -webkit-line-clamp: 2; }
+}
+
+.pwa-studio-interface.pwa-studio-banner .pwa-studio-install {
+  flex: none;
+  padding-inline: 0.7rem;
+  font-size: 0.9rem;
+}
+
+@media (min-width: 600px) {
+  .pwa-studio-interface.pwa-studio-banner .pwa-studio-install { padding-inline: 1rem; }
+}
+
+/* Dismiss: an icon button with an accessible name and a full 44px target, so the
+   row keeps a single height instead of carrying a second text button. */
+.pwa-studio-dismiss {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pwa-studio-radius, 12px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Wide templates use shorter screenshots so the whole action block is visible
+   on the first screen instead of only after scrolling. */
+.pwa-studio-interface.pwa-studio-appstore .pwa-studio-screenshot,
+.pwa-studio-interface.pwa-studio-dialog .pwa-studio-screenshot { max-block-size: 30dvh; }
+
+/* App Store style: a wider dialog with the action row beside the identity. */
+dialog.pwa-studio-interface.pwa-studio-appstore { width: min(calc(100% - 1.5rem), 60rem); }
+
+.pwa-studio-appstore-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+  padding-block: max(1rem, env(safe-area-inset-top)) 0.75rem;
+}
+
+.pwa-studio-appstore-head .pwa-studio-head { padding: 0; }
+.pwa-studio-appstore-head .pwa-studio-actionblock { padding: 0; }
+.pwa-studio-interface.pwa-studio-appstore .pwa-studio-shot { inline-size: min(84%, 26rem); }
+
+/* Narrow screens: identity row, then the action row with its caption, then the
+   description, the screenshots and the benefits (top to bottom). */
+@media (max-width: 640px) {
+  .pwa-studio-appstore-head .pwa-studio-actionblock { flex: 1 1 100%; }
+}
+
+/* Desktop dialog: a wide, responsive modal with the wide screenshots. */
+dialog.pwa-studio-interface.pwa-studio-dialog { width: min(calc(100% - 1.5rem), 52rem); }
+.pwa-studio-interface.pwa-studio-dialog .pwa-studio-shot { inline-size: min(90%, 30rem); }
+
+@media (max-width: 480px) {
+  dialog.pwa-studio-interface { width: calc(100% - 1rem); max-block-size: 92dvh; }
+  section.pwa-studio-interface.pwa-studio-sheet { max-block-size: 88dvh; }
+  .pwa-studio-shot { inline-size: min(88%, 20rem); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .pwa-studio-dialog,
-  .pwa-studio-card,
-  .pwa-studio-actions {
+  .pwa-studio-interface,
+  .pwa-studio-track,
+  .pwa-studio-actions,
+  .pwa-studio-gallery-button {
     transition: none !important;
     animation: none !important;
     scroll-behavior: auto !important;

@@ -17,6 +17,9 @@ type adminUI struct {
 	strings.Builder
 	l    translator
 	site string
+	// siteConfig is the administrator's saved draft app; the install-interface
+	// designer previews it with the same projection rules as the public page.
+	siteConfig config.Config
 }
 
 func (u *adminUI) w(s string)             { u.WriteString(s) }
@@ -221,15 +224,37 @@ func renderAdmin(s config.State, step int, issues []string, justPublished, confi
 	return renderAdminWithStudio(s, studio.Defaults(), step, issues, justPublished, confirmUnpublish, l)
 }
 
+// adminRender carries everything the admin screen needs to render one request.
+// It is a struct so later sections can add state without another positional
+// parameter on every caller.
+type adminRender struct {
+	Step             int
+	Issues           []string
+	FieldIssues      []studio.FieldError
+	Warnings         []studio.FieldError
+	JustPublished    bool
+	ConfirmUnpublish bool
+	Design           studio.Design
+}
+
 func renderAdminWithStudio(s config.State, st studio.State, step int, issues []string, justPublished, confirmUnpublish bool, l translator) string {
-	u := &adminUI{l: l, site: home()}
+	return renderAdminView(s, st, adminRender{
+		Step: step, Issues: issues, JustPublished: justPublished,
+		ConfirmUnpublish: confirmUnpublish, Design: st.Draft.Design,
+	}, l)
+}
+
+func renderAdminView(s config.State, st studio.State, v adminRender, l translator) string {
+	step, issues := v.Step, v.Issues
+	justPublished, confirmUnpublish := v.JustPublished, v.ConfirmUnpublish
+	u := &adminUI{l: l, site: home(), siteConfig: s.Draft}
 	layout, _ := layoutFor(u.site)
 	c := s.Draft
 	normalized, check := config.Normalize(c, u.site)
 	diff := s.Live == nil || len(check) > 0 || !equalPublication(*s.Live, normalized)
 	setup := s.Identity == ""
-	names := []string{l("Dashboard", "Pano"), l("Identity", "Kimlik"), l("Branding", "Görünüm"), l("Screenshots", "Ekran görüntüleri"), l("Installation", "Yükleme"), l("Publish", "Yayımla")}
-	descriptions := []string{l("Create and manage your website as an installable application.", "Sitenizi yüklenebilir bir uygulama olarak oluşturun ve yönetin."), l("Choose the name and description people see when installing your app.", "Ziyaretçilerin yükleme sırasında göreceği adı ve açıklamayı belirleyin."), l("Choose an app icon, colors and launch appearance.", "Uygulama simgesini, renklerini ve açılış görünümünü seçin."), l("Show visitors what they can do in your app.", "Ziyaretçilere uygulamanızda neler yapabileceklerini gösterin."), l("Choose how visitors can install your website as an application.", "Ziyaretçilerin sitenizi uygulama olarak nasıl yükleyeceğini seçin."), l("Review your app before the configuration goes live.", "Ayarları yayına almadan önce uygulamanızı gözden geçirin.")}
+	names := []string{l("Dashboard", "Pano"), l("Identity", "Kimlik"), l("Branding", "Görünüm"), l("Screenshots", "Ekran görüntüleri"), l("Installation", "Yükleme"), l("Publish", "Yayımla"), l("Install experience", "Yükleme deneyimi")}
+	descriptions := []string{l("Create and manage your website as an installable application.", "Sitenizi yüklenebilir bir uygulama olarak oluşturun ve yönetin."), l("Choose the name and description people see when installing your app.", "Ziyaretçilerin yükleme sırasında göreceği adı ve açıklamayı belirleyin."), l("Choose an app icon, colors and launch appearance.", "Uygulama simgesini, renklerini ve açılış görünümünü seçin."), l("Show visitors what they can do in your app.", "Ziyaretçilere uygulamanızda neler yapabileceklerini gösterin."), l("Choose how visitors can install your website as an application.", "Ziyaretçilerin sitenizi uygulama olarak nasıl yükleyeceğini seçin."), l("Review your app before the configuration goes live.", "Ayarları yayına almadan önce uygulamanızı gözden geçirin."), l("Design the install interface visitors see before the browser's own dialog.", "Ziyaretçilerin tarayıcının kendi penceresinden önce göreceği yükleme arayüzünü tasarlayın.")}
 	if step == 5 && len(issues) == 0 {
 		issues = check
 	}
@@ -261,7 +286,11 @@ func renderAdminWithStudio(s config.State, st studio.State, step int, issues []s
 		u.action("unpublish_confirm", l("Confirm unpublish", "Yayından kaldırmayı onayla"), true, ``)
 		u.w(tabButton(0, l("Cancel", "İptal")) + `</div></div>`)
 	}
-	u.w(`<div class="pwa-layout"><section class="pwa-panel" aria-label="` + esc(names[step]) + `">`)
+	layoutClass := "pwa-layout"
+	if step == designStep {
+		layoutClass += " pwa-layout-single"
+	}
+	u.w(`<div class="` + layoutClass + `"><section class="pwa-panel" aria-label="` + esc(names[step]) + `">`)
 	u.heading(names[step], descriptions[step])
 	if len(issues) > 0 {
 		u.w(`<div role="alert" class="pwa-alert pwa-error"><h3>` + u.say("Needs attention", "Dikkat gerekiyor") + `</h3><ul>`)
@@ -286,7 +315,9 @@ func renderAdminWithStudio(s config.State, st studio.State, step int, issues []s
 	case 4:
 		u.installation(c)
 	case 5:
-		u.publish(c, s.Live, diff, len(issues) == 0, check)
+		u.publish(c, s.Live, diff, len(issues) == 0, check, studioPending(st))
+	case designStep:
+		u.designer(st, v.Design, v.FieldIssues, v.Warnings)
 	}
 	if step >= 1 && step <= 4 {
 		u.w(`<div class="pwa-actions"><span class="pwa-save-state" role="status">` + u.say("Editing saved draft", "Kayıtlı taslak düzenleniyor") + `</span><div class="pwa-toolbar">`)
@@ -307,7 +338,9 @@ func renderAdminWithStudio(s config.State, st studio.State, step int, issues []s
 		origin = l("Published configuration", "Yayımlanan ayarlar")
 	}
 	u.w(`</section>`)
-	u.preview(preview, origin)
+	if step != designStep {
+		u.preview(preview, origin)
+	}
 	u.w(`</div></div>`)
 	return u.String()
 }
@@ -491,7 +524,7 @@ func (u *adminUI) liveCheck(published *config.Config) {
 	u.w(`</div>`)
 }
 
-func (u *adminUI) publish(c config.Config, published *config.Config, diff, valid bool, errs []string) {
+func (u *adminUI) publish(c config.Config, published *config.Config, diff, valid bool, errs []string, studioDraft bool) {
 	live := published != nil
 	u.w(`<div class="pwa-overview">`)
 	u.icon(c, "")
@@ -503,6 +536,9 @@ func (u *adminUI) publish(c config.Config, published *config.Config, diff, valid
 	u.rows([]readiness{checks[0], checks[1], checks[2], checks[6]})
 	u.w(`<h3 class="pwa-block-title">` + u.say("Recommended improvements", "Önerilen iyileştirmeler") + `</h3>`)
 	u.rows(checks[3:6])
+	if studioDraft {
+		u.w(`<p class="pwa-alert"><strong>` + u.say("Install-interface changes are waiting in the draft.", "Yükleme arayüzü değişiklikleri taslakta bekliyor.") + `</strong> ` + u.say("Publishing below saves the app settings and the install experience in one action.", "Aşağıdaki yayımlama, uygulama ayarlarını ve yükleme deneyimini tek eylemde yayımlar.") + `</p>`)
+	}
 	u.w(`<h3 class="pwa-block-title">` + u.say("Browser verification", "Tarayıcı doğrulaması") + `</h3>`)
 	u.rows(checks[7:])
 	u.liveCheck(published)
@@ -514,7 +550,10 @@ func (u *adminUI) publish(c config.Config, published *config.Config, diff, valid
 	u.para("If the install option or screenshots are missing, purge Pursae Cache and your CDN or proxy cache, then close and reopen the public HTTPS page on your phone. On Android compare with Chrome to check whether the behavior is browser-specific.", "Yükleme seçeneği veya ekran görüntüleri yoksa Pursae Cache ile varsa CDN veya proxy önbelleğini temizleyin. Telefondaki sekmeyi kapatıp herkese açık HTTPS sayfasını yeniden açın. Android’de farkın tarayıcıdan kaynaklanıp kaynaklanmadığını Chrome ile karşılaştırın.")
 	u.closeDetails()
 	u.w(`<div class="pwa-actions">`)
-	if valid && diff {
+	// A Studio-only change must still be publishable: the Publish tab is the one
+	// place that writes both stores (publish.go), so hiding the button would make
+	// the install-experience draft unpublishable.
+	if valid && (diff || studioDraft) {
 		label := u.l("Publish Web App", "Web App’i yayımla")
 		if live {
 			label = u.l("Publish changes", "Değişiklikleri yayımla")

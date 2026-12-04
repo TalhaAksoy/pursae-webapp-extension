@@ -1,4 +1,4 @@
-// Web App Studio renderer.
+// Web App Studio install-interface renderer.
 //
 // One plain-JS renderer shared by the admin preview and the public UI
 // (docs/studio/ARCHITECTURE.md §3/R6). Everything here is a pure function of a
@@ -6,18 +6,28 @@
 // access, no eval/new Function, no blob: URLs, and no innerHTML — every value
 // reaches the DOM through textContent or setAttribute.
 //
+// The custom interface complements the browser's install mechanism; it never
+// imitates or replaces the browser-owned dialog. The install action calls the
+// Phase 1 controller (window.PursaeWebApp) and is labelled as such.
+//
 // View model:
 //   { app: {name, short_name, description, icon, origin,
 //           screenshots: {narrow: [{src,width,height,label}], wide: [...]}},
 //     design: {template, theme, colors:{background,text,accent,button,button_text},
 //              radius, align, show_screenshots, show_description, show_origin,
 //              show_close, benefits:[], button_label, mobile_template, desktop_template},
-//     strings: {install, close, title, benefits, screenshots, manual:{<platform>: text}} }
+//     strings: {install, not_now, close, title, benefits, screenshots, manual_title,
+//                unsupported, via_browser, installed, prev_screenshot, next_screenshot,
+//                manual:{<platform>: text}} }
 (() => {
   'use strict';
   const TEMPLATES = ['minimal', 'appstore', 'sheet', 'dialog', 'banner'];
+  const TEMPLATE_CHOICES = TEMPLATES.concat(['auto']);
+  const MODAL_TEMPLATES = ['minimal', 'appstore', 'dialog'];
   const THEMES = ['auto', 'light', 'dark'];
   const ALIGNS = ['start', 'center', 'end'];
+  // Must match studio.AutoBreakpoint in internal/studio/studio.go.
+  const AUTO_BREAKPOINT = 768;
   const PALETTE = {
     background: '--pwa-studio-bg',
     text: '--pwa-studio-text',
@@ -37,6 +47,7 @@
   };
   const color = value => typeof value === 'string' && CSS_URL.test(value) ? value : '';
   const url = value => typeof value === 'string' && SAFE_URL.test(value) ? value : '';
+  const flag = (value, fallback) => typeof value === 'boolean' ? value : fallback;
 
   // design normalizes to known values only, so a hand-edited JSON island cannot
   // introduce an unknown template, theme or CSS value.
@@ -46,17 +57,21 @@
     const clean = {};
     Object.keys(PALETTE).forEach(key => { clean[key] = color(colors[key]); });
     return {
-      template: pick(d.template, TEMPLATES, 'minimal'),
+      template: pick(d.template, TEMPLATE_CHOICES, 'minimal'),
       theme: pick(d.theme, THEMES, 'auto'),
       colors: clean,
       radius: typeof d.radius === 'number' && d.radius >= 0 && d.radius <= 32 ? Math.round(d.radius) : 12,
-      align: pick(d.align, ALIGNS, 'center'),
+      // Same fallback as studio.DefaultDesign: a calm, left-aligned card. Center
+      // and end are opt-in choices, never the implied default.
+      align: pick(d.align, ALIGNS, 'start'),
       show_screenshots: d.show_screenshots !== false,
       show_description: d.show_description !== false,
       show_origin: d.show_origin !== false,
       show_close: d.show_close !== false,
       benefits: Array.isArray(d.benefits) ? d.benefits.slice(0, 4).map(b => text(b, 80)).filter(Boolean) : [],
       button_label: text(d.button_label, 40),
+      mobile_template: pick(d.mobile_template, TEMPLATES, 'sheet'),
+      desktop_template: pick(d.desktop_template, TEMPLATES, 'dialog'),
     };
   }
 
@@ -86,12 +101,17 @@
       design: design(m.design),
       strings: {
         install: text(strings.install, 80) || 'Install app',
+        not_now: text(strings.not_now, 40) || 'Not now',
         close: text(strings.close, 40) || 'Close',
         title: text(strings.title, 120) || 'Install this app',
         benefits: text(strings.benefits, 80) || 'What you can do',
         screenshots: text(strings.screenshots, 80) || 'Screenshots',
         manual_title: text(strings.manual_title, 80) || 'How to install',
         unsupported: text(strings.unsupported, 400) || '',
+        via_browser: text(strings.via_browser, 80) || 'Install via your browser',
+        installed: text(strings.installed, 200) || 'Installed.',
+        prev_screenshot: text(strings.prev_screenshot, 60) || 'Previous screenshot',
+        next_screenshot: text(strings.next_screenshot, 60) || 'Next screenshot',
         manual: table,
       },
     };
@@ -106,6 +126,13 @@
   function label(tag, className, value) {
     const el = node(tag, className);
     el.textContent = value;
+    return el;
+  }
+
+  function button(className, value, ariaLabel) {
+    const el = label('button', className, value);
+    el.setAttribute('type', 'button');
+    if (ariaLabel) el.setAttribute('aria-label', ariaLabel);
     return el;
   }
 
@@ -129,83 +156,298 @@
     return label('div', 'pwa-studio-steps', m.strings.manual[key] || m.strings.unsupported);
   }
 
-  function firstShot(m) {
-    return m.app.screenshots.narrow[0] || m.app.screenshots.wide[0] || null;
+  // resolveTemplate implements the "auto" preference: the mobile template below
+  // AUTO_BREAKPOINT, the desktop template from it on. An unknown or missing
+  // template falls back to the shipped minimal dialog.
+  function resolveTemplate(raw, width) {
+    const d = design(raw);
+    if (d.template !== 'auto') return d.template;
+    let w = typeof width === 'number' && width > 0 ? width : 0;
+    if (!w && typeof window !== 'undefined' && typeof window.innerWidth === 'number') w = window.innerWidth;
+    if (!w) w = 1280;
+    return w < AUTO_BREAKPOINT ? d.mobile_template : d.desktop_template;
   }
 
-  // Minimal template: icon, name, optional description/screenshot, up to four
-  // benefits, the install action, manual instructions and a close action.
-  function minimal(raw, platform) {
-    const m = model(raw);
-    const d = m.design;
-    const card = node('div', 'pwa-studio-card');
-    applyDesign(card, d);
-    const header = node('div', 'pwa-studio-head');
+  function isModal(template) { return MODAL_TEMPLATES.indexOf(template) >= 0; }
+
+  function shotList(m, kind) {
+    const narrow = m.app.screenshots.narrow;
+    const wide = m.app.screenshots.wide;
+    if (kind === 'wide') return wide.length ? wide : narrow;
+    return narrow.length ? narrow : wide;
+  }
+
+  function image(shot, className) {
+    const img = node('img', className);
+    img.setAttribute('src', shot.src);
+    img.setAttribute('alt', shot.label);
+    img.setAttribute('loading', 'lazy');
+    img.setAttribute('decoding', 'async');
+    if (shot.width && shot.height) {
+      img.setAttribute('width', String(shot.width));
+      img.setAttribute('height', String(shot.height));
+    }
+    return img;
+  }
+
+  // header: icon, name (heading id referenced by the dialog), origin. The origin
+  // is the site address, never a fake browser chrome element.
+  function header(m, d, headingId) {
+    const head = node('div', 'pwa-studio-head');
     if (m.app.icon) {
       const icon = node('img', 'pwa-studio-icon');
       icon.setAttribute('src', m.app.icon);
       icon.setAttribute('alt', '');
       icon.setAttribute('width', '56');
       icon.setAttribute('height', '56');
-      header.append(icon);
+      head.append(icon);
     }
     const titles = node('div', 'pwa-studio-titles');
-    titles.append(label('h2', 'pwa-studio-title', m.app.name));
+    const title = label('h2', 'pwa-studio-title', m.app.name);
+    if (headingId) title.setAttribute('id', headingId);
+    titles.append(title);
     if (d.show_origin && m.app.origin) titles.append(label('p', 'pwa-studio-origin', m.app.origin));
-    header.append(titles);
-    card.append(header);
-    if (d.show_description && m.app.description) card.append(label('p', 'pwa-studio-description', m.app.description));
-    const shot = firstShot(m);
-    if (d.show_screenshots && shot) {
-      const frame = node('figure', 'pwa-studio-shot');
-      const image = node('img', 'pwa-studio-screenshot');
-      image.setAttribute('src', shot.src);
-      image.setAttribute('alt', shot.label);
-      image.setAttribute('loading', 'lazy');
-      image.setAttribute('decoding', 'async');
-      if (shot.width && shot.height) {
-        image.setAttribute('width', String(shot.width));
-        image.setAttribute('height', String(shot.height));
-      }
-      frame.append(image);
-      if (shot.label) frame.append(label('figcaption', 'pwa-studio-caption', shot.label));
-      card.append(frame);
-    }
-    if (d.benefits.length) {
-      card.append(label('h3', 'pwa-studio-benefits-title', m.strings.benefits));
-      const list = node('ul', 'pwa-studio-benefits');
-      d.benefits.forEach(benefit => list.append(label('li', '', benefit)));
-      card.append(list);
-    }
-    const actions = node('div', 'pwa-studio-actions');
-    const install = label('button', 'pwa-studio-install', d.button_label || m.strings.install);
-    install.setAttribute('type', 'button');
-    install.setAttribute('data-pwa-studio-install', '');
-    actions.append(install);
-    if (d.show_close) {
-      const close = label('button', 'pwa-studio-close', m.strings.close);
-      close.setAttribute('type', 'button');
-      close.setAttribute('data-pwa-studio-close', '');
-      actions.append(close);
-    }
-    card.append(actions);
-    card.append(label('h3', 'pwa-studio-manual-title', m.strings.manual_title));
-    card.append(manualSteps(m, platform || 'other'));
-    return card;
+    head.append(titles);
+    return head;
   }
 
-  // renderDialog builds (but never opens) a <dialog> element. Templates other
-  // than "minimal" arrive in a later phase; an unknown value renders minimal.
-  function renderDialog(raw, platform) {
+  function description(m, d) {
+    return d.show_description && m.app.description ? label('p', 'pwa-studio-description', m.app.description) : null;
+  }
+
+  function benefits(m, d) {
+    if (!d.benefits.length) return null;
+    const wrap = node('section', 'pwa-studio-benefits');
+    wrap.append(label('h3', 'pwa-studio-benefits-title', m.strings.benefits));
+    const list = node('ul', 'pwa-studio-benefits-list');
+    d.benefits.forEach(benefit => list.append(label('li', '', benefit)));
+    wrap.append(list);
+    return wrap;
+  }
+
+  // gallery is a scroll-snap carousel. The buttons are real buttons (keyboard
+  // reachable) with accessible names; the track itself is focusable so a
+  // keyboard user can scroll it without the buttons. Images are lazy.
+  function gallery(m, d, kind) {
+    const shots = shotList(m, kind);
+    if (!d.show_screenshots || !shots.length) return null;
+    const wrap = node('div', 'pwa-studio-gallery');
+    wrap.setAttribute('data-pwa-studio-gallery', kind);
+    const track = node('div', 'pwa-studio-track');
+    track.setAttribute('tabindex', '0');
+    track.setAttribute('role', 'group');
+    track.setAttribute('aria-label', m.strings.screenshots);
+    track.setAttribute('data-pwa-studio-track', '');
+    shots.forEach(shot => {
+      const frame = node('figure', 'pwa-studio-shot');
+      frame.append(image(shot, 'pwa-studio-screenshot'));
+      if (shot.label) frame.append(label('figcaption', 'pwa-studio-caption', shot.label));
+      track.append(frame);
+    });
+    wrap.append(track);
+    if (shots.length > 1) {
+      const controls = node('div', 'pwa-studio-gallery-controls');
+      const prev = button('pwa-studio-gallery-button', '‹', m.strings.prev_screenshot);
+      prev.setAttribute('data-pwa-studio-scroll', '-1');
+      const next = button('pwa-studio-gallery-button', '›', m.strings.next_screenshot);
+      next.setAttribute('data-pwa-studio-scroll', '1');
+      controls.append(prev, next);
+      wrap.append(controls);
+    }
+    return wrap;
+  }
+
+  // actions: one primary install action that visibly says it goes through the
+  // browser, and the dismiss control. Both controls share a single row with one
+  // height; the browser-distinguishing caption is its own line BELOW the row, so
+  // it never pushes one of the two buttons out of alignment.
+  function actions(m, d) {
+    const group = node('div', 'pwa-studio-actionblock');
+    const row = node('div', 'pwa-studio-actions');
+    const install = button('pwa-studio-install', d.button_label || m.strings.install);
+    install.setAttribute('data-pwa-studio-install', '');
+    row.append(install);
+    if (d.show_close) {
+      const close = button('pwa-studio-close', m.strings.not_now);
+      close.setAttribute('data-pwa-studio-close', '');
+      close.setAttribute('aria-label', m.strings.not_now);
+      row.append(close);
+    }
+    group.append(row, label('p', 'pwa-studio-via', m.strings.via_browser));
+    return group;
+  }
+
+  function manualBlock(m, platform) {
+    const wrap = node('div', 'pwa-studio-manual');
+    wrap.setAttribute('data-pwa-studio-manual', '');
+    wrap.setAttribute('hidden', '');
+    wrap.append(label('h3', 'pwa-studio-manual-title', m.strings.manual_title));
+    wrap.append(manualSteps(m, platform || 'other'));
+    return wrap;
+  }
+
+  function statusLine() {
+    const status = node('p', 'pwa-studio-status');
+    status.setAttribute('data-pwa-studio-status', '');
+    status.setAttribute('role', 'status');
+    status.setAttribute('hidden', '');
+    return status;
+  }
+
+  let headingSeq = 0;
+  function shell(template, modal, d, m) {
+    const headingId = 'pwa-studio-title-' + (++headingSeq);
+    const root = modal
+      ? node('dialog', 'pwa-studio-interface pwa-studio-' + template)
+      : node('section', 'pwa-studio-interface pwa-studio-' + template);
+    if (modal) {
+      root.setAttribute('role', 'dialog');
+      root.setAttribute('aria-modal', 'true');
+      root.setAttribute('aria-labelledby', headingId);
+    } else {
+      root.setAttribute('role', 'region');
+      root.setAttribute('aria-label', m.strings.title);
+    }
+    root.setAttribute('data-pwa-studio-modal', modal ? 'true' : 'false');
+    applyDesign(root, d);
+    return { root, headingId };
+  }
+
+  function minimal(m, d, modal, platform) {
+    const { root, headingId } = shell('minimal', modal, d, m);
+    root.append(header(m, d, headingId));
+    const desc = description(m, d);
+    if (desc) root.append(desc);
+    const shots = gallery(m, d, 'narrow');
+    if (shots) root.append(shots);
+    const list = benefits(m, d);
+    if (list) root.append(list);
+    root.append(actions(m, d), manualBlock(m, platform), statusLine());
+    return root;
+  }
+
+  function appstore(m, d, modal, platform) {
+    const { root, headingId } = shell('appstore', modal, d, m);
+    const top = node('div', 'pwa-studio-appstore-head');
+    top.append(header(m, d, headingId), actions(m, d));
+    root.append(top);
+    const desc = description(m, d);
+    if (desc) root.append(desc);
+    const shots = gallery(m, d, 'narrow');
+    if (shots) root.append(shots);
+    const list = benefits(m, d);
+    if (list) root.append(list);
+    root.append(manualBlock(m, platform), statusLine());
+    return root;
+  }
+
+  function sheet(m, d, modal, platform) {
+    const { root, headingId } = shell('sheet', modal, d, m);
+    const handle = node('span', 'pwa-studio-handle');
+    handle.setAttribute('aria-hidden', 'true');
+    root.append(handle, header(m, d, headingId));
+    const desc = description(m, d);
+    if (desc) root.append(desc);
+    const shots = gallery(m, d, 'narrow');
+    if (shots) root.append(shots);
+    root.append(actions(m, d), manualBlock(m, platform), statusLine());
+    return root;
+  }
+
+  function dialog(m, d, modal, platform) {
+    const { root, headingId } = shell('dialog', modal, d, m);
+    root.append(header(m, d, headingId));
+    const desc = description(m, d);
+    if (desc) root.append(desc);
+    const shots = gallery(m, d, 'wide');
+    if (shots) root.append(shots);
+    const list = benefits(m, d);
+    if (list) root.append(list);
+    root.append(actions(m, d), manualBlock(m, platform), statusLine());
+    return root;
+  }
+
+  // banner is the compact promotion surface: ONE row of icon, name, short
+  // message, install and dismiss. No description block, no screenshots, no
+  // benefits list; the browser-distinguishing caption is the small line under
+  // the name instead of a separate block.
+  function banner(m, d, modal, platform) {
+    const { root, headingId } = shell('banner', modal, d, m);
+    const row = node('div', 'pwa-studio-banner-row');
+    if (m.app.icon) {
+      const icon = node('img', 'pwa-studio-icon');
+      icon.setAttribute('src', m.app.icon);
+      icon.setAttribute('alt', '');
+      icon.setAttribute('width', '40');
+      icon.setAttribute('height', '40');
+      row.append(icon);
+    }
+    const body = node('div', 'pwa-studio-banner-body');
+    const title = label('h2', 'pwa-studio-title', m.app.name);
+    title.setAttribute('id', headingId);
+    body.append(title, label('p', 'pwa-studio-via', m.strings.via_browser));
+    if (d.show_description && m.app.description) {
+      body.append(label('p', 'pwa-studio-message', m.app.description));
+    }
+    row.append(body);
+    const install = button('pwa-studio-install', d.button_label || m.strings.install);
+    install.setAttribute('data-pwa-studio-install', '');
+    row.append(install);
+    if (d.show_close) {
+      // An icon button with an accessible name and a full 44px target: the
+      // compact row has no room for a second text button.
+      const close = button('pwa-studio-dismiss', '\u00d7', m.strings.close);
+      close.setAttribute('data-pwa-studio-close', '');
+      row.append(close);
+    }
+    root.append(row, manualBlock(m, platform), statusLine());
+    return root;
+  }
+
+  const builders = { minimal, appstore, sheet, dialog, banner };
+
+  // render builds (but never opens, appends or focuses) the interface for the
+  // requested template. Returns the element plus the facts the controller needs.
+  function render(raw, options) {
+    const opts = options && typeof options === 'object' ? options : {};
     const m = model(raw);
-    const dialog = node('dialog', 'pwa-studio-dialog');
-    dialog.setAttribute('aria-label', m.strings.title);
-    const render = { minimal };
-    const card = (render[m.design.template] || minimal)(m, platform);
-    dialog.append(card);
-    return dialog;
+    const template = resolveTemplate(
+      opts.template ? Object.assign({}, raw && raw.design, { template: opts.template }) : (raw && raw.design),
+      opts.width,
+    );
+    const modal = isModal(template);
+    // The rendered template is also the element's data attribute, so a forced or
+    // auto-resolved choice is never reported as the stored preference.
+    m.design.template = template;
+    // The banner is a promotion bar, not a second dialog: it keeps start
+    // alignment so the compact row stays readable at any width.
+    if (template === 'banner') m.design.align = 'start';
+    // A modal template always keeps its close control (mirrors studio.Normalize).
+    if (modal) m.design.show_close = true;
+    const element = (builders[template] || minimal)(m, m.design, modal, opts.platform || 'other');
+    return { element, modal, template };
+  }
+
+  // renderDialog is the phase 1 entry point kept for callers that only need the
+  // element; it behaves exactly like render().
+  function renderDialog(raw, platform, width) {
+    return render(raw, { platform, width }).element;
   }
 
   const root = typeof window !== 'undefined' ? window : globalThis;
-  root.PursaeRenderer = { version: 1, templates: TEMPLATES.slice(), model, renderDialog, manualSteps, applyDesign };
+  root.PursaeRenderer = {
+    version: 2,
+    templates: TEMPLATES.slice(),
+    templateChoices: TEMPLATE_CHOICES.slice(),
+    modalTemplates: MODAL_TEMPLATES.slice(),
+    autoBreakpoint: AUTO_BREAKPOINT,
+    model,
+    design,
+    resolveTemplate,
+    isModal,
+    render,
+    renderDialog,
+    manualSteps,
+    applyDesign,
+  };
 })();

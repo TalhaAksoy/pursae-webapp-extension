@@ -43,6 +43,23 @@ var messages = map[string][2]string{
 	"svg":      {"The generated QR code is missing or exceeds 8 KiB.", "Oluşturulan QR kod yok veya 8 KiB sınırını aşıyor."},
 }
 
+// Message is one EN/TR pair of the field-scoped catalogue.
+type Message struct {
+	EN string
+	TR string
+}
+
+// Messages returns a copy of the catalogue. The admin designer embeds it so the
+// browser can show the same wording before a submit; the server-side Validate
+// call stays authoritative and is what a save depends on.
+func Messages() map[string]Message {
+	out := make(map[string]Message, len(messages))
+	for code, m := range messages {
+		out[code] = Message{EN: m[0], TR: m[1]}
+	}
+	return out
+}
+
 func fe(field, code string) FieldError {
 	m := messages[code]
 	if m[0] == "" {
@@ -135,6 +152,19 @@ func Normalize(s Sections, home string) Sections {
 	}
 	if d.Align == "" {
 		d.Align = "center"
+	}
+	if d.MobileTemplate == "" {
+		d.MobileTemplate = "sheet"
+	}
+	if d.DesktopTemplate == "" {
+		d.DesktopTemplate = "dialog"
+	}
+	// A modal template cannot hide its close control: Escape alone is not a
+	// discoverable way out, and the admin control is disabled for it. Repairing
+	// in Normalize (instead of rejecting) keeps a hand-edited or older value
+	// usable and still leaves banner/sheet free to omit the button.
+	if !d.ShowClose && (IsModal(d.Template) || d.Template == AutoTemplate && (IsModal(d.MobileTemplate) || IsModal(d.DesktopTemplate))) {
+		d.ShowClose = true
 	}
 	benefits := make([]string, 0, len(d.Benefits))
 	for _, b := range d.Benefits {
@@ -268,7 +298,7 @@ func Validate(s Sections, home string) []FieldError {
 				errs = append(errs, fe(field.name, "color"))
 			}
 		}
-		if !Allowed(d.Template, DesignTemplates) {
+		if !Allowed(d.Template, DesignTemplateChoices) {
 			errs = append(errs, fe("design.template", "enum"))
 		}
 		if !Allowed(d.Theme, DesignThemes) {

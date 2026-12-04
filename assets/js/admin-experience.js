@@ -16,14 +16,14 @@
   const save=q('[data-save-draft]');
   const discard=q('.pwa-discard');
   const origin=q('[data-preview-origin]');
-  const initialOrigin=origin.textContent;
+  const initialOrigin=origin?origin.textContent:'';
   function dirtyState(){
     dirty=JSON.stringify([...new FormData(form)])!==baseline;
     root.classList.toggle('pwa-dirty',dirty);
     if(state)state.textContent=dirty ? t('Unsaved changes · switching tabs saves the draft','Kaydedilmemiş değişiklikler · sekme değiştirmek taslağı kaydeder') : t('Editing saved draft','Kayıtlı taslak düzenleniyor');
     if(save)save.disabled=!dirty;
     if(discard)discard.hidden=!dirty;
-    origin.textContent=dirty?t('Unsaved draft','Kaydedilmemiş taslak'):initialOrigin;
+    if(origin)origin.textContent=dirty?t('Unsaved draft','Kaydedilmemiş taslak'):initialOrigin;
   }
   function confirmation(trigger, title, description, confirm, run, closed=()=>{}){
     const d=document.createElement('dialog');
@@ -64,6 +64,9 @@
   const carousel=q('.pwa-preview-controls');
   let cursor=0;
   function photos(){
+    // The install-interface designer has its own preview panel; the shared app
+    // preview is not rendered on that tab.
+    if(!preview||!gallery||!carousel)return 0;
     const mode=preview.dataset.mode;
     const expected=mode==='mobile'?'mobile':'desktop';
     const images=[...gallery.querySelectorAll('img')].filter(im=>im.dataset.shot===expected);
@@ -81,7 +84,7 @@
       cursor=0;photos();
     });
   }
-  for(const button of carousel.querySelectorAll('[data-preview-slide]'))button.addEventListener('click',()=>{
+  for(const button of carousel?carousel.querySelectorAll('[data-preview-slide]'):[])button.addEventListener('click',()=>{
     const n=photos();cursor=(cursor+Number(button.dataset.previewSlide)+n)%n;photos();
   });
   const textBindings=[['#pwa_name','[data-preview-name]'],['#pwa_short_name','[data-preview-short]'],['#pwa_description','[data-preview-description]'],['#pwa_install_label','#pwa-install-preview']];
@@ -92,8 +95,9 @@
   }
   function paint(){
     for(const [input,output] of textBindings){const a=q(input),b=q(output);if(a&&b)b.textContent=a.value||b.dataset.default||'';}
-    for(const counter of root.querySelectorAll('[data-counter]')){const field=document.getElementById(counter.dataset.counter);counter.textContent=`${[...field.value].length} / ${field.maxLength}`;}
+    for(const counter of root.querySelectorAll('[data-counter]')){const field=document.getElementById(counter.dataset.counter);if(field)counter.textContent=`${[...field.value].length} / ${field.maxLength}`;}
     const panel=q('#pwa-app-preview');
+    if(!panel||!preview)return;
     for(const [name,hex] of [['theme',q('#pwa_theme')?.value||panel.dataset.previewTheme],['bg',q('#pwa_background')?.value||panel.dataset.previewBg]]){
       preview.style.setProperty('--preview-'+name,hex);
       preview.style.setProperty(name==='theme'?'--preview-button-ink':'--preview-ink',ink(hex));
@@ -104,6 +108,7 @@
   // the current version.
   const imagePath=src=>media.upload(src)||'';
   function paintMedia(){
+    if(!gallery)return;
     if(context==='2'){
       const image=imagePath(q('[name=icon512_src]')?.value)||imagePath(q('[name=icon192_src]')?.value);
       for(const frame of root.querySelectorAll('.pwa-brand-primary .pwa-app-icon,.pwa-preview-identity .pwa-app-icon')){

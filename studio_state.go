@@ -70,6 +70,10 @@ type studioStrings struct {
 	Screenshots string            `json:"screenshots"`
 	ManualTitle string            `json:"manual_title"`
 	Unsupported string            `json:"unsupported"`
+	ViaBrowser  string            `json:"via_browser"`
+	Installed   string            `json:"installed"`
+	PrevShot    string            `json:"prev_screenshot"`
+	NextShot    string            `json:"next_screenshot"`
 	Manual      map[string]string `json:"manual"`
 }
 
@@ -97,6 +101,12 @@ func publicStrings() studioStrings {
 		ManualTitle: pick("How to install", "Nasıl yüklenir"),
 		Unsupported: pick("Use your browser menu to install this site, if it offers that option.",
 			"Tarayıcı menünüzde varsa bu siteyi yüklemek için o seçeneği kullanın."),
+		// The custom interface must never look like the browser's own dialog; this
+		// label is rendered next to the install action in every template.
+		ViaBrowser: pick("Install via your browser", "Tarayıcınız üzerinden yükleyin"),
+		Installed:  pick("Installed. Open the app from your home screen or app list.", "Yüklendi. Uygulamayı ana ekranınızdan veya uygulama listesinden açın."),
+		PrevShot:   pick("Previous screenshot", "Önceki ekran görüntüsü"),
+		NextShot:   pick("Next screenshot", "Sonraki ekran görüntüsü"),
 		Manual: map[string]string{
 			"android_chrome":   manual(`In Chrome, open the menu (⋮) and choose "Add to Home screen" or "Install app".`, `Chrome’da menüyü (⋮) açıp "Ana ekrana ekle" veya "Uygulamayı yükle" seçeneğini kullanın.`),
 			"samsung_internet": manual(`In Samsung Internet, open the menu and choose "Add page to" → "Home screen".`, `Samsung Internet’te menüyü açıp "Sayfayı ekle" → "Ana ekran" seçeneğini kullanın.`),

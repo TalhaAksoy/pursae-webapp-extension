@@ -57,7 +57,7 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 	}
 	revision := stateRevision(s)
 	step, _ := strconv.Atoi(r.Query["step"])
-	if step < 1 || step > 5 {
+	if step < 1 || step > designStep {
 		step = 0
 	}
 	issues := []string{}
@@ -68,19 +68,56 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 	justPublished := false
 	confirmUnpublish := false
 	publishing, unpublishing := false, false
+	designSaved := false
+	designView := st.Draft.Design
+	var designIssues, designWarnings []studio.FieldError
 	if r.Method == "POST" {
 		action := r.Form["pwa_action"]
 		current, _ := strconv.Atoi(r.Form["pwa_step"])
 		destination, tabErr := strconv.Atoi(r.Form["pwa_tab"])
-		tab := tabErr == nil && destination >= 0 && destination <= 5
+		tab := tabErr == nil && destination >= 0 && destination <= designStep
 		changed := false
+		studioDraftOnly := false
 		corePending, pendingStudio := true, false
-		if current >= 0 && current <= 5 {
+		if current >= 0 && current <= designStep {
 			step = current
 		}
 		savesDraft := (tab || action == "save" || action == "next" || action == "back" || action == "review") && current >= 1 && current <= 4
 		changesPublication := (action == "publish" && current == 5) || (action == "unpublish_confirm" && current == 0)
+		// The install-experience designer stores its draft in the Studio option,
+		// so it saves through the same form and nonce flow but its own revision
+		// guard. Publishing still happens from the Publish tab, which writes the
+		// core state and the Studio live copy in one ordered action (publish.go).
+		designSave := action == "save" && current == designStep
 		switch {
+		case designSave:
+			// An unreadable Studio value is never overwritten by a draft save: the
+			// administrator must fix or remove it first (phase 1 contract).
+			if studioErr != nil {
+				designView = formDesign(r.Form, st.Draft.Design)
+				issues = append(issues, l("Studio settings could not be read, so nothing was saved. Fix or remove the stored Studio value before designing the install interface.", "Studio ayarları okunamadığı için hiçbir şey kaydedilmedi. Yükleme arayüzünü tasarlamadan önce kayıtlı Studio değerini düzeltin veya kaldırın."))
+				break
+			}
+			if r.Form["pwa_studio_revision"] != studioRevision(st) {
+				issues = append(issues, l("The saved Studio settings changed in another tab or session, or this page was opened before an update. Nothing was saved. Review the latest settings below or reload the page before trying again.", "Kayıtlı Studio ayarları başka bir sekmede veya oturumda değişti ya da bu sayfa bir güncellemeden önce açıldı. Hiçbir şey kaydedilmedi. Tekrar denemeden önce aşağıdaki son ayarları inceleyin veya sayfayı yenileyin."))
+				designView = formDesign(r.Form, st.Draft.Design)
+				break
+			}
+			candidate := st.Draft
+			candidate.Design = formDesign(r.Form, st.Draft.Design)
+			candidate = studio.Normalize(candidate, home())
+			designView = candidate.Design
+			designIssues = designFieldErrors(studio.Validate(candidate, home()))
+			designWarnings = studio.Warnings(candidate)
+			if len(designIssues) > 0 {
+				issues = append(issues, l("Some install-interface fields need attention. Nothing was saved; fix the marked fields and save again.", "Bazı yükleme arayüzü alanları düzeltilmeli. Hiçbir şey kaydedilmedi; işaretli alanları düzeltip yeniden kaydedin."))
+				step = designStep
+				break
+			}
+			st.Draft.Design = candidate.Design
+			changed = true
+			studioDraftOnly = true
+			step = designStep
 		case (savesDraft || changesPublication) && r.Form["pwa_revision"] != revision:
 			issues = append(issues, l("The saved configuration changed in another tab or session, or this page was opened before an update. Nothing was saved. Review the latest settings below or reload the page before trying again.", "Kayıtlı ayarlar başka bir sekmede veya oturumda değişti ya da bu sayfa bir güncellemeden önce açıldı. Hiçbir şey kaydedilmedi. Tekrar denemeden önce aşağıdaki son ayarları inceleyin veya sayfayı yenileyin."))
 		case savesDraft:
@@ -178,9 +215,15 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 				studioToWrite.Live = nil
 			}
 			var err error
-			if ordered {
+			switch {
+			case ordered:
 				err = publishOrder(s, studioToWrite, writeCore, writeStudio, writeOption)
-			} else {
+			case studioDraftOnly:
+				// The install-experience designer edits the Studio draft only; the
+				// core rc.2 state (and therefore every published byte) stays as it is
+				// until the Publish tab writes both in one ordered action.
+				err = writeOption(studio.OptionKey, st)
+			default:
 				err = writeOption(settingsKey, s)
 			}
 			switch {
@@ -189,7 +232,13 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 				if ordered {
 					st = studioToWrite
 				}
+				if studioDraftOnly {
+					designSaved = true
+				}
 				msg := l("Draft saved.", "Taslak kaydedildi.")
+				if designSaved {
+					msg = l("Install experience draft saved. Nothing is public until you publish.", "Yükleme deneyimi taslağı kaydedildi. Yayımlayana kadar hiçbir şey herkese açık olmaz.")
+				}
 				if publishing {
 					justPublished = true
 				} else {
@@ -232,10 +281,16 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 					step = current
 					s.Draft = input
 				}
+				if current == designStep {
+					step = designStep
+				}
 			}
 		}
 	}
-	return wpgo.AdminResponse{HTML: `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminWithStudio(s, st, step, issues, justPublished, confirmUnpublish, l), Notices: notices}
+	return wpgo.AdminResponse{
+		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, JustPublished: justPublished, ConfirmUnpublish: confirmUnpublish, Design: designView}, l),
+		Notices: notices,
+	}
 }
 
 func applyStep(c *config.Config, step int, f map[string]string) {
