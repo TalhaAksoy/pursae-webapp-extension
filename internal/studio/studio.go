@@ -30,6 +30,8 @@ const MaxBytes = 64 * 1024
 const (
 	MaxScreenshotDesigns = 8
 	MaxDesignBytes       = 8 * 1024
+	MaxDesignTexts       = 2
+	MaxDesignTextRunes   = 140
 	MaxQRSVGBytes        = 8 * 1024
 	MaxBenefits          = 4
 	MaxBenefitRunes      = 80
@@ -37,6 +39,26 @@ const (
 	MaxFAQ               = 8
 	MaxPaths             = 16
 	MaxPathRunes         = 128
+)
+
+// Screenshot designer bounds. They are enforced in Go (ValidateScreenshotDesigns)
+// and mirrored by assets/js/screenshot-layout.js so the preview can never show a
+// value the server would reject. Output side length, ratio and format limits are
+// the Chromium richer-install rules (320-3840 px per side, at most 2.3:1, PNG or
+// JPEG).
+const (
+	MinScreenshotSide   = 320
+	MaxScreenshotSide   = 3840
+	MaxScreenshotRatio  = 2.3
+	MaxDesignRadius     = 64
+	MaxDesignShadow     = 3
+	MinDesignScale      = 10
+	MaxDesignScale      = 400
+	MaxDesignOffset     = 4096
+	MinDesignFontSize   = 12
+	MaxDesignFontSize   = 240
+	MaxDesignPadding    = 240
+	LocalScreenshotFile = "local"
 )
 
 // State is the stored option. Draft is what the administrator edits; Live is
@@ -91,7 +113,14 @@ type TextBlock struct {
 }
 
 // ScreenshotDesign is one versioned screenshot-designer document. Output is the
-// exported image size, Source the (validated) media URL of the screenshot.
+// exported image size, Source the (validated) media URL of the screenshot or the
+// "local" marker: a local file that was never uploaded and whose bytes are
+// deliberately not stored anywhere.
+//
+// The Phase 3 fields are optional so a document stored by the Phase 1 schema
+// still validates; Normalize fills their shipped defaults and clamps every
+// visual number before a save. Text holds up to two blocks: headline first,
+// supporting text second (MaxDesignTexts).
 type ScreenshotDesign struct {
 	ID         string      `json:"id"`
 	Version    int         `json:"version"`
@@ -100,6 +129,20 @@ type ScreenshotDesign struct {
 	Format     string      `json:"format"`
 	Quality    float64     `json:"quality"`
 	Background string      `json:"background"`
+	Gradient   string      `json:"gradient,omitempty"`
+	Radius     int         `json:"radius,omitempty"`
+	Shadow     int         `json:"shadow,omitempty"`
+	Frame      bool        `json:"frame,omitempty"`
+	Fit        string      `json:"fit,omitempty"`
+	Scale      int         `json:"scale,omitempty"`
+	OffsetX    int         `json:"x,omitempty"`
+	OffsetY    int         `json:"y,omitempty"`
+	FontSize   int         `json:"font_size,omitempty"`
+	Weight     int         `json:"weight,omitempty"`
+	Align      string      `json:"align,omitempty"`
+	TextColor  string      `json:"text_color,omitempty"`
+	TextPos    string      `json:"text_pos,omitempty"`
+	Padding    int         `json:"padding,omitempty"`
 	Text       []TextBlock `json:"text"`
 	Source     string      `json:"source"`
 }
@@ -168,6 +211,10 @@ var (
 	DesignAligns        = []string{"start", "center", "end"}
 	ScreenshotTemplates = []string{"pure", "device", "feature", "split", "fullbleed"}
 	ScreenshotFormats   = []string{"png", "jpeg"}
+	ScreenshotFits      = []string{"fit", "fill"}
+	ScreenshotAligns    = []string{"start", "center", "end"}
+	ScreenshotTextPos   = []string{"top", "bottom"}
+	ScreenshotWeights   = []int{400, 600, 700}
 	LandingTemplates    = []string{"minimal", "showcase", "editorial"}
 	QRLevels            = []string{"L", "M", "Q", "H"}
 	QRPlacements        = []string{"top", "bottom", "floating", "inline", "sheet"}
@@ -243,6 +290,20 @@ func DefaultDesign() Design {
 		Template: "minimal", Theme: "auto", Colors: DefaultColors, Radius: 12, Align: "start",
 		ShowScreenshots: true, ShowDescription: true, ShowOrigin: true, ShowClose: true,
 		Benefits: []string{}, ButtonLabel: "", MobileTemplate: "sheet", DesktopTemplate: "dialog",
+	}
+}
+
+// DefaultScreenshotDesign is the shipped starting document for a new design.
+// Every value is inside the validated bounds; the output uses the first mobile
+// preset and can be changed to any preset or a custom size.
+func DefaultScreenshotDesign() ScreenshotDesign {
+	return ScreenshotDesign{
+		Version: 1, Template: "pure", Output: Size{W: 720, H: 1280},
+		Format: "png", Quality: 0.92, Background: "#184dab",
+		Radius: 24, Shadow: 2, Frame: true, Fit: "fit", Scale: 100,
+		FontSize: 64, Weight: 700, Align: "center", TextColor: "#ffffff",
+		TextPos: "bottom", Padding: 64,
+		Text: []TextBlock{}, Source: "",
 	}
 }
 

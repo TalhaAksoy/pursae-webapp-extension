@@ -1,0 +1,43 @@
+ok 1 - screenshot designer assets are not requested on the WordPress dashboard
+axe screenshot designer: 21 passes, 1 incomplete, violations []
+ok 2 - axe scan of screenshot designer has no serious or critical violations
+ok 3 - screenshot designer tab renders controls, preview and an empty saved list
+ok 4 - the existing Media Library picker opens from the designer, closes and restores focus
+ok 5 - a non-image file is refused with a friendly error
+ok 6 - a corrupted PNG is refused at decode time
+ok 7 - an image above 40 megapixels is refused before decoding
+ok 8 - a file above 25 MiB is refused before decoding
+ok 9 - a cross-origin image URL is refused by the shared URL validator
+ok 10 - a local file becomes the source without being uploaded
+ok 11 - reset restores the style defaults but keeps the source and the text
+ok 12 - the optional two-stop gradient changes the exported image
+ok 13 - template pure exports at 720x1280 and 1280x720 and the files match
+ok 14 - template device exports at 720x1280 and 1280x720 and the files match
+ok 15 - template feature exports at 720x1280 and 1280x720 and the files match
+ok 16 - template split exports at 720x1280 and 1280x720 and the files match
+ok 17 - template fullbleed exports at 720x1280 and 1280x720 and the files match
+exported files: pure-mobile-720.png 720x1280 image/png 357636B | pure-desktop-720.png 1280x720 image/png 795293B | device-mobile-720.png 720x1280 image/png 329654B | device-desktop-720.png 1280x720 image/png 456428B | feature-mobile-720.png 720x1280 image/png 479243B | feature-desktop-720.png 1280x720 image/png 799056B | split-mobile-720.png 720x1280 image/png 449412B | split-desktop-720.jpg 1280x720 image/jpeg 39891B | fullbleed-mobile-720.png 720x1280 image/png 45989B | fullbleed-desktop-720.png 1280x720 image/png 43698B
+Turkish headline band standard deviation: 0.2115
+ok 18 - the Turkish headline is rendered into real pixels
+ok 19 - the 1080x2160 and 1920x1080 presets export at exactly their size
+ok 20 - undo and redo restore the previous and next design state
+ok 21 - the preview accepts arrow keys and +/- as a keyboard alternative to dragging
+ok 22 - the screenshot design list saves through the existing nonce form
+ok 23 - reopening a design restores it and asks for the local file again
+ok 24 - re-selecting the local file re-enables preview and export
+ok 25 - Save to Media Library creates a new attachment and leaves the original file byte-identical
+ok 26 - Add to draft stores real width/height/MIME in the draft and leaves the manifest untouched
+ok 27 - after Publish the manifest entry matches the uploaded file size and MIME
+ok 28 - a simulated upload failure shows an error, offers Download and changes nothing
+ok 29 - a 403 upload explains the missing permission and keeps Download available
+ok 30 - batch apply copies the active template and background to every selected design and the grid previews them
+cancelled batch after 1 of 3 items
+ok 31 - cancelling a batch stops between items and leaves no stray screenshots
+ok 32 - a batch of 3 exports sequentially, in order, with matching dimensions
+ok 33 - a partial batch reports the failure and offers a retry
+ok 34 - retrying the failed batch item succeeds without touching the draft
+ok 35 - designer screenshots at 1440/1024/768/390px have no horizontal overflow
+ok 36 - the public page loads exactly the rc.2 plugin assets, no designer asset
+
+Passed 36 browser checks for the Phase 3 screenshot designer.
+Screenshots: docs/studio/evidence/phase3/screens/  Exports: docs/studio/evidence/phase3/exports/

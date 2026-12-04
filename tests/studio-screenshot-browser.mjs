@@ -1,0 +1,749 @@
+// Real-browser harness for the Phase 3 screenshot designer.
+//
+// Disposable local Pursae fixture only (tests/release/fixture.sh, optionally with
+// PURSAE_DEV_UNSIGNED=1 for a working-tree build). Chromium via Playwright.
+// The file exports real images, saves the downloads and inspects them with Node
+// and ImageMagick, uploads one through the UI, adds it to the draft, publishes,
+// checks the manifest, exercises undo/redo and batch export, and records screens.
+//
+// Env: PWA_TEST_URL, PWA_TEST_USER, PWA_TEST_PASSWORD, AXE_SOURCE,
+//      PLAYWRIGHT_MODULE (optional), EVIDENCE_DIR (default
+//      docs/studio/evidence/phase3), PWA_CHROMIUM (default /usr/bin/chromium),
+//      PURSAE (client CLI, for the cache purge through the admin session only).
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const base = process.env.PWA_TEST_URL || 'http://localhost:18830';
+const evidence = process.env.EVIDENCE_DIR || path.join(root, 'docs/studio/evidence/phase3');
+const screens = path.join(evidence, 'screens');
+const exportsDir = path.join(evidence, 'exports');
+const chromiumPath = process.env.PWA_CHROMIUM || '/usr/bin/chromium';
+assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname), 'loopback fixture only');
+const user = process.env.PWA_TEST_USER;
+const password = process.env.PWA_TEST_PASSWORD;
+assert.ok(user && password, 'PWA_TEST_USER/PWA_TEST_PASSWORD are required');
+const axeSource = process.env.AXE_SOURCE ? fs.readFileSync(process.env.AXE_SOURCE, 'utf8') : '';
+assert.ok(axeSource, 'AXE_SOURCE must point to a local axe-core browser bundle');
+fs.mkdirSync(screens, { recursive: true });
+fs.mkdirSync(exportsDir, { recursive: true });
+
+// Scratch lives under .build/ (gitignored) and is removed at the end.
+const scratch = fs.mkdtempSync(path.join(root, '.build', 'screenshot-browser-'));
+process.on('exit', () => fs.rmSync(scratch, { recursive: true, force: true }));
+
+async function loadPlaywright() {
+  const candidates = [process.env.PLAYWRIGHT_MODULE, 'playwright', 'playwright-core'].filter(Boolean);
+  for (const candidate of candidates) {
+    try { return await import(candidate); } catch { /* try the next one */ }
+  }
+  const cache = path.join(os.homedir(), '.cache/uv/archive-v0');
+  if (fs.existsSync(cache)) {
+    for (const dir of fs.readdirSync(cache)) {
+      const entry = path.join(cache, dir, 'playwright/driver/package/index.mjs');
+      if (fs.existsSync(entry)) return import(entry);
+    }
+  }
+  throw Error('Playwright not found: set PLAYWRIGHT_MODULE to playwright/index.mjs');
+}
+
+let checks = 0;
+const ok = (label) => { checks += 1; console.log(`ok ${checks} - ${label}`); };
+
+const adminUrl = '/wp-admin/admin?page=pursae-web-app';
+const manifestUrl = base + '/wp-json/pursae-web-app/v1/manifest';
+
+function makeSourceImage() {
+  const file = path.join(scratch, 'source-mobile.png');
+  execFileSync('magick', [
+    '-size', '900x1600', 'xc:#f7f8fb',
+    '-fill', '#0f172a', '-draw', 'rectangle 0,0 900,170',
+    '-fill', '#dbeafe', '-draw', 'rectangle 56,60 380,110',
+    '-fill', '#1d4ed8', '-draw', 'rectangle 56,230 844,520',
+    '-fill', '#93c5fd', '-draw', 'rectangle 84,262 520,300',
+    '-fill', '#bfdbfe', '-draw', 'rectangle 84,330 720,352',
+    '-fill', '#e2e8f0', '-draw', 'rectangle 56,560 844,760',
+    '-fill', '#cbd5e1', '-draw', 'rectangle 56,800 844,832',
+    '-draw', 'rectangle 56,862 620,892',
+    '-draw', 'rectangle 56,922 748,952',
+    '-fill', '#1d4ed8', '-draw', 'roundrectangle 56,1030 366,1110 24,24',
+    '-fill', '#94a3b8', '-draw', 'rectangle 56,1190 844,1560',
+    file,
+  ], { stdio: 'pipe' });
+  return file;
+}
+
+const sourceImage = makeSourceImage();
+const textFile = path.join(scratch, 'not-an-image.png');
+fs.writeFileSync(textFile, 'this is not a PNG, it is plain text\n');
+// A valid 24-byte PNG header with impossible dimensions: passes the header read,
+// then fails when the browser tries to decode it.
+const corruptPng = path.join(scratch, 'corrupt.png');
+{
+  const bytes = Buffer.alloc(24);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(bytes, 0);
+  bytes.writeUInt32BE(13, 8);
+  bytes.write('IHDR', 12, 'ascii');
+  bytes.writeUInt32BE(720, 16);
+  bytes.writeUInt32BE(1280, 20);
+  fs.writeFileSync(corruptPng, bytes);
+}
+// A PNG header that claims 8000x6000 (48 MP) is refused before decoding.
+const bigPixels = path.join(scratch, 'too-many-pixels.png');
+{
+  const bytes = Buffer.alloc(24);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(bytes, 0);
+  bytes.writeUInt32BE(13, 8);
+  bytes.write('IHDR', 12, 'ascii');
+  bytes.writeUInt32BE(8000, 16);
+  bytes.writeUInt32BE(6000, 20);
+  fs.writeFileSync(bigPixels, bytes);
+}
+// A real PNG with 26 MiB of trailing bytes: refused by file size before decode.
+const tooLarge = path.join(scratch, 'too-large.png');
+fs.writeFileSync(tooLarge, fs.readFileSync(sourceImage));
+fs.appendFileSync(tooLarge, Buffer.alloc(26 * 1024 * 1024, 0));
+
+function sha256(buffer) {
+  return crypto.createHash('sha256').update(buffer).digest('hex');
+}
+function magic(file) {
+  const bytes = fs.readFileSync(file);
+  const png = bytes.length >= 8 && bytes[0] === 0x89 && bytes.toString('ascii', 1, 4) === 'PNG';
+  const jpeg = bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xd8;
+  return { png, jpeg, bytes, size: bytes.length };
+}
+function inspect(file) {
+  const raw = execFileSync('magick', ['identify', '-format', '%w %h %m %[channels]', file]).toString().trim();
+  const [width, height, format, channels] = raw.split(/\s+/);
+  return { width: Number(width), height: Number(height), format, channels };
+}
+function stddev(file, geometry) {
+  return Number(execFileSync('magick', [file, '-crop', geometry, '-format', '%[fx:standard_deviation]', 'info:']).toString());
+}
+
+async function signIn(page) {
+  await page.goto(base + '/wp-login');
+  await page.fill('#user_login', user);
+  await page.fill('#user_pass', password);
+  await Promise.all([page.waitForLoadState('domcontentloaded'), page.click('#loginform [type=submit]')]);
+  await page.goto(base + adminUrl);
+  await page.waitForSelector('#pwa-admin-screen');
+}
+
+// The plugin cannot purge the cache itself (ARCHITECTURE §2.4/§10.1); the
+// administrator's own browser can, which is what this fixture run does.
+async function purge(page) {
+  const result = await page.evaluate(async () => {
+    const nonce = (await (await fetch('/wp-admin/admin-ajax?action=rest-nonce', { credentials: 'same-origin' })).text()).trim();
+    const response = await fetch('/wp-json/pursae/v1/cache/purge', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': nonce },
+      body: JSON.stringify({ all: true }),
+    });
+    return { status: response.status, body: await response.text() };
+  });
+  assert.equal(result.status, 200, 'cache purge: ' + result.body);
+}
+
+const ready = (page) => page.waitForFunction(
+  () => document.querySelector('#pwa-shot-designer')?.dataset.pwaShotsReady === 'true', null, { timeout: 25000 });
+
+async function openDesigner(page) {
+  // The disposable fixture loads a freshly installed package within a few
+  // seconds (the host announces ~20s). Retry instead of failing the whole run on
+  // the first race, and never hide a real error: after the last attempt the
+  // readiness timeout is the reported failure.
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await page.goto(base + adminUrl + '&step=7');
+    const found = await page.waitForSelector('#pwa-shot-designer', { timeout: 5000 }).catch(() => null);
+    if (!found) { await page.waitForTimeout(3000); continue; }
+    try {
+      await page.waitForFunction(() => document.querySelector('#pwa-shot-designer')?.dataset.pwaShotsReady === 'true', null, { timeout: 12000 });
+      return;
+    } catch {
+      console.log('designer did not become ready, retrying: ' + await page.evaluate(() => document.querySelector('#pwa-shot-designer')?.dataset.pwaShotsReady));
+      await page.waitForTimeout(3000);
+    }
+  }
+  throw Error('the screenshot designer never became ready');
+}
+
+const state = (page) => page.evaluate(() => window.PursaeShotDesigner.state());
+
+async function pickDraftSource(page, index = 1) {
+  await page.selectOption('#pwa-shot-source-draft', { index });
+  await page.waitForFunction(() => window.PursaeShotDesigner.state().source !== null, null, { timeout: 25000 });
+}
+
+async function pickFile(page, file) {
+  await page.setInputFiles('#pwa-shot-file', file);
+}
+
+async function chooseLocal(page) {
+  await pickFile(page, sourceImage);
+  await page.waitForFunction(() => {
+    const s = window.PursaeShotDesigner.state();
+    return s.source && s.source.width === 900 && s.source.height === 1600;
+  }, null, { timeout: 25000 });
+}
+
+async function setTemplate(page, template) {
+  await page.check('#pwa_shot_template_' + template);
+  await page.waitForFunction(expected => document.querySelector('#pwa-shot-canvas') && window.PursaeShotDesigner.state().designs.find(d => d.id === window.PursaeShotDesigner.state().activeId).template === expected, template);
+}
+async function setPreset(page, key) {
+  await page.selectOption('#pwa_shot_preset', key);
+  const defined = {
+    'mobile-720': [720, 1280], 'mobile-1080': [1080, 1920], 'mobile-2160': [1080, 2160],
+    'desktop-720': [1280, 720], 'desktop-1080': [1920, 1080],
+  }[key];
+  await page.waitForFunction(([w, h]) => {
+    const canvas = document.querySelector('#pwa-shot-canvas');
+    return canvas.width === w && canvas.height === h;
+  }, defined);
+}
+
+async function exportNow(page) {
+  const serial = await page.evaluate(() => window.PursaeShotDesigner.state().exportSerial);
+  await page.click('#pwa-shot-export');
+  await page.waitForFunction(expected => window.PursaeShotDesigner.state().exportSerial > expected && !!window.PursaeShotDesigner.state().exported, serial, { timeout: 30000 });
+  return page.evaluate(() => window.PursaeShotDesigner.state().exported);
+}
+
+async function downloadTo(page, file) {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#pwa-shot-download')]);
+  await download.saveAs(file);
+  return file;
+}
+
+async function axeScan(page, selector, label) {
+  await page.addScriptTag({ content: axeSource });
+  const report = await page.evaluate(async ({ selector }) => {
+    const result = await window.axe.run(selector, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+    });
+    return {
+      passes: result.passes.length,
+      incomplete: result.incomplete.length,
+      serious: result.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
+        .map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target.join(' ')) })),
+      all: result.violations.map(v => ({ id: v.id, impact: v.impact })),
+    };
+  }, { selector });
+  console.log(`axe ${label}: ${report.passes} passes, ${report.incomplete} incomplete, violations ${JSON.stringify(report.all)}`);
+  assert.deepEqual(report.serious, [], `${label}: no serious/critical axe violations`);
+  ok(`axe scan of ${label} has no serious or critical violations`);
+  return report;
+}
+
+async function restMedia(page, id) {
+  return page.evaluate(async (mediaId) => {
+    const nonce = (await (await fetch('/wp-admin/admin-ajax?action=rest-nonce', { credentials: 'same-origin' })).text()).trim();
+    const response = await fetch('/wp-json/wp/v2/media?include=' + encodeURIComponent(mediaId) + '&_fields=id,source_url,mime_type,media_details', {
+      headers: { 'X-WP-Nonce': nonce }, credentials: 'same-origin',
+    });
+    return { status: response.status, body: await response.json() };
+  }, id);
+}
+
+const manifest = async () => (await fetch(manifestUrl)).text();
+
+// Reads the DRAFT screenshots from the server-rendered Screenshots tab without
+// navigating away from the designer (a navigation would drop unsaved designs and
+// the batch selection).
+async function draftScreenshots(page) {
+  return page.evaluate(async () => {
+    const html = await (await fetch('/wp-admin/admin?page=pursae-web-app&step=3', { credentials: 'same-origin' })).text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const collect = prefix => {
+      const slots = {};
+      for (const input of doc.querySelectorAll(`input[name^="${prefix}"]`)) {
+        const match = /^(mobile|desktop)_(\d+)_(src|w|h)$/.exec(input.name);
+        if (!match || !input.value) continue;
+        const id = match[1] + '_' + match[2];
+        slots[id] = slots[id] || {};
+        slots[id][match[3]] = input.value;
+      }
+      return Object.values(slots).filter(entry => entry.src).map(entry => ({
+        src: entry.src,
+        width: Number(entry.w || 0),
+        height: Number(entry.h || 0),
+      }));
+    };
+    return { mobile: collect('mobile_'), desktop: collect('desktop_') };
+  });
+}
+
+const playwright = await loadPlaywright();
+const browser = await playwright.chromium.launch({ executablePath: chromiumPath, args: ['--no-sandbox'] });
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
+const page = await context.newPage();
+const pageErrors = [];
+page.on('pageerror', error => pageErrors.push(String(error)));
+page.on('console', message => {
+  if (message.type() === 'error') pageErrors.push('console: ' + message.text());
+});
+const allowedFetchErrors = [];
+const allowed = (text) => allowedFetchErrors.some(pattern => text.includes(pattern));
+
+try {
+  // ------------------------------------------------- assets are lazy --------
+  const adminRequests = [];
+  page.on('request', request => adminRequests.push(request.url()));
+  await signIn(page);
+  await page.goto(base + '/wp-admin/');
+  await page.waitForFunction(() => document.readyState === 'complete');
+  await page.waitForTimeout(700);
+  const leaked = adminRequests.filter(url => /shot-designer\.css|screenshot-layout\.js|studio-screenshot-designer\.js/.test(url));
+  assert.deepEqual(leaked, [], 'screenshot designer assets leaked onto the dashboard');
+  ok('screenshot designer assets are not requested on the WordPress dashboard');
+
+  // ------------------------------------------------- designer shell ---------
+  await openDesigner(page);
+  const initial = await state(page);
+  assert.equal(initial.designs.length, 1, 'a fresh designer starts with one editable design');
+  assert.equal(initial.designs[0].source, '', 'a fresh design has no source');
+  assert.equal(await page.isHidden('#pwa-shot-add'), true, 'Add to draft is hidden before an upload');
+  assert.equal(await page.inputValue('#pwa_shot_preset'), 'mobile-720');
+  await axeScan(page, '#pwa-shot-designer', 'screenshot designer');
+  ok('screenshot designer tab renders controls, preview and an empty saved list');
+
+  await page.click('#pwa-shot-choose-media');
+  await page.waitForSelector('dialog.pwa-library', { state: 'visible' });
+  await page.waitForSelector('.pwa-library-item', { timeout: 20000 });
+  assert.ok(await page.locator('.pwa-library-item').count() >= 1, 'the Media Library picker listed no images');
+  await page.click('.pwa-library-close');
+  await page.waitForFunction(() => !document.querySelector('.pwa-library'));
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'pwa-shot-choose-media', 'focus was not restored to the trigger');
+  ok('the existing Media Library picker opens from the designer, closes and restores focus');
+
+  // ------------------------------------------------- invalid inputs ---------
+  const hiddenBefore = await page.inputValue('[name=pwa_screenshot_designs]');
+  await pickFile(page, textFile);
+  await page.waitForFunction(() => /PNG or JPEG/.test(document.querySelector('#pwa-shot-status').textContent), null, { timeout: 10000 });
+  assert.equal((await state(page)).source, null, 'a text file must not become a source');
+  ok('a non-image file is refused with a friendly error');
+
+  await pickFile(page, corruptPng);
+  await page.waitForFunction(() => /could not be decoded|PNG or JPEG/.test(document.querySelector('#pwa-shot-status').textContent), null, { timeout: 10000 });
+  assert.equal((await state(page)).source, null, 'a corrupt PNG must not become a source');
+  ok('a corrupted PNG is refused at decode time');
+
+  await pickFile(page, bigPixels);
+  await page.waitForFunction(() => /40 megapixels/.test(document.querySelector('#pwa-shot-status').textContent), null, { timeout: 10000 });
+  ok('an image above 40 megapixels is refused before decoding');
+
+  await pickFile(page, tooLarge);
+  await page.waitForFunction(() => /25 MiB/.test(document.querySelector('#pwa-shot-status').textContent), null, { timeout: 10000 });
+  ok('a file above 25 MiB is refused before decoding');
+
+  await page.fill('#pwa-shot-source-url', 'https://evil.example/promo.png');
+  await page.click('#pwa-shot-use-url');
+  await page.waitForFunction(() => /same-site Media Library/.test(document.querySelector('#pwa-shot-status').textContent), null, { timeout: 10000 });
+  assert.equal((await state(page)).source, null, 'cross-origin URL must not become a source');
+  assert.equal(await page.inputValue('[name=pwa_screenshot_designs]'), hiddenBefore, 'failed picks changed the form payload');
+  ok('a cross-origin image URL is refused by the shared URL validator');
+
+  // ------------------------------------------------- local source + text ----
+  await chooseLocal(page);
+  assert.equal((await state(page)).designs[0].source, 'local');
+  assert.match(await page.inputValue('[name=pwa_screenshot_designs]'), /"source":"local"/);
+  await page.fill('#pwa_shot_headline', 'Türkçe Ğüşiöç İı');
+  await page.fill('#pwa_shot_description', 'Uygulama mağazasına hoş geldiniz');
+  await page.selectOption('#pwa_shot_text_pos', 'top');
+  await setTemplate(page, 'feature');
+  await page.waitForTimeout(350);
+  ok('a local file becomes the source without being uploaded');
+
+  await page.fill('#pwa_shot_radius', '40');
+  await page.waitForTimeout(300);
+  await page.click('#pwa-shot-reset');
+  await page.waitForFunction(() => document.querySelector('#pwa_shot_radius').value === '24');
+  assert.equal(await page.inputValue('#pwa_shot_headline'), 'Türkçe Ğüşiöç İı', 'reset must keep the author text');
+  assert.equal((await state(page)).designs[0].source, 'local', 'reset must keep the source');
+  ok('reset restores the style defaults but keeps the source and the text');
+
+  await setTemplate(page, 'pure');
+  await setPreset(page, 'mobile-720');
+  await exportNow(page);
+  const plainFile = path.join(scratch, 'no-gradient.png');
+  await downloadTo(page, plainFile);
+  const plainHash = sha256(fs.readFileSync(plainFile));
+  await page.check('#pwa_shot_gradient_enabled');
+  await page.locator('#pwa_shot_gradient_hex').fill('#0e7490');
+  await page.waitForTimeout(350);
+  await exportNow(page);
+  const gradientFile = path.join(scratch, 'gradient.png');
+  await downloadTo(page, gradientFile);
+  assert.notEqual(sha256(fs.readFileSync(gradientFile)), plainHash, 'the gradient did not change the exported pixels');
+  ok('the optional two-stop gradient changes the exported image');
+
+  // ------------------------------------------- every template x preset -----
+  const combos = [];
+  for (const template of ['pure', 'device', 'feature', 'split', 'fullbleed']) {
+    for (const [preset, format] of [['mobile-720', 'png'], ['desktop-720', 'png']]) {
+      await setTemplate(page, template);
+      await setPreset(page, preset);
+      await page.selectOption('#pwa_shot_format', template === 'split' && preset === 'desktop-720' ? 'jpeg' : format);
+      if (template === 'split' && preset === 'desktop-720') {
+        await page.locator('#pwa_shot_quality').evaluate(element => {
+          element.value = '85';
+          element.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+      }
+      const meta = await exportNow(page);
+      const [width, height] = preset === 'mobile-720' ? [720, 1280] : [1280, 720];
+      assert.equal(meta.width, width, `${template}/${preset}: exported width`);
+      assert.equal(meta.height, height, `${template}/${preset}: exported height`);
+      const mime = template === 'split' && preset === 'desktop-720' ? 'image/jpeg' : 'image/png';
+      assert.equal(meta.mime, mime, `${template}/${preset}: exported MIME read back from the Blob`);
+      const ext = mime === 'image/png' ? 'png' : 'jpg';
+      const file = path.join(exportsDir, `${template}-${preset}.${ext}`);
+      await downloadTo(page, file);
+      const m = magic(file);
+      if (mime === 'image/png') assert.equal(m.png, true, `${file}: PNG magic bytes`);
+      else assert.equal(m.jpeg, true, `${file}: JPEG magic bytes`);
+      const info = inspect(file);
+      assert.equal(info.width, width, `${file}: measured width`);
+      assert.equal(info.height, height, `${file}: measured height`);
+      assert.equal(info.format.toLowerCase(), ext === 'png' ? 'png' : 'jpeg', `${file}: measured format`);
+      if (mime === 'image/jpeg') {
+        assert.ok(!info.channels.includes('a'), `${file}: JPEG must not carry an alpha channel (${info.channels})`);
+      }
+      combos.push({ template, preset, mime, file, size: m.size, info });
+    }
+    ok(`template ${template} exports at 720x1280 and 1280x720 and the files match`);
+  }
+  console.log('exported files: ' + combos.map(c => `${path.basename(c.file)} ${c.info.width}x${c.info.height} ${c.mime} ${c.size}B`).join(' | '));
+
+  // Turkish text is really painted: the text band must not be a flat colour.
+  const textBand = combos.find(c => c.template === 'feature' && c.preset === 'mobile-720').file;
+  const textDeviation = stddev(textBand, '720x300+0+40');
+  assert.ok(textDeviation > 0.02, `Turkish headline band looks blank (stddev ${textDeviation})`);
+  console.log(`Turkish headline band standard deviation: ${textDeviation.toFixed(4)}`);
+  ok('the Turkish headline is rendered into real pixels');
+
+  // Presets beyond the two matrix sizes still work.
+  await setPreset(page, 'mobile-2160');
+  const tall = await exportNow(page);
+  assert.equal(`${tall.width}x${tall.height}`, '1080x2160');
+  await setPreset(page, 'desktop-1080');
+  const wide = await exportNow(page);
+  assert.equal(`${wide.width}x${wide.height}`, '1920x1080');
+  ok('the 1080x2160 and 1920x1080 presets export at exactly their size');
+
+  // ------------------------------------------------- undo / redo -----------
+  await setPreset(page, 'mobile-720');
+  await setTemplate(page, 'feature');
+  const originalX = await page.inputValue('#pwa_shot_x');
+  await page.fill('#pwa_shot_x', '120');
+  await page.waitForTimeout(400);
+  assert.equal(await page.inputValue('#pwa_shot_x'), '120');
+  await page.click('#pwa-shot-undo');
+  assert.equal(await page.inputValue('#pwa_shot_x'), originalX, 'undo restores the previous X offset');
+  await page.click('#pwa-shot-redo');
+  assert.equal(await page.inputValue('#pwa_shot_x'), '120', 'redo restores the edit');
+  ok('undo and redo restore the previous and next design state');
+
+  await page.focus('#pwa-shot-canvas');
+  const beforeKeys = Number(await page.inputValue('#pwa_shot_x'));
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(Number(await page.inputValue('#pwa_shot_x')), beforeKeys + 20, 'arrow keys move by 10px');
+  const beforeScale = Number(await page.inputValue('#pwa_shot_scale'));
+  await page.keyboard.press('+');
+  assert.equal(Number(await page.inputValue('#pwa_shot_scale')), beforeScale + 5, '+ increases the scale');
+  ok('the preview accepts arrow keys and +/- as a keyboard alternative to dragging');
+
+  // ------------------------------------------------- save draft ------------
+  await page.click('[data-save-draft]');
+  await page.waitForSelector('text=Screenshot designs draft saved', { timeout: 25000 });
+  ok('the screenshot design list saves through the existing nonce form');
+  await openDesigner(page);
+  const afterReload = await state(page);
+  assert.equal(afterReload.designs.length, 1);
+  assert.equal(afterReload.designs[0].template, 'feature');
+  assert.equal(afterReload.designs[0].source, 'local');
+  assert.equal(afterReload.source, null, 'a local file is not restored as bytes');
+  await page.waitForFunction(() => /local file/.test(document.querySelector('#pwa-shot-status').textContent), null, { timeout: 10000 });
+  ok('reopening a design restores it and asks for the local file again');
+  await chooseLocal(page);
+  ok('re-selecting the local file re-enables preview and export');
+
+  // ------------------------------------------------- upload ----------------
+  const urlSource = await page.evaluate(() => {
+    const sources = JSON.parse(document.querySelector('#pwa-shot-designer').dataset.pwaShots).sources;
+    return sources.find(entry => entry.group === 'mobile');
+  });
+  assert.ok(urlSource, 'fixture has a mobile draft screenshot');
+  const originalBytes = Buffer.from(await (await fetch(base + urlSource.src)).arrayBuffer());
+  const originalHash = sha256(originalBytes);
+  await pickDraftSource(page, 1);
+  await setPreset(page, 'mobile-720');
+  await exportNow(page);
+  await page.click('#pwa-shot-upload');
+  await page.waitForFunction(() => !!window.PursaeShotDesigner.state().uploaded, null, { timeout: 30000 });
+  const uploaded = (await state(page)).uploaded;
+  assert.equal(uploaded.mime, 'image/png');
+  assert.equal(uploaded.width, 720);
+  assert.equal(uploaded.height, 1280);
+  const id = await page.getAttribute('#pwa-shot-attachment', 'data-pwa-attachment-id');
+  const rest = await restMedia(page, id);
+  assert.equal(rest.status, 200, 'attachment REST read: ' + JSON.stringify(rest.body));
+  const attachment = rest.body[0];
+  assert.equal(attachment.mime_type, 'image/png');
+  assert.equal(attachment.media_details.width, 720);
+  assert.equal(attachment.media_details.height, 1280);
+  assert.equal(attachment.source_url.endsWith('.png'), true);
+  const originalAfter = Buffer.from(await (await fetch(base + urlSource.src)).arrayBuffer());
+  assert.equal(sha256(originalAfter), originalHash, 'the original attachment bytes changed');
+  ok('Save to Media Library creates a new attachment and leaves the original file byte-identical');
+
+  // ------------------------------------------------- add to draft ----------
+  const manifestBeforeAdd = await manifest();
+  await page.fill('#pwa-shot-label', 'Generated promo 720');
+  const beforeDraft = await draftScreenshots(page);
+  await openDesigner(page);
+  await pickDraftSource(page, 1);
+  await setPreset(page, 'mobile-720');
+  await page.click('#pwa-shot-export');
+  await page.waitForFunction(() => !!window.PursaeShotDesigner.state().exported, null, { timeout: 30000 });
+  await page.click('#pwa-shot-upload');
+  await page.waitForFunction(() => !!window.PursaeShotDesigner.state().uploaded, null, { timeout: 30000 });
+  const addedUpload = (await state(page)).uploaded;
+  await page.fill('#pwa-shot-label', 'Generated promo 720');
+  await page.click('#pwa-shot-add');
+  await page.waitForSelector('text=Screenshot added to the draft', { timeout: 25000 });
+  const draftWithUpload = await draftScreenshots(page);
+  const added = draftWithUpload.mobile.find(entry => entry.src === addedUpload.url);
+  assert.ok(added, 'the generated screenshot is not in the draft');
+  assert.equal(added.width, 720);
+  assert.equal(added.height, 1280);
+  assert.equal(draftWithUpload.mobile.length, beforeDraft.mobile.length + 1, 'exactly one draft screenshot was added');
+  assert.deepEqual(draftWithUpload.mobile.filter(entry => entry.src !== addedUpload.url), beforeDraft.mobile, 'existing draft screenshots changed');
+  const manifestMid = await manifest();
+  assert.equal(manifestMid, manifestBeforeAdd, 'the public manifest changed before Publish');
+  ok('Add to draft stores real width/height/MIME in the draft and leaves the manifest untouched');
+
+  await page.goto(base + adminUrl + '&step=5');
+  await page.waitForSelector('button[value=publish]');
+  await page.click('button[value=publish]');
+  await page.waitForFunction(() => document.body.textContent.includes('Your Web App configuration has been published.'), null, { timeout: 25000 });
+  await purge(page);
+  const published = JSON.parse(await manifest());
+  const entry = published.screenshots.find(item => item.src === addedUpload.url);
+  assert.ok(entry, 'published manifest is missing the generated screenshot');
+  assert.equal(entry.sizes, '720x1280');
+  assert.equal(entry.type, 'image/png');
+  assert.equal(entry.form_factor, 'narrow');
+  // The manifest metadata matches the real bytes of the uploaded file.
+  const uploadedBytes = Buffer.from(await (await fetch(base + addedUpload.url)).arrayBuffer());
+  const uploadedFile = path.join(scratch, 'uploaded.png');
+  fs.writeFileSync(uploadedFile, uploadedBytes);
+  const uploadedInfo = inspect(uploadedFile);
+  assert.equal(`${uploadedInfo.width}x${uploadedInfo.height}`, entry.sizes);
+  assert.equal(magic(uploadedFile).png, true);
+  ok('after Publish the manifest entry matches the uploaded file size and MIME');
+
+  // ------------------------------------------------- upload failure --------
+  const manifestPublished = await manifest();
+  const draftPublished = await draftScreenshots(page);
+  await openDesigner(page);
+  await pickDraftSource(page, 1);
+  await setPreset(page, 'mobile-720');
+  await exportNow(page);
+  await page.route('**/wp-json/wp/v2/media', route => {
+    if (route.request().method() === 'POST') return route.fulfill({ status: 500, contentType: 'application/json', body: '{"code":"simulated"}' });
+    return route.continue();
+  });
+  await page.click('#pwa-shot-upload');
+  await page.waitForFunction(() => /upload failed/i.test(document.querySelector('#pwa-shot-status').textContent), null, { timeout: 20000 });
+  assert.equal((await state(page)).uploaded, null, 'a failed upload must not report an attachment');
+  assert.equal(await page.isEnabled('#pwa-shot-download'), true, 'Download must stay available after an upload failure');
+  assert.equal(await page.isVisible('#pwa-shot-download'), true);
+  await page.unroute('**/wp-json/wp/v2/media');
+  assert.equal(await manifest(), manifestPublished, 'failed upload changed the manifest');
+  const afterFailedUpload = await draftScreenshots(page);
+  assert.deepEqual(afterFailedUpload, draftPublished, 'failed upload changed the draft screenshots');
+  allowedFetchErrors.push('500');
+  ok('a simulated upload failure shows an error, offers Download and changes nothing');
+
+  // The same path for an account without upload_files: 403 must explain the
+  // permission and keep the download/import fallback, not offer a dead button.
+  await page.route('**/wp-json/wp/v2/media', route => {
+    if (route.request().method() === 'POST') return route.fulfill({ status: 403, contentType: 'application/json', body: '{"code":"rest_cannot_create"}' });
+    return route.continue();
+  });
+  await page.click('#pwa-shot-upload');
+  await page.waitForFunction(() => /cannot upload/i.test(document.querySelector('#pwa-shot-status').textContent), null, { timeout: 20000 });
+  assert.equal((await state(page)).uploaded, null);
+  assert.equal(await page.isEnabled('#pwa-shot-download'), true);
+  assert.equal(await page.isHidden('#pwa-shot-add'), true, 'no Add button without an uploaded attachment');
+  await page.unroute('**/wp-json/wp/v2/media');
+  assert.equal(await manifest(), manifestPublished, 'forbidden upload changed the manifest');
+  allowedFetchErrors.push('403');
+  ok('a 403 upload explains the missing permission and keeps Download available');
+
+  // ------------------------------------------------- batch -----------------
+  await openDesigner(page);
+  await pickDraftSource(page, 1);
+  await setPreset(page, 'mobile-720');
+  await page.fill('#pwa_shot_headline', 'Batch one');
+  await page.click('#pwa-shot-duplicate');
+  await page.waitForTimeout(200);
+  let designs = (await state(page)).designs;
+  assert.equal(designs.length, 2);
+  await setPreset(page, 'desktop-720');
+  await page.fill('#pwa_shot_headline', 'Batch two');
+  await page.click('#pwa-shot-duplicate');
+  await page.waitForTimeout(200);
+  designs = (await state(page)).designs;
+  assert.equal(designs.length, 3);
+  await setPreset(page, 'mobile-1080');
+  await page.fill('#pwa_shot_headline', 'Batch three');
+  await page.click('#pwa-shot-select-all');
+  await page.click(`[data-pwa-shot-open="${designs[0].id}"]`);
+  await setTemplate(page, 'pure');
+  await page.locator('#pwa_shot_background_hex').fill('#0b1220');
+  await page.waitForTimeout(350);
+  await page.click('#pwa-shot-apply');
+  await page.waitForTimeout(250);
+  const applied = (await state(page)).designs;
+  assert.equal(applied.length, 3);
+  assert.ok(applied.every(entry => entry.template === 'pure'), 'batch apply did not set every selected template');
+  assert.ok(applied.every(entry => entry.background === '#0b1220'), 'batch apply did not set every selected background');
+  const grid = await page.evaluate(() => ({
+    minis: document.querySelectorAll('#pwa-shot-list .pwa-shot-mini').length,
+    images: [...document.querySelectorAll('#pwa-shot-list img.pwa-shot-mini')].filter(image => image.complete && image.naturalWidth > 0).length,
+  }));
+  assert.equal(grid.minis, 3, 'the saved-design grid does not show one preview per design');
+  assert.ok(grid.images >= 1, 'the saved-design grid shows no rendered preview');
+  await page.evaluate(() => document.querySelector('#pwa-shot-list').scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(screens, 'admin-shot-designer-batch.png'), fullPage: false });
+  ok('batch apply copies the active template and background to every selected design and the grid previews them');
+
+  const batchDownloads = [];
+  const onDownload = download => batchDownloads.push(download);
+  page.on('download', onDownload);
+  const draftBeforeBatch = await draftScreenshots(page);
+  const manifestBeforeBatch = await manifest();
+
+  // Start and cancel in the same task: the batch checks the cancel flag between
+  // items, so at most the in-flight item can finish (a human click race would be
+  // nondeterministic on these small canvases).
+  await page.evaluate(() => {
+    document.querySelector('#pwa-shot-batch').click();
+    document.querySelector('#pwa-shot-cancel').click();
+  });
+  await page.waitForFunction(() => /cancelled/.test(document.querySelector('#pwa-shot-batch-status').textContent), null, { timeout: 30000 });
+  const cancelledCount = batchDownloads.length;
+  assert.ok(cancelledCount < 3, `cancel did not stop the batch (${cancelledCount} downloads)`);
+  assert.equal(await manifest(), manifestBeforeBatch, 'cancelled batch changed the manifest');
+  assert.deepEqual(await draftScreenshots(page), draftBeforeBatch, 'cancelled batch added draft screenshots');
+  console.log(`cancelled batch after ${cancelledCount} of 3 items`);
+  ok('cancelling a batch stops between items and leaves no stray screenshots');
+
+  batchDownloads.length = 0;
+  await page.click('#pwa-shot-batch');
+  await page.waitForFunction(() => /Batch finished/.test(document.querySelector('#pwa-shot-batch-status').textContent), null, { timeout: 60000 });
+  for (let i = 0; i < 60 && batchDownloads.length < 3; i += 1) await page.waitForTimeout(200);
+  assert.equal(batchDownloads.length, 3, 'batch did not download three files');
+  const expected = [
+    { preset: '720x1280', headline: 'Batch one' },
+    { preset: '1280x720', headline: 'Batch two' },
+    { preset: '1080x1920', headline: 'Batch three' },
+  ];
+  for (const [index, download] of batchDownloads.entries()) {
+    const file = path.join(exportsDir, download.suggestedFilename());
+    await download.saveAs(file);
+    assert.match(download.suggestedFilename(), new RegExp(`^batch-0${index + 1}-`), 'batch files keep the design order');
+    const info = inspect(file);
+    assert.equal(`${info.width}x${info.height}`, expected[index].preset, `batch item ${index + 1} dimensions`);
+  }
+  page.off('download', onDownload);
+  assert.equal(await manifest(), manifestBeforeBatch, 'batch export changed the manifest');
+  assert.deepEqual(await draftScreenshots(page), draftBeforeBatch, 'batch export added draft screenshots');
+  ok('a batch of 3 exports sequentially, in order, with matching dimensions');
+
+  // Partial failure + retry: a new design without a source fails while the
+  // first one succeeds; after choosing a source the retry completes.
+  await openDesigner(page);
+  await pickDraftSource(page, 1);
+  await setPreset(page, 'mobile-720');
+  await page.click('#pwa-shot-new');
+  await page.waitForTimeout(200);
+  const withEmpty = (await state(page)).designs;
+  assert.equal(withEmpty.length, 2, 'the reopened designer starts from the single saved design');
+  const emptyId = withEmpty[withEmpty.length - 1].id;
+  const firstId = withEmpty[0].id;
+  await page.evaluate(ids => {
+    for (const box of document.querySelectorAll('[data-pwa-shot-select]')) box.checked = ids.includes(box.dataset.pwaShotSelect);
+    for (const box of document.querySelectorAll('[data-pwa-shot-select]')) box.dispatchEvent(new Event('change', { bubbles: true }));
+  }, [firstId, emptyId]);
+  await page.click('#pwa-shot-batch');
+  await page.waitForFunction(() => /Batch finished/.test(document.querySelector('#pwa-shot-batch-status').textContent), null, { timeout: 60000 });
+  const partial = await page.textContent('#pwa-shot-batch-status');
+  assert.match(partial, /1 exported, 1 failed/);
+  assert.equal(await page.isVisible('#pwa-shot-batch-retry'), true, 'retry for failed items is not offered');
+  assert.deepEqual(await draftScreenshots(page), draftBeforeBatch, 'partial batch added draft screenshots');
+  ok('a partial batch reports the failure and offers a retry');
+
+  await page.click(`[data-pwa-shot-open="${emptyId}"]`);
+  await pickDraftSource(page, 1);
+  await page.click('#pwa-shot-batch-retry');
+  await page.waitForFunction(() => /1 exported, 0 failed/.test(document.querySelector('#pwa-shot-batch-status').textContent), null, { timeout: 60000 });
+  assert.equal(await page.isHidden('#pwa-shot-batch-retry'), true);
+  ok('retrying the failed batch item succeeds without touching the draft');
+
+  // ------------------------------------------------- screens -----------------
+  await openDesigner(page);
+  await chooseLocal(page);
+  await setTemplate(page, 'feature');
+  await setPreset(page, 'mobile-1080');
+  await page.fill('#pwa_shot_headline', 'Türkçe başlık');
+  await page.fill('#pwa_shot_description', 'Uygulama mağazasına hoş geldiniz');
+  await page.waitForTimeout(500);
+  for (const [label, width, height] of [['1440', 1440, 1000], ['1024', 1024, 900], ['768', 768, 900], ['390', 390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(250);
+    const overflow = await page.evaluate(() => {
+      const designer = document.querySelector('#pwa-shot-designer');
+      return { width: designer.scrollWidth - designer.clientWidth, right: Math.round(designer.getBoundingClientRect().right), viewport: window.innerWidth };
+    });
+    assert.ok(overflow.width <= 0 && overflow.right <= overflow.viewport, `designer overflows at ${label}px: ${JSON.stringify(overflow)}`);
+    await page.screenshot({ path: path.join(screens, `admin-shot-designer-${label}.png`), fullPage: false });
+  }
+  // A second desktop capture with the live canvas and its export actions in view.
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.evaluate(() => document.querySelector('#pwa-shot-canvas').scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: path.join(screens, 'admin-shot-designer-1440-preview.png'), fullPage: false });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  ok('designer screenshots at 1440/1024/768/390px have no horizontal overflow');
+
+  // ------------------------------------------ public assets unchanged ------
+  await page.goto(base + '/');
+  await page.waitForSelector('a.pwa-install');
+  const publicAssets = await page.evaluate(() => performance.getEntriesByType('resource')
+    .map(entry => entry.name)
+    .filter(url => url.includes('/wp-content/plugins/pursae-web-app/')));
+  assert.deepEqual(publicAssets.filter(url => /shot-designer|screenshot-layout|studio-screenshot-designer/.test(url)), [], 'a designer asset loaded on the public page');
+  const pluginAssets = publicAssets.map(url => new URL(url).pathname.replace('/wp-content/plugins/pursae-web-app/', '')).sort();
+  assert.deepEqual(pluginAssets, ['assets/css/install.css', 'assets/js/install.js'], 'public plugin asset set changed: ' + pluginAssets.join(', '));
+  ok('the public page loads exactly the rc.2 plugin assets, no designer asset');
+
+  const unexpected = pageErrors.filter(error => !allowed(error));
+  assert.deepEqual(unexpected, [], 'page threw errors: ' + unexpected.join(' | '));
+  console.log(`\nPassed ${checks} browser checks for the Phase 3 screenshot designer.`);
+  console.log(`Screenshots: ${path.relative(root, screens)}/  Exports: ${path.relative(root, exportsDir)}/`);
+} finally {
+  await browser.close();
+}

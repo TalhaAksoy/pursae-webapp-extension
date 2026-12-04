@@ -1,0 +1,14 @@
+{
+  "name": "studio-screenshot-browser",
+  "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/studio-screenshot-browser.mjs",
+  "started_utc": "2026-12-04T10:00:02Z",
+  "finished_utc": "2026-12-04T10:00:15Z",
+  "exit": 0,
+  "log": "studio-screenshot-browser.log",
+  "note": "Phase 3 screenshot designer (unsigned working-tree build)",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

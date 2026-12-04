@@ -1,0 +1,321 @@
+/* Phase 3 Screenshot Designer (admin, plugin page only).
+ *
+ * Loaded lazily by assets/js/admin.js when #pwa-shot-designer is on the page, so
+ * no other admin screen and no public page requests it. Two columns on wide
+ * screens, one column below 1024px, and no horizontal overflow at 390px.
+ */
+
+.pwa-shots-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  margin-top: 16px;
+}
+
+.pwa-shots-controls,
+.pwa-shots-preview {
+  min-width: 0;
+}
+
+.pwa-shots-controls {
+  display: grid;
+  gap: 16px;
+}
+
+.pwa-shot-section {
+  border: 1px solid #dcdcde;
+  border-radius: 8px;
+  padding: 12px 16px 16px;
+  margin: 0;
+  min-width: 0;
+  background: #fff;
+}
+
+.pwa-shot-section > legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+
+.pwa-shot-section .pwa-field {
+  margin: 8px 0 0;
+}
+
+.pwa-shot-inline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.pwa-shot-inline input[type="url"] {
+  min-width: 0;
+}
+
+.pwa-shot-color-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.pwa-shot-color-row input[type="color"] {
+  width: 48px;
+  height: 36px;
+  padding: 2px;
+}
+
+.pwa-shot-hex {
+  width: 9ch;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-transform: uppercase;
+}
+
+.pwa-shot-templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.pwa-shot-template {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid #dcdcde;
+  border-radius: 6px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.pwa-shot-template:has(input:checked) {
+  border-color: #184dab;
+  box-shadow: inset 0 0 0 1px #184dab;
+}
+
+.pwa-shot-template input {
+  margin: 0;
+}
+
+.pwa-shot-thumb {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 36px;
+  border: 1px solid #a7aaad;
+  border-radius: 4px;
+  background: #f6f7f9;
+  position: relative;
+  overflow: hidden;
+}
+
+.pwa-shot-thumb::after {
+  content: "";
+  position: absolute;
+  background: #184dab;
+  border-radius: 2px;
+}
+
+.pwa-shot-thumb-pure::after {
+  inset: 7px 9px;
+}
+
+.pwa-shot-thumb-device::after {
+  inset: 5px 13px;
+  border-radius: 4px;
+  border: 2px solid #101318;
+  background: #184dab;
+}
+
+.pwa-shot-thumb-feature::after {
+  inset: 15px 6px 6px;
+}
+
+.pwa-shot-thumb-feature::before,
+.pwa-shot-thumb-split::before,
+.pwa-shot-thumb-fullbleed::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 5px;
+  height: 4px;
+  border-radius: 2px;
+  background: #50575e;
+}
+
+.pwa-shot-thumb-split::after {
+  inset: 4px 5px 4px 52%;
+}
+
+.pwa-shot-thumb-fullbleed::after {
+  inset: 0;
+  border-radius: 0;
+}
+
+.pwa-shot-thumb-fullbleed::before {
+  top: auto;
+  bottom: 5px;
+  z-index: 1;
+  background: #fff;
+}
+
+.pwa-shot-fit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.pwa-shot-canvas-wrap {
+  background: #1d2327;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  justify-content: center;
+}
+
+#pwa-shot-canvas {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 70vh;
+  background: #2c3338;
+  border-radius: 4px;
+  cursor: grab;
+  touch-action: none;
+}
+
+#pwa-shot-canvas:focus-visible {
+  outline: 3px solid #2271b1;
+  outline-offset: 3px;
+}
+
+#pwa-shot-canvas.pwa-shot-dragging {
+  cursor: grabbing;
+}
+
+.pwa-shot-info {
+  font-weight: 600;
+  margin: 8px 0 0;
+}
+
+.pwa-shot-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 8px;
+}
+
+.pwa-shot-item {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-areas: "mini select" "mini open" "mini meta";
+  gap: 4px 10px;
+  padding: 8px 10px;
+  border: 1px solid #dcdcde;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.pwa-shot-item.pwa-shot-active {
+  border-color: #184dab;
+  box-shadow: inset 0 0 0 1px #184dab;
+}
+
+.pwa-shot-mini {
+  grid-area: mini;
+  align-self: start;
+  width: 64px;
+  max-height: 96px;
+  object-fit: contain;
+  border-radius: 4px;
+  background: #1d2327;
+  color: #f0f0f1;
+  font-size: 10px;
+  line-height: 1.2;
+  padding: 4px;
+  overflow: hidden;
+}
+
+.pwa-shot-mini-empty {
+  display: block;
+  height: 72px;
+}
+
+.pwa-shot-selectlabel {
+  grid-area: select;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  align-self: start;
+}
+
+.pwa-shot-open {
+  grid-area: open;
+  justify-self: start;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #184dab;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pwa-shot-open[aria-pressed="true"] {
+  font-weight: 700;
+}
+
+.pwa-shot-item .pwa-muted {
+  grid-area: meta;
+  overflow-wrap: anywhere;
+}
+
+.pwa-shot-saved-bar {
+  flex-wrap: wrap;
+}
+
+.pwa-shot-add {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #dcdcde;
+}
+
+.pwa-shot-add label {
+  font-weight: 600;
+}
+
+.pwa-shot-add input[type="text"] {
+  max-width: 32rem;
+}
+
+@media (max-width: 1023px) {
+  .pwa-shots-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .pwa-shot-section {
+    padding: 10px 12px 12px;
+  }
+
+  .pwa-shot-templates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pwa-shot-canvas-wrap {
+    padding: 8px;
+  }
+
+  #pwa-shot-canvas {
+    max-height: 50vh;
+  }
+}

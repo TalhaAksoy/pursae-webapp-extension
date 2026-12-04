@@ -57,7 +57,7 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 	}
 	revision := stateRevision(s)
 	step, _ := strconv.Atoi(r.Query["step"])
-	if step < 1 || step > designStep {
+	if step < 1 || step > shotsStep {
 		step = 0
 	}
 	issues := []string{}
@@ -69,17 +69,20 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 	confirmUnpublish := false
 	publishing, unpublishing := false, false
 	designSaved := false
+	shotsSaved := false
+	shotAdded := false
 	designView := st.Draft.Design
 	var designIssues, designWarnings []studio.FieldError
+	var shotIssues []studio.FieldError
 	if r.Method == "POST" {
 		action := r.Form["pwa_action"]
 		current, _ := strconv.Atoi(r.Form["pwa_step"])
 		destination, tabErr := strconv.Atoi(r.Form["pwa_tab"])
-		tab := tabErr == nil && destination >= 0 && destination <= designStep
+		tab := tabErr == nil && destination >= 0 && destination <= shotsStep
 		changed := false
 		studioDraftOnly := false
 		corePending, pendingStudio := true, false
-		if current >= 0 && current <= designStep {
+		if current >= 0 && current <= shotsStep {
 			step = current
 		}
 		savesDraft := (tab || action == "save" || action == "next" || action == "back" || action == "review") && current >= 1 && current <= 4
@@ -89,7 +92,75 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 		// guard. Publishing still happens from the Publish tab, which writes the
 		// core state and the Studio live copy in one ordered action (publish.go).
 		designSave := action == "save" && current == designStep
+		// The screenshot designer stores its design list in the same Studio draft
+		// but guards it with the Studio revision only, and the "add to draft"
+		// action writes the core draft with the core revision. Both stay drafts.
+		shotsSave := action == "save" && current == shotsStep
+		addScreenshot := action == "add_screenshot" && current == shotsStep
 		switch {
+		case shotsSave:
+			if studioErr != nil {
+				issues = append(issues, l("Studio settings could not be read, so nothing was saved. Fix or remove the stored Studio value before designing screenshots.", "Studio ayarları okunamadığı için hiçbir şey kaydedilmedi. Ekran görüntülerini tasarlamadan önce kayıtlı Studio değerini düzeltin veya kaldırın."))
+				step = shotsStep
+				break
+			}
+			if r.Form["pwa_studio_revision"] != studioRevision(st) {
+				issues = append(issues, l("The saved Studio settings changed in another tab or session, or this page was opened before an update. Nothing was saved. Review the latest settings below or reload the page before trying again.", "Kayıtlı Studio ayarları başka bir sekmede veya oturumda değişti ya da bu sayfa bir güncellemeden önce açıldı. Hiçbir şey kaydedilmedi. Tekrar denemeden önce aşağıdaki son ayarları inceleyin veya sayfayı yenileyin."))
+				step = shotsStep
+				break
+			}
+			list, payloadErr := parseScreenshotDesigns(r.Form[shotDesignsField])
+			if payloadErr != nil {
+				issues = append(issues, l("The screenshot designs could not be read. Nothing was saved; reload the page and try again.", "Ekran görüntüsü tasarımları okunamadı. Hiçbir şey kaydedilmedi; sayfayı yenileyip tekrar deneyin."))
+				step = shotsStep
+				break
+			}
+			candidate := st.Draft
+			candidate.ScreenshotDesigns = list
+			candidate = studio.Normalize(candidate, home())
+			shotIssues = studio.ValidateScreenshotDesigns(candidate.ScreenshotDesigns, home())
+			if len(shotIssues) > 0 {
+				issues = append(issues, l("Some screenshot designer values need attention. Nothing was saved; fix the marked fields and save again.", "Bazı ekran görüntüsü tasarımcısı değerleri düzeltilmeli. Hiçbir şey kaydedilmedi; işaretli alanları düzeltip yeniden kaydedin."))
+				step = shotsStep
+				break
+			}
+			st.Draft = candidate
+			// The per-design budget alone can still exceed the whole-option
+			// budget (8 x 8 KiB plus the rest of the Studio data). Refuse before
+			// writing anything, exactly like the publish pre-flight.
+			if _, encodeErr := studio.Encode(st); encodeErr != nil {
+				issues = append(issues, l("The screenshot designs cannot be stored within the Studio size limit. Reduce the number or size of the designs and try again.", "Ekran görüntüsü tasarımları Studio boyut sınırına sığmadığı için saklanamıyor. Tasarım sayısını veya boyutunu azaltıp tekrar deneyin."))
+				shotIssues = nil
+				step = shotsStep
+				break
+			}
+			changed = true
+			studioDraftOnly = true
+			shotsSaved = true
+			step = shotsStep
+		case addScreenshot:
+			if r.Form["pwa_revision"] != revision {
+				issues = append(issues, l("The saved configuration changed in another tab or session, or this page was opened before an update. Nothing was saved. Review the latest settings below or reload the page before trying again.", "Kayıtlı ayarlar başka bir sekmede veya oturumda değişti ya da bu sayfa bir güncellemeden önce açıldı. Hiçbir şey kaydedilmedi. Tekrar denemeden önce aşağıdaki son ayarları inceleyin veya sayfayı yenileyin."))
+				step = shotsStep
+				break
+			}
+			width, wErr := strconv.Atoi(r.Form["shot_width"])
+			height, hErr := strconv.Atoi(r.Form["shot_height"])
+			if wErr != nil || hErr != nil {
+				issues = append(issues, "shot_size")
+				step = shotsStep
+				break
+			}
+			next, code := appendDraftScreenshot(s.Draft, r.Form["shot_group"], r.Form["shot_src"], r.Form["shot_mime"], strings.TrimSpace(r.Form["shot_label"]), width, height, home())
+			if code != "" {
+				issues = append(issues, code)
+				step = shotsStep
+				break
+			}
+			s.Draft = next
+			changed = true
+			shotAdded = true
+			step = shotsStep
 		case designSave:
 			// An unreadable Studio value is never overwritten by a draft save: the
 			// administrator must fix or remove it first (phase 1 contract).
@@ -239,6 +310,12 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 				if designSaved {
 					msg = l("Install experience draft saved. Nothing is public until you publish.", "Yükleme deneyimi taslağı kaydedildi. Yayımlayana kadar hiçbir şey herkese açık olmaz.")
 				}
+				if shotsSaved {
+					msg = l("Screenshot designs draft saved. Nothing is public until you publish.", "Ekran görüntüsü tasarımları taslağı kaydedildi. Yayımlayana kadar hiçbir şey herkese açık olmaz.")
+				}
+				if shotAdded {
+					msg = l("Screenshot added to the draft screenshots. Publish to include it in the manifest.", "Ekran görüntüsü taslak ekran görüntülerine eklendi. Manifeste dahil etmek için yayımlayın.")
+				}
 				if publishing {
 					justPublished = true
 				} else {
@@ -284,11 +361,14 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 				if current == designStep {
 					step = designStep
 				}
+				if current == shotsStep {
+					step = shotsStep
+				}
 			}
 		}
 	}
 	return wpgo.AdminResponse{
-		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, JustPublished: justPublished, ConfirmUnpublish: confirmUnpublish, Design: designView}, l),
+		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, ShotIssues: shotIssues, ShotsSaved: shotsSaved, ShotAdded: shotAdded, JustPublished: justPublished, ConfirmUnpublish: confirmUnpublish, Design: designView}, l),
 		Notices: notices,
 	}
 }
@@ -390,6 +470,24 @@ func issue(code string, l func(string, string) string) string {
 		return l("The 512 × 512 app icon is missing or invalid. Open Branding and upload a square 512 × 512 PNG.", "512 × 512 uygulama simgesi eksik veya geçersiz. Görünüm sekmesinden kare 512 × 512 PNG yükleyin.")
 	case "apple":
 		return l("Use a square 180 × 180 PNG for Apple touch, or remove this optional icon.", "Apple simgesi için kare 180 × 180 PNG kullanın veya bu isteğe bağlı simgeyi kaldırın.")
+	case "shot_group":
+		return l("Choose the mobile or desktop screenshot group.", "Mobil veya masaüstü ekran görüntüsü grubunu seçin.")
+	case "shot_src":
+		return l("Use a same-site Media Library PNG or JPEG URL. The file must have been uploaded with the Save to Media Library action.", "Site içi bir Medya Kitaplığı PNG veya JPEG adresi kullanın. Dosya, Medya Kitaplığı’na kaydet eylemiyle yüklenmiş olmalı.")
+	case "shot_mime":
+		return l("The image format does not match its file extension. Export a PNG or JPEG and upload it again.", "Görsel biçimi dosya uzantısıyla uyuşmuyor. Bir PNG veya JPEG dışa aktarıp yeniden yükleyin.")
+	case "shot_label":
+		return l("Keep the screenshot label under 100 characters without control characters.", "Ekran görüntüsü etiketini kontrol karakteri olmadan en fazla 100 karakterde tutun.")
+	case "shot_size":
+		return l("Each side must be between 320 and 3,840 pixels. Choose a preset or a custom size inside that range.", "Her kenar 320–3.840 piksel olmalı. Bu aralıkta bir hazır boyut veya özel boyut seçin.")
+	case "shot_ratio":
+		return l("The longer side must be at most 2.3 times the shorter side. Choose another preset.", "Uzun kenar kısa kenarın en fazla 2,3 katı olabilir. Başka bir hazır boyut seçin.")
+	case "shot_group_ratio":
+		return l("Its aspect ratio does not match the other screenshots in this group. Choose the other group or export a matching size.", "En-boy oranı bu gruptaki diğer ekran görüntüleriyle uyuşmuyor. Diğer grubu seçin veya uyumlu bir boyut dışa aktarın.")
+	case "shot_count":
+		return l("This screenshot group is full. Remove a screenshot in the Screenshots tab first.", "Bu ekran görüntüsü grubu dolu. Önce Ekran görüntüleri sekmesinden bir görüntü kaldırın.")
+	case "shot_duplicate":
+		return l("That image is already in this screenshot group.", "Bu görsel zaten bu ekran görüntüsü grubunda.")
 	default:
 		if strings.HasPrefix(code, "shortcut_") {
 			return code + ": " + l("Enter a name and internal path within the application scope.", "Bir ad ve uygulama kapsamı içinde bir site yolu girin.")

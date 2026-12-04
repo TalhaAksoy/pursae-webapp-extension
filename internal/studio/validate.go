@@ -174,37 +174,7 @@ func Normalize(s Sections, home string) Sections {
 	}
 	d.Benefits = benefits
 
-	designs := make([]ScreenshotDesign, 0, len(out.ScreenshotDesigns))
-	for _, item := range out.ScreenshotDesigns {
-		item.ID = clean(item.ID)
-		item.Template = clean(item.Template)
-		item.Format = strings.ToLower(clean(item.Format))
-		item.Background = clean(item.Background)
-		if item.Template == "" {
-			item.Template = "pure"
-		}
-		if item.Format == "" {
-			item.Format = "png"
-		}
-		if item.Version == 0 {
-			item.Version = 1
-		}
-		if item.Quality == 0 {
-			item.Quality = 0.92
-		}
-		texts := make([]TextBlock, 0, len(item.Text))
-		for _, t := range item.Text {
-			if t.Text = clean(t.Text); t.Text != "" {
-				texts = append(texts, t)
-			}
-		}
-		item.Text = texts
-		item.Source = clean(item.Source)
-		if normalized, err := config.Upload(item.Source, home); err == nil {
-			item.Source = normalized
-		}
-		designs = append(designs, item)
-	}
+	designs := NormalizeScreenshotDesigns(out.ScreenshotDesigns, home)
 	out.ScreenshotDesigns = designs
 
 	l := &out.Landing
@@ -275,6 +245,205 @@ func cleanPaths(list []string) []string {
 	return out
 }
 
+func clampInt(v, min, max int) int {
+	if v < min {
+		return min
+	}
+	if v > max {
+		return max
+	}
+	return v
+}
+
+// NormalizeScreenshotDesigns cleans one screenshot-design list: control
+// characters are removed, empty enumerations and numbers are filled with the
+// shipped defaults, and every visual number is clamped into its documented
+// range (scale, offsets, radius, shadow, font size, padding). The output size,
+// format, quality and template are deliberately not repaired here - an
+// out-of-range value must be reported by Validate, not silently replaced.
+func NormalizeScreenshotDesigns(list []ScreenshotDesign, home string) []ScreenshotDesign {
+	out := make([]ScreenshotDesign, 0, len(list))
+	for _, item := range list {
+		item.ID = clean(item.ID)
+		item.Template = clean(item.Template)
+		item.Format = strings.ToLower(clean(item.Format))
+		item.Background = clean(item.Background)
+		item.Gradient = clean(item.Gradient)
+		item.Fit = clean(item.Fit)
+		item.Align = clean(item.Align)
+		item.TextColor = clean(item.TextColor)
+		item.TextPos = clean(item.TextPos)
+		if item.Template == "" {
+			item.Template = "pure"
+		}
+		if item.Format == "" {
+			item.Format = "png"
+		}
+		if item.Version == 0 {
+			item.Version = 1
+		}
+		if item.Quality == 0 {
+			item.Quality = 0.92
+		}
+		if item.Background == "" {
+			item.Background = "#184dab"
+		}
+		if item.Fit == "" {
+			item.Fit = "fit"
+		}
+		if item.Align == "" {
+			item.Align = "center"
+		}
+		if item.TextColor == "" {
+			item.TextColor = "#ffffff"
+		}
+		if item.TextPos == "" {
+			item.TextPos = "bottom"
+		}
+		if item.Weight == 0 {
+			item.Weight = 700
+		} else if !allowedInt(item.Weight, ScreenshotWeights) {
+			// A hand-edited weight is repaired to the nearest offered value; the
+			// validator still reports an unknown *string* enumeration.
+			if item.Weight < 500 {
+				item.Weight = 400
+			} else if item.Weight < 650 {
+				item.Weight = 600
+			} else {
+				item.Weight = 700
+			}
+		}
+		if item.Scale == 0 {
+			item.Scale = 100
+		} else {
+			item.Scale = clampInt(item.Scale, MinDesignScale, MaxDesignScale)
+		}
+		if item.FontSize == 0 {
+			item.FontSize = 64
+		} else {
+			item.FontSize = clampInt(item.FontSize, MinDesignFontSize, MaxDesignFontSize)
+		}
+		item.Radius = clampInt(item.Radius, 0, MaxDesignRadius)
+		item.Shadow = clampInt(item.Shadow, 0, MaxDesignShadow)
+		item.Padding = clampInt(item.Padding, 0, MaxDesignPadding)
+		item.OffsetX = clampInt(item.OffsetX, -MaxDesignOffset, MaxDesignOffset)
+		item.OffsetY = clampInt(item.OffsetY, -MaxDesignOffset, MaxDesignOffset)
+		texts := make([]TextBlock, 0, len(item.Text))
+		for _, t := range item.Text {
+			if t.Text = clean(t.Text); t.Text != "" {
+				texts = append(texts, t)
+			}
+		}
+		item.Text = texts
+		item.Source = clean(item.Source)
+		if item.Source != LocalScreenshotFile {
+			if normalized, err := config.Upload(item.Source, home); err == nil {
+				item.Source = normalized
+			}
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
+func allowedInt(v int, list []int) bool {
+	for _, x := range list {
+		if v == x {
+			return true
+		}
+	}
+	return false
+}
+
+// ValidateScreenshotDesigns checks one screenshot-design list against every
+// limit. It is split out of Validate so the admin screenshot designer validates
+// exactly the list it saves, without also validating unrelated modules.
+func ValidateScreenshotDesigns(list []ScreenshotDesign, home string) []FieldError {
+	var errs []FieldError
+	if len(list) > MaxScreenshotDesigns {
+		errs = append(errs, fe("screenshot_designs", "count"))
+	}
+	for i, item := range list {
+		field := fieldIndex("screenshot_designs", i)
+		if item.ID == "" || !text(item.ID, 64) {
+			errs = append(errs, fe(field+".id", "length"))
+		}
+		if item.Version < 1 || item.Version > 1000 {
+			errs = append(errs, fe(field+".version", "range"))
+		}
+		if !Allowed(item.Template, ScreenshotTemplates) {
+			errs = append(errs, fe(field+".template", "enum"))
+		}
+		if item.Output.W < MinScreenshotSide || item.Output.W > MaxScreenshotSide || item.Output.H < MinScreenshotSide || item.Output.H > MaxScreenshotSide {
+			errs = append(errs, fe(field+".output", "size"))
+		} else if item.Output.W*10 > item.Output.H*23 || item.Output.H*10 > item.Output.W*23 {
+			errs = append(errs, fe(field+".output", "ratio"))
+		}
+		if !Allowed(item.Format, ScreenshotFormats) {
+			errs = append(errs, fe(field+".format", "format"))
+		}
+		if item.Quality < 0.5 || item.Quality > 1 {
+			errs = append(errs, fe(field+".quality", "quality"))
+		}
+		if !hexColor(item.Background) {
+			errs = append(errs, fe(field+".background", "color"))
+		}
+		if item.Gradient != "" && !hexColor(item.Gradient) {
+			errs = append(errs, fe(field+".gradient", "color"))
+		}
+		if item.Fit != "" && !Allowed(item.Fit, ScreenshotFits) {
+			errs = append(errs, fe(field+".fit", "enum"))
+		}
+		if item.Align != "" && !Allowed(item.Align, ScreenshotAligns) {
+			errs = append(errs, fe(field+".align", "enum"))
+		}
+		if item.TextPos != "" && !Allowed(item.TextPos, ScreenshotTextPos) {
+			errs = append(errs, fe(field+".text_pos", "enum"))
+		}
+		if item.TextColor != "" && !hexColor(item.TextColor) {
+			errs = append(errs, fe(field+".text_color", "color"))
+		}
+		if item.Radius < 0 || item.Radius > MaxDesignRadius {
+			errs = append(errs, fe(field+".radius", "range"))
+		}
+		if item.Shadow < 0 || item.Shadow > MaxDesignShadow {
+			errs = append(errs, fe(field+".shadow", "range"))
+		}
+		if item.Scale != 0 && (item.Scale < MinDesignScale || item.Scale > MaxDesignScale) {
+			errs = append(errs, fe(field+".scale", "range"))
+		}
+		if item.OffsetX < -MaxDesignOffset || item.OffsetX > MaxDesignOffset || item.OffsetY < -MaxDesignOffset || item.OffsetY > MaxDesignOffset {
+			errs = append(errs, fe(field+".offset", "range"))
+		}
+		if item.FontSize != 0 && (item.FontSize < MinDesignFontSize || item.FontSize > MaxDesignFontSize) {
+			errs = append(errs, fe(field+".font_size", "range"))
+		}
+		if item.Weight != 0 && !allowedInt(item.Weight, ScreenshotWeights) {
+			errs = append(errs, fe(field+".weight", "enum"))
+		}
+		if item.Padding < 0 || item.Padding > MaxDesignPadding {
+			errs = append(errs, fe(field+".padding", "range"))
+		}
+		if len(item.Text) > MaxDesignTexts {
+			errs = append(errs, fe(field+".text", "count"))
+		}
+		for j, t := range item.Text {
+			if t.Text == "" || !text(t.Text, MaxDesignTextRunes) {
+				errs = append(errs, fe(fieldIndex(field+".text", j), "length"))
+			}
+		}
+		if item.Source != "" && item.Source != LocalScreenshotFile {
+			if _, err := config.Upload(item.Source, home); err != nil {
+				errs = append(errs, fe(field+".source", "upload"))
+			}
+		}
+		if raw, err := json.Marshal(item); err != nil || len(raw) > MaxDesignBytes {
+			errs = append(errs, fe(field, "json"))
+		}
+	}
+	return errs
+}
+
 // Validate checks an already normalized value against every limit. It returns
 // one error per offending field and never mutates the input.
 //
@@ -336,51 +505,7 @@ func Validate(s Sections, home string) []FieldError {
 
 	}
 
-	if len(s.ScreenshotDesigns) > MaxScreenshotDesigns {
-		errs = append(errs, fe("screenshot_designs", "count"))
-	}
-	for i, item := range s.ScreenshotDesigns {
-		field := fieldIndex("screenshot_designs", i)
-		if item.ID == "" || !text(item.ID, 64) {
-			errs = append(errs, fe(field+".id", "length"))
-		}
-		if item.Version < 1 || item.Version > 1000 {
-			errs = append(errs, fe(field+".version", "range"))
-		}
-		if !Allowed(item.Template, ScreenshotTemplates) {
-			errs = append(errs, fe(field+".template", "enum"))
-		}
-		if item.Output.W < 320 || item.Output.W > 3840 || item.Output.H < 320 || item.Output.H > 3840 {
-			errs = append(errs, fe(field+".output", "size"))
-		} else if item.Output.W*10 > item.Output.H*23 || item.Output.H*10 > item.Output.W*23 {
-			errs = append(errs, fe(field+".output", "ratio"))
-		}
-		if !Allowed(item.Format, ScreenshotFormats) {
-			errs = append(errs, fe(field+".format", "format"))
-		}
-		if item.Quality < 0.5 || item.Quality > 1 {
-			errs = append(errs, fe(field+".quality", "quality"))
-		}
-		if !hexColor(item.Background) {
-			errs = append(errs, fe(field+".background", "color"))
-		}
-		if len(item.Text) > 2 {
-			errs = append(errs, fe(field+".text", "count"))
-		}
-		for j, t := range item.Text {
-			if t.Text == "" || !text(t.Text, 140) {
-				errs = append(errs, fe(fieldIndex(field+".text", j), "length"))
-			}
-		}
-		if item.Source != "" {
-			if _, err := config.Upload(item.Source, home); err != nil {
-				errs = append(errs, fe(field+".source", "upload"))
-			}
-		}
-		if raw, err := json.Marshal(item); err != nil || len(raw) > MaxDesignBytes {
-			errs = append(errs, fe(field, "json"))
-		}
-	}
+	errs = append(errs, ValidateScreenshotDesigns(s.ScreenshotDesigns, home)...)
 
 	if l := s.Landing; l.Enabled {
 		if !Allowed(l.Template, LandingTemplates) {

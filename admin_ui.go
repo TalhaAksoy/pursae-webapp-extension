@@ -232,6 +232,9 @@ type adminRender struct {
 	Issues           []string
 	FieldIssues      []studio.FieldError
 	Warnings         []studio.FieldError
+	ShotIssues       []studio.FieldError
+	ShotsSaved       bool
+	ShotAdded        bool
 	JustPublished    bool
 	ConfirmUnpublish bool
 	Design           studio.Design
@@ -253,8 +256,8 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 	normalized, check := config.Normalize(c, u.site)
 	diff := s.Live == nil || len(check) > 0 || !equalPublication(*s.Live, normalized)
 	setup := s.Identity == ""
-	names := []string{l("Dashboard", "Pano"), l("Identity", "Kimlik"), l("Branding", "Görünüm"), l("Screenshots", "Ekran görüntüleri"), l("Installation", "Yükleme"), l("Publish", "Yayımla"), l("Install experience", "Yükleme deneyimi")}
-	descriptions := []string{l("Create and manage your website as an installable application.", "Sitenizi yüklenebilir bir uygulama olarak oluşturun ve yönetin."), l("Choose the name and description people see when installing your app.", "Ziyaretçilerin yükleme sırasında göreceği adı ve açıklamayı belirleyin."), l("Choose an app icon, colors and launch appearance.", "Uygulama simgesini, renklerini ve açılış görünümünü seçin."), l("Show visitors what they can do in your app.", "Ziyaretçilere uygulamanızda neler yapabileceklerini gösterin."), l("Choose how visitors can install your website as an application.", "Ziyaretçilerin sitenizi uygulama olarak nasıl yükleyeceğini seçin."), l("Review your app before the configuration goes live.", "Ayarları yayına almadan önce uygulamanızı gözden geçirin."), l("Design the install interface visitors see before the browser's own dialog.", "Ziyaretçilerin tarayıcının kendi penceresinden önce göreceği yükleme arayüzünü tasarlayın.")}
+	names := []string{l("Dashboard", "Pano"), l("Identity", "Kimlik"), l("Branding", "Görünüm"), l("Screenshots", "Ekran görüntüleri"), l("Installation", "Yükleme"), l("Publish", "Yayımla"), l("Install experience", "Yükleme deneyimi"), l("Screenshot designer", "Ekran görüntüsü tasarımcısı")}
+	descriptions := []string{l("Create and manage your website as an installable application.", "Sitenizi yüklenebilir bir uygulama olarak oluşturun ve yönetin."), l("Choose the name and description people see when installing your app.", "Ziyaretçilerin yükleme sırasında göreceği adı ve açıklamayı belirleyin."), l("Choose an app icon, colors and launch appearance.", "Uygulama simgesini, renklerini ve açılış görünümünü seçin."), l("Show visitors what they can do in your app.", "Ziyaretçilere uygulamanızda neler yapabileceklerini gösterin."), l("Choose how visitors can install your website as an application.", "Ziyaretçilerin sitenizi uygulama olarak nasıl yükleyeceğini seçin."), l("Review your app before the configuration goes live.", "Ayarları yayına almadan önce uygulamanızı gözden geçirin."), l("Design the install interface visitors see before the browser's own dialog.", "Ziyaretçilerin tarayıcının kendi penceresinden önce göreceği yükleme arayüzünü tasarlayın."), l("Turn a screenshot into a store-style promo image, entirely in this browser.", "Bir ekran görüntüsünü tamamen bu tarayıcıda mağaza tarzı tanıtım görseline dönüştürün.")}
 	if step == 5 && len(issues) == 0 {
 		issues = check
 	}
@@ -287,7 +290,7 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		u.w(tabButton(0, l("Cancel", "İptal")) + `</div></div>`)
 	}
 	layoutClass := "pwa-layout"
-	if step == designStep {
+	if step == designStep || step == shotsStep {
 		layoutClass += " pwa-layout-single"
 	}
 	u.w(`<div class="` + layoutClass + `"><section class="pwa-panel" aria-label="` + esc(names[step]) + `">`)
@@ -318,6 +321,8 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		u.publish(c, s.Live, diff, len(issues) == 0, check, studioPending(st))
 	case designStep:
 		u.designer(st, v.Design, v.FieldIssues, v.Warnings)
+	case shotsStep:
+		u.shotDesigner(st, v.ShotIssues, v.ShotsSaved, v.ShotAdded)
 	}
 	if step >= 1 && step <= 4 {
 		u.w(`<div class="pwa-actions"><span class="pwa-save-state" role="status">` + u.say("Editing saved draft", "Kayıtlı taslak düzenleniyor") + `</span><div class="pwa-toolbar">`)
@@ -331,6 +336,11 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		}
 		u.w(`</div></div>`)
 	}
+	if step == shotsStep {
+		u.w(`<div class="pwa-actions"><span class="pwa-save-state" role="status">` + u.say("Editing saved draft", "Kayıtlı taslak düzenleniyor") + `</span><div class="pwa-toolbar"><button type="button" class="button pwa-discard" hidden>` + u.say("Discard changes", "Değişiklikleri geri al") + `</button>`)
+		u.action("save", l("Save draft", "Taslağı kaydet"), true, ` data-save-draft`)
+		u.w(tabButton(5, l("Review & publish", "İncele ve yayımla")) + `</div></div>`)
+	}
 	preview := c
 	origin := l("Saved draft", "Kayıtlı taslak")
 	if step == 0 && s.Live != nil {
@@ -338,7 +348,7 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		origin = l("Published configuration", "Yayımlanan ayarlar")
 	}
 	u.w(`</section>`)
-	if step != designStep {
+	if step != designStep && step != shotsStep {
 		u.preview(preview, origin)
 	}
 	u.w(`</div></div>`)

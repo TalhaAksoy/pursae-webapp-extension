@@ -7,7 +7,8 @@
   // §10.4): rc.2 keeps its five admin assets on every admin screen, and the
   // designer is inserted here only when its own section is on this page.
   const designSection = root.querySelector('#pwa-design-designer');
-  if (designSection) {
+  const screenshotSection = root.querySelector('#pwa-shot-designer');
+  if (designSection || screenshotSection) {
     const self = document.currentScript;
     let dir = '', query = '';
     if (self && self.src) {
@@ -23,19 +24,31 @@
     }
     if (dir) {
       const styleDir = /\/js\/$/.test(dir) ? dir.replace(/js\/$/, '') + 'css/' : dir;
-      if (!document.querySelector('link[data-pwa-designer-css]')) {
+      const addStyle = (file, marker) => {
+        if (document.querySelector('link[' + marker + ']')) return;
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = styleDir + 'designer.css' + query;
-        link.setAttribute('data-pwa-designer-css', '');
+        link.href = styleDir + file + query;
+        link.setAttribute(marker, '');
         document.head.append(link);
-      }
-      if (!document.querySelector('script[data-pwa-designer]')) {
+      };
+      const addScript = (file, marker) => {
+        if (document.querySelector('script[' + marker + ']')) return;
         const script = document.createElement('script');
-        script.src = dir + 'studio-designer.js' + query;
+        script.src = dir + file + query;
         script.defer = true;
-        script.setAttribute('data-pwa-designer', '');
+        script.setAttribute(marker, '');
         document.head.append(script);
+      };
+      if (designSection) {
+        addStyle('designer.css', 'data-pwa-designer-css');
+        addScript('studio-designer.js', 'data-pwa-designer');
+      }
+      if (screenshotSection) {
+        // Pure helpers first, then the DOM/Canvas designer that uses them.
+        addStyle('shot-designer.css', 'data-pwa-shot-css');
+        addScript('screenshot-layout.js', 'data-pwa-shot-layout');
+        addScript('studio-screenshot-designer.js', 'data-pwa-shot-designer');
       }
     }
   }
@@ -99,6 +112,15 @@
     const kept = media.upload(src);
     if (!kept) throw Error('url');
     return kept;
+  };
+  // The screenshot designer (module 2) reuses the Media Library picker and the
+  // exact same URL rule instead of growing a second implementation. Exposed only
+  // on the plugin's own admin page, where this script already runs.
+  globalThis.pursaeAdminMedia = {
+    openLibrary,
+    rest: media.rest,
+    validate: safeMediaURL,
+    layout: media,
   };
   const fits = (icon, width, height, mime) => Number.isInteger(width) && Number.isInteger(height) && (icon
     ? mime === 'image/png' && width === icon && height === icon
