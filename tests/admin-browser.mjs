@@ -34,8 +34,13 @@ const wait = async (expr, why) => {
 const ok = async (expr, label) => {assert.ok(await ev(expr),label);console.log(`ok ${++checks} - ${label}`);};
 const q = sel => `document.querySelector(${JSON.stringify(sel)})`;
 const click = sel => ev(`${q(sel)}.click(); true`);
+// Phase 7 renders only the active group's secondary nav, so this harness posts
+// the same pwa_tab field a real tab button posts (through requestSubmit) instead
+// of clicking an element that may live in another group. That keeps the
+// historical "switching tabs saves the draft" behaviour under test, which a GET
+// deep link would skip.
 const step = async n => {
-  await click(`.pwa-tabs [value="${n}"]`);
+  await ev(`(()=>{const form=${q('#pwa-admin-screen')}.closest('form');const button=document.createElement('button');button.type='submit';button.name='pwa_tab';button.value='${n}';button.hidden=true;form.append(button);form.requestSubmit(button);return true})()`);
   await wait(`${q('input[name=pwa_step]')}?.value === '${n}' && ${q('#pwa-admin-screen')}?.classList.contains('pwa-enhanced')`, 'tab '+n);
 };
 const choose = async (sel, file) => {
@@ -54,7 +59,7 @@ try {
   await wait(!!user && `!!${q('#loginform')}`, 'login form');
   await ev(`(() => {${q('#user_login')}.value=${JSON.stringify(user)}; ${q('#user_pass')}.value=${JSON.stringify(password)}; ${q('[name=redirect_to]')}.value=${JSON.stringify(admin)};${q('#loginform')}.submit()})()`);
   await wait(`!!${q('#pwa-admin-screen.pwa-enhanced')}`, 'admin initial render');
-  await ok(`${q('.pwa-tabs')}.children.length===7 && !!${q('#pwa-app-preview')}`, 'seven sections (six rc.2 tabs plus Install experience) and shared preview');
+  await ok(`document.querySelectorAll('.pwa-group').length===3 && ${q('.pwa-tabs')}.children.length===2 && !!${q('#pwa-app-preview')}`, 'three group destinations, the Manage secondary nav (Dashboard · Publish) and the shared preview');
   await step(1);
   await ok(`!!${q('.pwa-setup progress')} && !${q('.pwa-details')}.open && ${q('#pwa_lang')}.tagName==='SELECT'`, 'first-time setup, language select and collapsed advanced fields');
   const set = (sel,val) => ev(`(()=>{const a=${q(sel)};a.value=${JSON.stringify(val)};a.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);

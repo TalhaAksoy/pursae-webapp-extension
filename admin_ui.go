@@ -283,13 +283,27 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		publishedFlag = ` data-pwa-just-published="1"`
 	}
 	u.w(`<div id="pwa-admin-screen"` + publishedFlag + ` data-lang="` + l("en", "tr") + `" data-pwa-home="` + esc(layout.Home) + `" data-pwa-uploads="` + esc(layout.Uploads) + `" data-pwa-rest="` + esc(layout.Rest) + `"><input type="hidden" name="pwa_step" value="` + strconv.Itoa(step) + `"><input type="hidden" name="pwa_studio_revision" value="` + studioRevision(st) + `"><header class="pwa-masthead"><p>` + esc(descriptions[0]) + `</p><span class="pwa-pill pwa-` + kind + `">` + esc(status) + `</span></header>`)
-	u.w(`<nav class="pwa-tabs" aria-label="` + u.say("Web App navigation", "Web App gezinme") + `">`)
-	for i, n := range names {
+	u.w(`<nav class="pwa-groups" aria-label="` + u.say("Web App sections", "Web App bölümleri") + `">`)
+	activeGroup := groupForStep(step)
+	for i, group := range adminGroups {
 		active := ""
-		if i == step {
+		if i == activeGroup {
 			active = ` aria-current="page"`
 		}
-		u.w(controlButton("pwa_tab", strconv.Itoa(i), n, "pwa-tab", active))
+		name := group.LabelEN
+		if u.l("en", "tr") == "tr" {
+			name = group.LabelTR
+		}
+		u.w(controlButton("pwa_tab", strconv.Itoa(groupDefault(group)), name, "pwa-group", active))
+	}
+	u.w(`</nav>`)
+	u.w(`<nav class="pwa-tabs" aria-label="` + u.say("Sections", "Bölümler") + `">`)
+	for _, item := range adminGroups[activeGroup].Steps {
+		active := ""
+		if item == step {
+			active = ` aria-current="page"`
+		}
+		u.w(controlButton("pwa_tab", strconv.Itoa(item), names[item], "pwa-tab", active))
 	}
 	u.w(`</nav>`)
 	if setup && step > 0 {
@@ -381,6 +395,30 @@ func (u *adminUI) dashboard(s config.State, st studio.State, c config.Config, ch
 	if s.Live != nil {
 		view = *s.Live
 	}
+	published := s.Live != nil
+	live := studio.Sections{}
+	if st.Live != nil {
+		live = *st.Live
+	}
+	normalized, draftIssues := config.Normalize(c, u.site)
+	_, liveIssues := config.Normalize(view, u.site)
+	pending := !published || len(draftIssues) > 0 || !equalPublication(*s.Live, normalized) || studioPending(st)
+	status, kind := l("Not published", "Yayımlanmadı"), "quiet"
+	if published {
+		status, kind = l("Published", "Yayında"), "ok"
+		if pending {
+			status, kind = l("Unpublished changes pending", "Yayımlanmamış değişiklikler var"), "warn"
+		}
+	}
+	pill := func(on bool) string {
+		if on {
+			return `<span class="pwa-pill pwa-ok">` + u.say("On", "Açık") + `</span>`
+		}
+		return `<span class="pwa-pill pwa-quiet">` + u.say("Off", "Kapalı") + `</span>`
+	}
+	off := l("Off — Set up", "Kapalı — Kur")
+
+	// Published identity and publication state.
 	u.w(`<div class="pwa-overview">`)
 	u.icon(view, "")
 	u.w(`<div><h3>` + esc(view.Name) + `</h3><p>` + esc(view.Description) + `</p>`)
@@ -388,24 +426,98 @@ func (u *adminUI) dashboard(s config.State, st studio.State, c config.Config, ch
 	if site != nil {
 		u.w(`<p class="pwa-muted">` + esc(site.Host) + ` · ` + esc(u.display(view.Display)) + `</p>`)
 	}
+	u.w(`<p class="pwa-status-line"><span class="pwa-pill pwa-` + kind + `">` + esc(status) + `</span>`)
 	if s.Updated != "" {
-		u.w(`<p class="pwa-muted">` + u.say("Last publication: ", "Son yayın: ") + esc(u.date(s.Updated)) + `</p>`)
+		u.w(` <span class="pwa-muted">` + u.say("Last publication: ", "Son yayın: ") + esc(u.date(s.Updated)) + `</span>`)
 	}
-	primary := l("Edit application", "Uygulamayı düzenle")
-	if s.Identity == "" {
-		primary = l("Start setup", "Kuruluma başla")
+	u.w(`</p></div></div>`)
+
+	// Native install readiness: the existing checks, unchanged.
+	u.w(`<h3 class="pwa-block-title">` + u.say("Native install readiness", "Tarayıcıdan yükleme hazırlığı") + `</h3>`)
+	if published {
+		u.rows(u.checklist(view, liveIssues))
+	} else {
+		u.rows(u.checklist(c, check))
 	}
-	u.w(`</div></div><div class="pwa-toolbar">` + controlButton("pwa_tab", "1", primary, "button button-primary", ""))
-	if s.Live != nil && config.Internal(view.Start) {
-		u.w(linkButton(view.Start, l("Visit website", "Siteyi ziyaret et")))
+
+	// One compact status row per optional module. Off is a neutral state, never
+	// an error: nothing here blocks publishing the core app.
+	module := func(name, state, detail, action string) {
+		u.w(`<li class="pwa-module"><div class="pwa-module-head"><strong>` + esc(name) + `</strong>` + state + `</div><p class="pwa-muted">` + detail + `</p>` + action + `</li>`)
 	}
-	u.w(`</div>`)
+	button := func(step int, label string) string {
+		return controlButton("pwa_tab", strconv.Itoa(step), label, "button", "")
+	}
+	// Screenshot gallery: counts plus the same image warnings the Publish tab
+	// shows, taken from the published snapshot when there is one.
+	mobile, desktop := countImages(view.Mobile), countImages(view.Desktop)
+	shotWarnings := 0
+	for _, e := range liveIssues {
+		if e == "mobile" || e == "desktop" || strings.HasPrefix(e, "mobile_") || strings.HasPrefix(e, "desktop_") {
+			shotWarnings++
+		}
+	}
+	shotDetail := fmt.Sprintf(l("%d mobile · %d desktop", "%d mobil · %d masaüstü"), mobile, desktop)
+	if shotWarnings > 0 {
+		shotDetail += ` · <span class="pwa-field-error">` + fmt.Sprintf(l("%d warnings", "%d uyarı"), shotWarnings) + `</span>`
+	} else if mobile+desktop == 0 {
+		shotDetail = l("Off — Set up", "Kapalı — Kur") + ` · ` + fmt.Sprintf(l("%d mobile · %d desktop", "%d mobil · %d masaüstü"), mobile, desktop)
+	}
+	landingURL := ""
+	if live.Landing.Enabled {
+		landingURL = landingPageURL(u.site, live.Landing.Path)
+	}
+	landingDetail := off
+	if live.Landing.Enabled {
+		landingDetail = `<code>` + esc(live.Landing.Path) + `</code>`
+		if landingURL != "" {
+			landingDetail += ` · ` + `<a href="` + esc(landingURL) + `">` + esc(landingURL) + `</a>`
+		}
+		landingDetail += ` · ` + u.say("page not verified in this browser", "sayfa bu tarayıcıda doğrulanmadı")
+	}
+	qrDetail := off
+	if live.QR.Enabled {
+		target := live.QR.Generated.URL
+		if target == "" {
+			target = u.l("Generated at the next publish", "Bir sonraki yayında oluşturulur")
+		}
+		qrDetail = `<code>` + esc(target) + `</code>`
+	}
+	promoDetail := off
+	if live.Promotion.Enabled {
+		promoDetail = esc(u.l(placementNameEN(live.Promotion.Placement), placementNameTR(live.Promotion.Placement)))
+	}
+	u.w(`<h3 class="pwa-block-title">` + u.say("Modules", "Modüller") + `</h3><ul class="pwa-modules">`)
+	module(l("Install experience", "Yükleme deneyimi"), pill(published && live.Design.Enabled),
+		func() string {
+			if !published || !live.Design.Enabled {
+				return off
+			}
+			return esc(u.l(templateLabelEN(live.Design.Template), templateLabelTR(live.Design.Template)))
+		}(),
+		button(designStep, l("Edit install design", "Yükleme tasarımını düzenle")))
+	module(l("Screenshot gallery", "Ekran görüntüsü galerisi"), func() string {
+		if mobile+desktop > 0 {
+			return `<span class="pwa-pill pwa-ok">` + u.say("On", "Açık") + `</span>`
+		}
+		return `<span class="pwa-pill pwa-quiet">` + u.say("Off", "Kapalı") + `</span>`
+	}(), shotDetail, button(shotsStep, l("Design screenshots", "Ekran görüntüsü tasarla"))+button(3, l("Manage gallery", "Galeriyi yönet")))
+	landingActions := button(landingStep, l("Landing page settings", "Açılış sayfası ayarları"))
+	if landingURL != "" {
+		landingActions = linkButton(landingURL, l("View landing page", "Açılış sayfasını gör")) + landingActions
+	}
+	module(l("Landing page", "Açılış sayfası"), pill(published && live.Landing.Enabled), landingDetail, landingActions)
+	module(l("QR code", "QR kod"), pill(published && live.QR.Enabled), qrDetail,
+		button(qrStep, l("Download QR", "QR kodunu indir")))
+	module(l("Install promotion", "Yükleme tanıtımı"), pill(published && live.Promotion.Enabled), promoDetail,
+		button(promotionStep, l("Configure promotion", "Tanıtımı yapılandır")))
+	verification := `<span class="pwa-pill pwa-quiet">` + u.say("Not run", "Çalıştırılmadı") + `</span>`
+	u.w(`<li class="pwa-module"><div class="pwa-module-head"><strong>` + u.say("Live verification", "Canlı doğrulama") + `</strong>` + verification + `</div><p class="pwa-muted" data-pwa-live-result>` + u.say("No live check result is recorded in this browser.", "Bu tarayıcıda kayıtlı canlı kontrol sonucu yok.") + `</p>` + button(5, l("Open live check", "Canlı kontrolü aç")) + `</li>`)
+	u.w(`</ul>`)
 	// QR drift warnings (ARCHITECTURE §10.6): the published code encodes the
-	// absolute address and the target chosen at publish time, so both a changed
-	// site address and a landing-page fallback have to be visible here, not only
-	// on the QR tab.
-	if st.Live != nil && st.Live.QR.Enabled && st.Live.QR.Generated.SVG != "" {
-		g := st.Live.QR.Generated
+	// absolute address and the target chosen at publish time, so a changed site
+	// address and a landing-page fallback stay visible on the dashboard.
+	if g := live.QR.Generated; live.QR.Enabled && g.SVG != "" {
 		current, _ := qrHomeURL(u.site)
 		if g.Home != "" && current != "" && strings.TrimRight(current, "/") != strings.TrimRight(g.Home, "/") {
 			u.w(`<div class="pwa-alert pwa-warn" role="status"><p>` + u.say("The site address changed since the published QR code was generated (", "Yayımlanan QR kod oluşturulduğundan beri site adresi değişti (") + esc(g.Home) + u.say("). The code still opens the old address: publish the Web App again to regenerate it.", "). Kod hâlâ eski adresi açıyor: yeniden oluşturmak için Web App’i tekrar yayımlayın.") + `</p></div>`)
@@ -414,8 +526,51 @@ func (u *adminUI) dashboard(s config.State, st studio.State, c config.Config, ch
 			u.w(`<div class="pwa-alert pwa-warn" role="status"><p>` + u.say("The published QR code points at the website home because the landing page was disabled or not published when it was generated.", "Yayımlanan QR kod web sitesi ana sayfasını gösteriyor; oluşturulduğunda açılış sayfası kapalıydı veya yayımlanmamıştı.") + `</p></div>`)
 		}
 	}
-	u.w(`<h3 class="pwa-block-title">` + u.say("Readiness checklist", "Hazırlık kontrolü") + `</h3>`)
-	u.rows(u.checklist(c, check))
+
+	// Actions: every optional module plus publication, nothing else.
+	u.w(`<div class="pwa-toolbar pwa-dashboard-actions">`)
+	if pending {
+		u.w(controlButton("pwa_tab", "5", l("Publish changes", "Değişiklikleri yayımla"), "button button-primary", ""))
+	}
+	primary := l("Edit application", "Uygulamayı düzenle")
+	if s.Identity == "" {
+		primary = l("Start setup", "Kuruluma başla")
+	}
+	u.w(controlButton("pwa_tab", "1", primary, "button", ""))
+	if published && config.Internal(view.Start) {
+		u.w(linkButton(view.Start, l("Visit website", "Siteyi ziyaret et")))
+	}
+	u.w(`</div>`)
+
+	// Optional enhancements: shown after the core app is published while at
+	// least one module is still off. Dismissible, never blocking (a browser
+	// without JavaScript simply keeps the visible checklist).
+	enabled := map[string]bool{
+		"design": live.Design.Enabled, "landing": live.Landing.Enabled,
+		"qr": live.QR.Enabled, "promotion": live.Promotion.Enabled,
+	}
+	if published && (!enabled["design"] || !enabled["landing"] || !enabled["qr"] || !enabled["promotion"] || mobile+desktop == 0) {
+		u.w(`<section class="pwa-enhancements" data-pwa-enhancements aria-labelledby="pwa-enhancements-title"><div class="pwa-enhancements-head"><h3 id="pwa-enhancements-title">` + u.say("Optional enhancements", "İsteğe bağlı geliştirmeler") + `</h3><button type="button" class="button pwa-enhancement-dismiss" data-pwa-enhancements-dismiss hidden>` + u.say("Dismiss", "Gizle") + `</button></div><p>` + u.say("Your app is installable. These modules make it more inviting; none of them is required and none blocks publishing.", "Uygulamanız yüklenebilir. Bu modüller onu daha davetkâr yapar; hiçbiri zorunlu değildir ve hiçbiri yayımlamayı engellemez.") + `</p><ul>`)
+		for _, item := range []struct {
+			on   bool
+			step int
+			name string
+			desc string
+		}{
+			{enabled["design"], designStep, l("Install experience", "Yükleme deneyimi"), l("Design the interface visitors see before the browser dialog.", "Ziyaretçilerin tarayıcı penceresinden önce göreceği arayüzü tasarlayın.")},
+			{mobile+desktop > 0, 3, l("Screenshots", "Ekran görüntüleri"), l("Show what the app looks like before installing.", "Yüklemeden önce uygulamanın nasıl göründüğünü gösterin.")},
+			{enabled["landing"], landingStep, l("Landing page", "Açılış sayfası"), l("Describe the app on a normal page with install instructions.", "Uygulamayı yükleme yönergeleriyle normal bir sayfada anlatın.")},
+			{enabled["qr"], qrStep, l("QR code", "QR kod"), l("Open the app from printed material.", "Uygulamayı basılı malzemeden açın.")},
+			{enabled["promotion"], promotionStep, l("Install promotion", "Yükleme tanıtımı"), l("Offer a small, dismissible install invitation.", "Küçük ve kapatılabilir bir yükleme daveti sunun.")},
+		} {
+			if item.on {
+				continue
+			}
+			u.w(`<li><span>` + esc(item.name) + `</span><span class="pwa-muted">` + esc(item.desc) + `</span>` + button(item.step, l("Set up", "Kur")) + `</li>`)
+		}
+		u.w(`</ul></section>`)
+	}
+
 	u.details(l("Manage publication and technical details", "Yayın yönetimi ve teknik ayrıntılar"))
 	u.para("Offline access is unavailable on this host. Standard installation may still be available in supported browsers.", "Bu sunucuda çevrimdışı erişim kullanılamıyor. Desteklenen tarayıcılarda normal yükleme kullanılabilir.")
 	if s.Live != nil {
@@ -424,6 +579,42 @@ func (u *adminUI) dashboard(s config.State, st studio.State, c config.Config, ch
 		u.w(`</div>`)
 	}
 	u.closeDetails()
+}
+
+func templateLabelEN(t string) string {
+	switch t {
+	case "minimal":
+		return "Minimal"
+	case "appstore":
+		return "App Store style"
+	case "sheet":
+		return "Bottom sheet"
+	case "dialog":
+		return "Desktop dialog"
+	case "banner":
+		return "Compact banner"
+	case studio.AutoTemplate:
+		return "Automatic"
+	}
+	return t
+}
+
+func templateLabelTR(t string) string {
+	switch t {
+	case "minimal":
+		return "Minimal"
+	case "appstore":
+		return "Uygulama mağazası"
+	case "sheet":
+		return "Alt panel"
+	case "dialog":
+		return "Masaüstü penceresi"
+	case "banner":
+		return "Kompakt şerit"
+	case studio.AutoTemplate:
+		return "Otomatik"
+	}
+	return t
 }
 
 func (u *adminUI) identity(c config.Config, locked bool) {
@@ -560,7 +751,7 @@ func (u *adminUI) liveCheck(published *config.Config) {
 		return
 	}
 	u.w(`<h3 class="pwa-block-title">` + u.say("Live website check", "Canlı site kontrolü") + `</h3>`)
-	u.w(`<div class="pwa-live-check" data-pwa-live-check="` + esc(string(raw)) + `">`)
+	u.w(`<div class="pwa-live-check" id="pwa-live-check-panel" data-pwa-live-check="` + esc(string(raw)) + `">`)
 	u.para("Loads this site’s public page and manifest in your browser twice — once as a returning visitor’s browser would (normal HTTP cache) and once forcing revalidation (no-cache) — without signing in or changing anything. It compares both with the published configuration and checks the images from the published snapshot. No cache-busting query is added, so a reverse proxy or CDN that ignores revalidation is not bypassed. Header rows show the cache headers that were readable. If results still look stale after a site purge, clear the browser cache too. These checks do not prove that a browser offers installation.", "Bu sitenin herkese açık sayfasını ve manifestini tarayıcınızda iki kez yükler — biri geri dönen bir ziyaretçinin tarayıcısı gibi (normal HTTP önbelleği), diğeri yeniden doğrulamaya zorlayarak (no-cache) — oturum açmadan ve hiçbir şeyi değiştirmeden. İkisini de yayımlanan ayarlarla karşılaştırır ve görselleri yayımlanan anlık görüntüden kontrol eder. Sorgu dizesine önbellek kırıcı eklenmez; bu nedenle yeniden doğrulamayı yok sayan bir ters proxy veya CDN atlatılmaz. Başlık satırları okunabilen önbellek başlıklarını gösterir. Site önbelleğini temizledikten sonra sonuç hâlâ eski görünüyorsa tarayıcı önbelleğini de temizleyin. Bu kontroller tarayıcının yükleme sunduğunu kanıtlamaz.")
 	u.w(`<div class="pwa-toolbar"><button type="button" class="button" id="pwa-live-check" hidden>` + u.say("Check live website", "Canlı siteyi kontrol et") + `</button></div>`)
 	u.w(`<div id="pwa-live-check-status" role="status" aria-live="polite"><p class="pwa-muted">` + u.say("Not checked yet.", "Henüz kontrol edilmedi.") + `</p></div>`)
@@ -574,6 +765,7 @@ func (u *adminUI) publish(c config.Config, published *config.Config, diff, valid
 	u.w(`<div class="pwa-overview">`)
 	u.icon(c, "")
 	u.w(`<div><h3>` + esc(c.Name) + `</h3><p>` + esc(c.Description) + `</p><dl class="pwa-summary"><dt>` + u.say("Start page", "Başlangıç sayfası") + `</dt><dd><code>` + esc(c.Start) + `</code></dd><dt>` + u.say("Display mode", "Görünüm") + `</dt><dd>` + esc(u.display(c.Display)) + `</dd><dt>` + u.say("Theme color", "Tema rengi") + `</dt><dd>` + esc(c.Theme) + `</dd><dt>` + u.say("Screenshots", "Ekran görüntüleri") + `</dt><dd>` + fmt.Sprintf(u.say("%d mobile · %d desktop", "%d mobil · %d masaüstü"), countImages(c.Mobile), countImages(c.Desktop)) + `</dd></dl></div></div>`)
+	u.w(`<nav class="pwa-subnav" aria-label="` + u.say("Publish sections", "Yayımlama bölümleri") + `"><a href="#pwa-live-check-panel">` + u.say("Live check", "Canlı kontrol") + `</a></nav>`)
 	checks := u.checklist(c, errs)
 	// Manifest configuration is already the current page; do not offer a redundant self-action.
 	checks[2].step = 0

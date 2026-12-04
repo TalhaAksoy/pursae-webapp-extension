@@ -241,6 +241,7 @@ func Normalize(s Sections, home string) Sections {
 	p.Placement = clean(p.Placement)
 	p.OpensTemplate = clean(p.OpensTemplate)
 	p.Devices = clean(p.Devices)
+	p.DismissAction = clean(p.DismissAction)
 	if p.Placement == "" {
 		p.Placement = "bottom"
 	}
@@ -249,6 +250,9 @@ func Normalize(s Sections, home string) Sections {
 	}
 	if p.Devices == "" {
 		p.Devices = "all"
+	}
+	if p.DismissAction == "" {
+		p.DismissAction = "cooldown"
 	}
 	p.IncludePaths = cleanPaths(p.IncludePaths)
 	p.ExcludePaths = cleanPaths(p.ExcludePaths)
@@ -618,6 +622,9 @@ func ValidatePromotion(p Promotion) []FieldError {
 	}
 	if !Allowed(p.Devices, PromotionDevices) {
 		errs = append(errs, fe("promotion.devices", "enum"))
+	}
+	if !Allowed(p.DismissAction, PromotionDismissActions) {
+		errs = append(errs, fe("promotion.dismiss_action", "enum"))
 	}
 	if !text(p.Message, MaxPromoMessageRunes) {
 		errs = append(errs, fe("promotion.message", "length"))

@@ -269,7 +269,7 @@
 
 #pwa-landing-admin .pwa-landing-templates {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 8px;
   margin: 1rem 0;
   padding: 0;
@@ -281,8 +281,8 @@
 #pwa-landing-admin .pwa-template-option {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 6px 8px;
+  gap: 10px;
+  padding: 8px 10px;
   border: 1px solid #dcdcde;
   border-radius: 6px;
   cursor: pointer;
@@ -298,6 +298,7 @@
 #pwa-landing-admin .pwa-template-text {
   display: grid;
   gap: 0.15rem;
+  flex: 1 1 auto;
   min-width: 0;
   font-weight: 400;
   overflow-wrap: anywhere;

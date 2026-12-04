@@ -1,5 +1,5 @@
 ok 1 - screenshot designer assets are not requested on the WordPress dashboard
-axe screenshot designer: 21 passes, 1 incomplete, violations []
+axe screenshot designer: 22 passes, 1 incomplete, violations []
 ok 2 - axe scan of screenshot designer has no serious or critical violations
 ok 3 - screenshot designer tab renders controls, preview and an empty saved list
 ok 4 - the existing Media Library picker opens from the designer, closes and restores focus

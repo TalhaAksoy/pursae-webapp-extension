@@ -103,6 +103,9 @@ async function signIn(page) {
 
 async function adminStep(page, step) {
   await page.goto(base + adminUrl + '&step=' + step, { waitUntil: 'load' });
+  // Phase 7 hides the error-correction level, export size and quiet zone behind
+  // "Advanced QR options"; this harness edits them directly.
+  if (step === qrStep) await page.evaluate(() => document.querySelectorAll('#pwa-qr-admin details').forEach(node => { node.open = true; }));
   await page.waitForTimeout(300);
 }
 

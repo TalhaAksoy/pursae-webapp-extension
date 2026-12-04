@@ -61,9 +61,13 @@ try {
   assert.ok(process.env.PWA_TEST_IMAGES && process.env.PURSAE && database.hostname==='localhost'
     && /^\/tmp\/pursae-/.test(database.searchParams.get('host')||'') && database.pathname==='/pwa_beta_tls'
     && process.env.PURSAE_ADDR==='127.0.0.1:18833','cache recovery is limited to the disposable TLS fixture');
+  // Phase 7 renders only the active group's secondary nav, so a cross-group
+  // section jump uses the stable step deep link (the tab buttons still post the
+  // same pwa_tab field).
   const goTab=async step=>{
-   await ev(`document.querySelector('.pwa-tabs [value=${JSON.stringify(String(step))}]').click();true`);
-   await wait(`document.querySelector('input[name=pwa_step]')?.value===${JSON.stringify(String(step))} && document.querySelector('#pwa-admin-screen')?.classList.contains('pwa-enhanced')`);
+   const url=base+admin+'&step='+step;
+   await call('Page.navigate',{url});
+   await wait(`location.href===${JSON.stringify(url)} && document.querySelector('input[name=pwa_step]')?.value===${JSON.stringify(String(step))} && document.querySelector('#pwa-admin-screen')?.classList.contains('pwa-enhanced')`);
   };
   const publicManifest=()=>ev(`fetch(${JSON.stringify(path)},{credentials:'omit'}).then(r=>r.text())`);
   // Fail the second of three variant uploads. Published configuration and draft URL must not move.

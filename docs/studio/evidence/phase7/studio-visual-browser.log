@@ -1,0 +1,23 @@
+ok 1 - per-section admin assets stay lazy: none on the Dashboard, only the promotion script on its section
+ok 2 - all 11 admin sections captured at 1440px without overflow or clipped text
+ok 3 - all 11 admin sections captured at 390px without overflow or clipped text
+ok 4 - axe reports 0 serious/critical violations on every admin section at 1440px
+ok 5 - Dashboard, Identity (Build), Install experience (Promote) and Publish (Manage) captured at 1920, 1440, 1280, 1024, 768, 390 and 320px
+ok 6 - empty states captured (module-off dashboard, empty screenshot designer, promotion off)
+ok 7 - the shared inline error state is captured on Publish and the draft is restored
+ok 8 - the draft design, bottom promotion and landing page were saved and published in order
+ok 9 - the dashboard status rows show the enabled modules and their targets
+ok 10 - the live check result is shown on the Dashboard with its run summary and a link to the check
+ok 11 - the 390px banner is 80px tall with 44px controls (≤88px target)
+ok 12 - the light install dialog opens from Details, is captured and passes axe
+ok 13 - the dark banner and dialog are captured with the dark design theme
+ok 14 - the landing page is captured in light and dark without horizontal overflow
+ok 15 - the RTL banner and dialog are captured and stay inside the viewport
+Warning: the language pack is not downloaded by this command; install it with the language commands or from Settings › General.
+Warning: 'WPLANG' is applied by the server process at start: restart the server to apply it fully.
+Warning: the language pack is not downloaded by this command; install it with the language commands or from Settings › General.
+Warning: 'WPLANG' is applied by the server process at start: restart the server to apply it fully.
+ok 16 - Turkish Dashboard, Install promotion and Identity at 390px wrap without clipping
+ok 17 - the unpublished (empty) dashboard is captured and the fixture is published again
+
+17 checks passed; 59 screenshots in /home/alha/Projects/denemelik/pursae-extension/docs/studio/evidence/phase7/screens

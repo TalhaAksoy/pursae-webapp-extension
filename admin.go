@@ -57,8 +57,10 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 		migrateMedia(&s)
 	}
 	revision := stateRevision(s)
-	step, _ := strconv.Atoi(r.Query["step"])
-	if step < 1 || step > promotionStep {
+	// ?step= stays the historical deep link; ?tab= (number or name) and
+	// ?section= map onto the same stable section numbers (Phase 7).
+	step := parseTab(r.Query)
+	if step < 0 || step > promotionStep {
 		step = 0
 	}
 	issues := []string{}
@@ -89,8 +91,14 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 	if r.Method == "POST" {
 		action := r.Form["pwa_action"]
 		current, _ := strconv.Atoi(r.Form["pwa_step"])
-		destination, tabErr := strconv.Atoi(r.Form["pwa_tab"])
-		tab := tabErr == nil && destination >= 0 && destination <= promotionStep
+		// A tab click always posts pwa_tab; the group buttons post the
+		// destination section number, so navigation stays one form field.
+		destination := 0
+		tab := false
+		if rawTab, present := r.Form["pwa_tab"]; present && rawTab != "" {
+			destination = parseTab(map[string]string{"tab": rawTab})
+			tab = true
+		}
 		changed := false
 		studioDraftOnly := false
 		corePending, pendingStudio := true, false

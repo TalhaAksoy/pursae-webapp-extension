@@ -320,7 +320,14 @@ test('promotion: every placement reuses the install-interface components', () =>
     assert.equal(message.textContent, 'Install <b>this</b> & that?', placement + ' message must be plain text');
     assert.equal(findPromo(el, node => node.className === 'pwa-studio-via').textContent, 'Install via your browser');
     const kinds = findAllPromo(el, node => node.attrs && node.attrs['data-pwa-promo-dismiss'] !== undefined).map(node => node.attrs['data-pwa-promo-dismiss']);
-    assert.deepEqual(kinds, ['page', 'session', 'never'], placement + ' dismissal choices');
+    assert.deepEqual(kinds, ['never', 'default'], placement + ' dismissal choices');
+    // One compact row: icon, text block, Install, Details, persistent link, ×.
+    const row = findPromo(el, node => node.className === 'pwa-promo-row');
+    assert.ok(row, placement + ' is not rendered as one compact row');
+    const close = findPromo(el, node => node.className === 'pwa-promo-close');
+    assert.equal(close.textContent, '\u00d7');
+    assert.equal(close.getAttribute('aria-label'), 'Dismiss options');
+    assert.equal(findPromo(el, node => node.className === 'pwa-promo-never').textContent, "Don't show again");
     assert.equal(findAllPromo(el, node => node.attrs && node.attrs['data-pwa-promo-install'] !== undefined).length, 1);
     assert.equal('hidden' in findPromo(el, node => node.className === 'pwa-studio-manual').attrs, true, 'manual steps stay hidden until needed');
   }

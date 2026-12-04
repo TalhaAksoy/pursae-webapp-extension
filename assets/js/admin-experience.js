@@ -8,6 +8,53 @@
   if(!media)return;
   const q=(selector,node=root)=>node.querySelector(selector);
   const t=(en,tr)=>root.dataset.lang==='tr'?tr:en;
+  // Phase 7: optional-enhancements checklist on the Dashboard. Dismissal is a
+  // per-browser convenience (localStorage), never a site setting, and it only
+  // hides a checklist — publishing is never affected.
+  const enhancements=q('[data-pwa-enhancements]');
+  if(enhancements){
+    let dismissed=false;
+    try{dismissed=localStorage.getItem('pwa-studio-enhancements-dismissed-v1')==='1';}catch{}
+    if(dismissed)enhancements.hidden=true;
+    const dismiss=q('[data-pwa-enhancements-dismiss]',enhancements);
+    if(dismiss){
+      dismiss.hidden=false;
+      dismiss.addEventListener('click',()=>{
+        try{localStorage.setItem('pwa-studio-enhancements-dismissed-v1','1');}catch{}
+        enhancements.hidden=true;
+        const modules=q('.pwa-modules');
+        if(modules){modules.setAttribute('tabindex','-1');modules.focus();}
+      });
+    }
+  }
+  // Dashboard: show the last live-check result recorded by this browser. The
+  // result is never stored on the site; without a readable value the neutral
+  // server text stays. A stale result is labelled with its date.
+  const liveResult=q('[data-pwa-live-result]');
+  if(liveResult){
+    try{
+      const stored=JSON.parse(localStorage.getItem('pwa-studio-live-check-result-v1')||'null');
+      const lang=root.dataset.lang==='tr'?'tr':'en';
+      // A result recorded in the other language is not mixed into this page; the
+      // neutral server text (already localised) stays instead.
+      if(stored&&stored.lang===lang&&typeof stored.summary==='string'&&stored.summary&&typeof stored.at==='number'){
+        const when=new Date(stored.at).toLocaleString(root.dataset.lang==='tr'?'tr-TR':'en-GB');
+        liveResult.textContent=stored.summary+' · '+when;
+      }
+    }catch{}
+  }
+  // Server-side save/publish notices render outside this screen; mirror them
+  // into a polite live region so a screen reader announces the result of the
+  // reload it just performed.
+  const notices=[...document.querySelectorAll('.notice')].filter(node=>!root.contains(node));
+  if(notices.length){
+    const live=document.createElement('p');
+    live.className='pwa-sr-only';
+    live.setAttribute('role','status');
+    live.setAttribute('aria-live','polite');
+    live.textContent=notices.map(node=>node.textContent.trim()).filter(Boolean).join(' ');
+    root.append(live);
+  }
   // Post-publish cache invalidation (ARCHITECTURE §10.1): publish writes the
   // options, not the page cache, so the freshly reloaded admin page performs one
   // purge through the administrator's own session. Draft saves never reach this

@@ -60,6 +60,7 @@ func TestValidatePromotionRangesEnumsAndPaths(t *testing.T) {
 		{"opens template", func(p *Promotion) { p.OpensTemplate = AutoTemplate }, "promotion.opens_template", "enum"},
 		{"opens unknown", func(p *Promotion) { p.OpensTemplate = "fancy" }, "promotion.opens_template", "enum"},
 		{"devices", func(p *Promotion) { p.Devices = "tablet" }, "promotion.devices", "enum"},
+		{"dismiss action", func(p *Promotion) { p.DismissAction = "forever" }, "promotion.dismiss_action", "enum"},
 		{"delay negative", func(p *Promotion) { p.DelayS = -1 }, "promotion.delay_s", "range"},
 		{"delay too large", func(p *Promotion) { p.DelayS = 601 }, "promotion.delay_s", "range"},
 		{"views", func(p *Promotion) { p.MinPageviews = 51 }, "promotion.min_pageviews", "range"},
@@ -98,6 +99,7 @@ func TestNormalizePromotionCleansCopyAndPaths(t *testing.T) {
 	p.Message = "  Install  \u0000 this\t site.  "
 	p.Placement = "  top "
 	p.OpensTemplate = " appstore "
+	p.DismissAction = " session "
 	p.Devices = " mobile "
 	p.IncludePaths = []string{" /sub/a/ ", "/sub/a", "", "\x01", "//sub//b/ "}
 	p.ExcludePaths = []string{" /sub/cart/ ", "/sub/cart/"}
@@ -107,7 +109,7 @@ func TestNormalizePromotionCleansCopyAndPaths(t *testing.T) {
 	if n.Message != "Install   this site." {
 		t.Fatalf("message = %q", n.Message)
 	}
-	if n.Placement != "top" || n.OpensTemplate != "appstore" || n.Devices != "mobile" {
+	if n.Placement != "top" || n.OpensTemplate != "appstore" || n.Devices != "mobile" || n.DismissAction != "session" {
 		t.Fatalf("enums: %#v", n)
 	}
 	if len(n.IncludePaths) != 3 || n.IncludePaths[0] != "/sub/a/" || n.IncludePaths[1] != "/sub/a" || n.IncludePaths[2] != "//sub//b/" {
@@ -118,6 +120,9 @@ func TestNormalizePromotionCleansCopyAndPaths(t *testing.T) {
 	}
 	// Normalize never enables a module.
 	n = Normalize(DefaultSections(), testHome).Promotion
+	if n.DismissAction != "cooldown" {
+		t.Fatalf("missing dismiss action = %q, want the cooldown default", n.DismissAction)
+	}
 	if n.Enabled || n.OnlyNative != true || n.DelayS != 5 || n.MinPageviews != 1 || n.MinVisits != 1 || n.CooldownDays != 7 || n.MaxImpressions != 3 {
 		t.Fatalf("unsafe or surprising promotion defaults: %#v", n)
 	}

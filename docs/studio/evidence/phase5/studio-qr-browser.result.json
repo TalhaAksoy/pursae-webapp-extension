@@ -1,8 +1,8 @@
 {
   "name": "studio-qr-browser",
   "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/studio-qr-browser.mjs",
-  "started_utc": "2026-12-04T11:35:22Z",
-  "finished_utc": "2026-12-04T11:35:42Z",
+  "started_utc": "2026-12-04T13:00:28Z",
+  "finished_utc": "2026-12-04T13:00:49Z",
   "exit": 0,
   "log": "studio-qr-browser.log",
   "note": "Phase 5 QR code generator (unsigned working-tree build)",

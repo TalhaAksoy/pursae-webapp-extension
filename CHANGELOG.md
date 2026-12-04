@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — Web App Studio Phase 7
+
+- Grouped the eleven Studio sections into **Build · Promote · Manage** with one secondary segmented nav; every historical `?step=`/`?tab=` deep link and every form field still resolves to the same section, and only the active group's nav is rendered.
+- Added a Manage › Dashboard overview: published identity/state, the existing install-readiness checks, one compact status row per module (with the durable QR home-change/fallback warnings), the last live-check result of this browser, module actions, and a dismissible optional-enhancements checklist that never blocks publishing. The first-run flow is unchanged.
+- Compacted the install promotion into one row (≤ 88 px at 390 px, ≤ 72 px at 1280 px) with an icon, a one-line message, the honest "via your browser" label, Install, a text Details button, a small persistent "Don't show again" link and a 44 px `×`. The `×` performs the new `promotion.dismiss_action` (page | session | cooldown, default cooldown). Public touch targets are ≥ 44 px.
+- Consistency pass across all sections: shared picker cards (the promotion picker was unstyled without the designer stylesheet), one action bar (the promotion tab had two), fixed landing template-card wrapping, empty states (including the landing FAQ), and `Advanced` disclosures for quiet zone/error correction/export size, promotion timing and paths, and screenshot offsets/font size/padding/JPEG quality.
+- Localization audit: the remaining English placement labels are translated; new admin/public strings exist in EN and TR; long Turkish strings are captured at 390 px without clipping; new CSS uses logical properties and an RTL smoke capture covers the banner and dialog.
+- Accessibility: promotion previews are inert (axe `aria-hidden-focus` fixed), the Details control keeps contrast on dark designs, save/publish notices are announced through a polite live region, and the compact row keeps 44 px targets.
+- New `tests/studio-visual-browser.mjs` + `tests/studio/run-phase7.sh`: 59 screenshots (all sections at 1440/390, Dashboard + one section per group at seven widths, Turkish, dark, RTL, empty and error states), automated overflow/clip checks and axe on every section. Fixed a duplicate `#pwa-live-check` id that made the first live-check run wipe its own output.
+
 ## 0.1.0-rc.2
 
 - Live check: added a second, revalidated (`cache: 'no-cache'`) pass over the same public page and manifest URLs, with no cache-buster query, so a stale browser copy is separated from a stale server-side copy. The result is condensed into one accessible outcome row (normal, browser cache, server cache, inconsistent, no link, undetermined) plus the response cache headers of both passes as text.

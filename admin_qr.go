@@ -157,16 +157,6 @@ func (u *adminUI) qr(st studio.State, q studio.QR, issues []studio.FieldError, s
 		// show the first option and a save would silently switch the target.
 		`<select id="pwa_qr_target" name="qr_target"><option value="landing"`+isSelected(q.Target == "landing")+`>`+u.say("Landing page", "Açılış sayfası")+`</option><option value="home"`+isSelected(q.Target == "home")+`>`+u.say("Website home", "Web sitesi ana sayfası")+`</option></select>`)
 
-	field("qr.level", "qr_level", u.say("Error correction level", "Hata düzeltme düzeyi"),
-		u.say("Higher levels survive more damage and printing faults but make the pattern denser and limit the URL length: L ~7 %, M ~15 %, Q ~25 %, H ~30 % recovery. M is a good default; a logo forces H.", "Yüksek düzeyler daha çok hasarı ve baskı hatasını tolere eder ancak deseni sıklaştırır ve adres uzunluğunu sınırlar: L ~%7, M ~%15, Q ~%25, H ~%30 kurtarma. Varsayılan M iyi bir seçimdir; logo H düzeyini zorunlu kılar."),
-		`<select id="pwa_qr_level" name="qr_level">`+
-			qrOptions([]struct{ v, label string }{
-				{"L", u.l("L — smallest, ~7 % recovery", "L — en küçük, ~%7 kurtarma")},
-				{"M", u.l("M — recommended, ~15 % recovery", "M — önerilen, ~%15 kurtarma")},
-				{"Q", u.l("Q — robust, ~25 % recovery", "Q — dayanıklı, ~%25 kurtarma")},
-				{"H", u.l("H — strongest, ~30 % recovery", "H — en güçlü, ~%30 kurtarma")},
-			}, q.Level)+`</select>`)
-
 	// Colour presets are a JS convenience over the two colour inputs below; they
 	// are hidden without JavaScript so saving never depends on them.
 	u.w(`<fieldset class="pwa-qr-colors"><legend>` + u.say("Colours", "Renkler") + `</legend>`)
@@ -181,6 +171,18 @@ func (u *adminUI) qr(st studio.State, q studio.QR, issues []studio.FieldError, s
 	u.w(`<p class="pwa-muted` + map[bool]string{true: " pwa-field-error", false: ""}[contrastBad] + `" id="pwa-qr-contrast" role="status" aria-live="polite">` + esc(contrast) + `</p>`)
 	u.w(`</fieldset>`)
 
+	u.details(u.l("Advanced QR options", "Gelişmiş QR seçenekleri"))
+	u.para("The defaults pass every common scanner. Change the error correction level only when you need more redundancy, and the quiet zone only for print production.", "Varsayılanlar yaygın tarayıcıların tümünden geçer. Hata düzeltme düzeyini yalnızca daha fazla yedeklilik gerekiyorsa, sessiz alanı yalnızca baskı üretimi için değiştirin.")
+	field("qr.level", "qr_level", u.say("Error correction level", "Hata düzeltme düzeyi"),
+		u.say("Higher levels survive more damage and printing faults but make the pattern denser and limit the URL length: L ~7 %, M ~15 %, Q ~25 %, H ~30 % recovery. M is a good default; a logo forces H.", "Yüksek düzeyler daha çok hasarı ve baskı hatasını tolere eder ancak deseni sıklaştırır ve adres uzunluğunu sınırlar: L ~%7, M ~%15, Q ~%25, H ~%30 kurtarma. Varsayılan M iyi bir seçimdir; logo H düzeyini zorunlu kılar."),
+		`<select id="pwa_qr_level" name="qr_level">`+
+			qrOptions([]struct{ v, label string }{
+				{"L", u.l("L — smallest, ~7 % recovery", "L — en küçük, ~%7 kurtarma")},
+				{"M", u.l("M — recommended, ~15 % recovery", "M — önerilen, ~%15 kurtarma")},
+				{"Q", u.l("Q — robust, ~25 % recovery", "Q — dayanıklı, ~%25 kurtarma")},
+				{"H", u.l("H — strongest, ~30 % recovery", "H — en güçlü, ~%30 kurtarma")},
+			}, q.Level)+`</select>`)
+
 	u.w(`<div class="pwa-form-grid">`)
 	field("qr.size", "qr_size", u.say("PNG export size", "PNG dışa aktarma boyutu"),
 		u.say("PNG downloads use this size. The SVG is scalable and stays sharp at any size.", "PNG indirmeleri bu boyutu kullanır. SVG ölçeklenebilir ve her boyutta net kalır."),
@@ -189,6 +191,7 @@ func (u *adminUI) qr(st studio.State, q studio.QR, issues []studio.FieldError, s
 		u.say("Empty margin around the code in modules. 4 is the standard minimum; more space helps on printed material.", "Kodun çevresindeki boş alan (modül). 4 standart alt sınırdır; daha fazla alan basılı malzemede yardımcı olur."),
 		`<select id="pwa_qr_margin" name="qr_margin">`+qrMarginOptions(q.Margin, u)+`</select>`)
 	u.w(`</div>`)
+	u.closeDetails()
 	u.w(`<label class="pwa-check-input"><input type="checkbox" id="pwa_qr_logo" name="qr_logo" value="1"` + checked(q.Logo) + `> ` + u.say("Reserve a square in the middle for the app icon", "Ortada uygulama simgesi için kare alan ayır") + `</label>`)
 	u.w(`<p class="pwa-muted">` + u.say("The icon is never stored inside the code. The published SVG leaves a centred square free (at most 20 % of the symbol, level H) and the icon is only drawn into it when you export, from your own site's published icon.", "Simge kodun içinde saklanmaz. Yayımlanan SVG ortada bir kareyi boş bırakır (sembolün en fazla %20’si, H düzeyi) ve simge yalnızca dışa aktarırken kendi sitenizin yayımlanmış simgesinden çizilir.") + `</p>`)
 	u.w(`</section>`)

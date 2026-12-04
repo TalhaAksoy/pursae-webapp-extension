@@ -122,3 +122,22 @@ func TestAdminScreenLayoutRejectsUnusableSiteURL(t *testing.T) {
 		t.Fatal("an unusable site URL must render empty layout attributes")
 	}
 }
+
+// TestLiveCheckPanelAndButtonHaveDistinctIDs: the live-check panel is the anchor
+// target of the Publish sub-nav, while the button keeps the id the module binds
+// to. A duplicate id made querySelector return the panel and the first run wipe
+// its own status/output (caught by the Phase 7 visual harness).
+func TestLiveCheckPanelAndButtonHaveDistinctIDs(t *testing.T) {
+	h := wpgotest.New(t)
+	h.SetOption("home", "https://example.test")
+	markup := admin(wpgo.Context{}, wpgo.AdminRequest{User: &wpgo.User{Caps: []string{"manage_options"}}, Query: map[string]string{"step": "5"}}).HTML
+	if got := strings.Count(markup, `id="pwa-live-check"`); got != 1 {
+		t.Fatalf("%d elements use id=pwa-live-check, want 1", got)
+	}
+	if got := strings.Count(markup, `id="pwa-live-check-panel"`); got != 1 {
+		t.Fatalf("%d elements use id=pwa-live-check-panel, want 1", got)
+	}
+	if !strings.Contains(markup, `href="#pwa-live-check-panel"`) {
+		t.Fatal("the Publish sub-nav does not link to the live-check panel")
+	}
+}

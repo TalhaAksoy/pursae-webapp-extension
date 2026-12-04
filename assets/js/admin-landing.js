@@ -250,7 +250,25 @@
       next?.querySelector('input')?.focus();
     });
   }
-  if (faqAdd) faqAdd.hidden = false;
+  // Empty state: keep the first empty question visible (so the form explains
+  // itself) and hide the remaining empty rows until "Add question" or until the
+  // previous row gets content. Invalid rows always stay visible.
+  let seenEmpty = false;
+  for (const row of faqRows) {
+    if (row.classList.contains('pwa-field-invalid')) continue;
+    if ([...row.querySelectorAll('input')].some(input => input.value.trim())) continue;
+    if (seenEmpty) row.hidden = true;
+    else seenEmpty = true;
+  }
+  for (const row of faqRows) {
+    row.addEventListener('input', () => {
+      if (![...row.querySelectorAll('input')].some(input => input.value.trim())) return;
+      const next = faqRows.find(entry => entry.hidden && faqRows.indexOf(entry) > faqRows.indexOf(row));
+      if (next) next.hidden = false;
+      if (faqAdd) faqAdd.hidden = !faqRows.some(entry => entry.hidden);
+    });
+  }
+  if (faqAdd) faqAdd.hidden = !faqRows.some(entry => entry.hidden);
   faqAdd?.addEventListener('click', () => {
     const row = faqRows.find(entry => entry.hidden);
     if (!row) return;

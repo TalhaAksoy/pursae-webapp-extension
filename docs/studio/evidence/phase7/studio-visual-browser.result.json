@@ -1,0 +1,14 @@
+{
+  "name": "studio-visual-browser",
+  "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/studio-visual-browser.mjs",
+  "started_utc": "2026-12-04T13:11:23Z",
+  "finished_utc": "2026-12-04T13:11:53Z",
+  "exit": 0,
+  "log": "studio-visual-browser.log",
+  "note": "Phase 7 unified product experience visual pass (unsigned working-tree build)",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

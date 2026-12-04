@@ -165,6 +165,10 @@ async function openDesigner(page) {
     if (!found) { await page.waitForTimeout(3000); continue; }
     try {
       await page.waitForFunction(() => document.querySelector('#pwa-shot-designer')?.dataset.pwaShotsReady === 'true', null, { timeout: 12000 });
+      // Phase 7 moved the precise offsets, font size, padding and JPEG quality
+      // behind the "Advanced options" disclosure; this harness edits those
+      // fields directly, so it opens the disclosure first.
+      await page.evaluate(() => document.querySelectorAll('#pwa-shot-designer details').forEach(node => { node.open = true; }));
       return;
     } catch {
       console.log('designer did not become ready, retrying: ' + await page.evaluate(() => document.querySelector('#pwa-shot-designer')?.dataset.pwaShotsReady));

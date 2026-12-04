@@ -112,13 +112,19 @@ func TestDesignerTabRendersControlsAndPayload(t *testing.T) {
 			t.Fatalf("designer tab is missing %q", want)
 		}
 	}
-	// Ten tabs now (rc.2 six + two designers + landing page + QR code), and the
-	// created tab reports itself as current.
-	if got := strings.Count(markup, `class="pwa-tab"`); got != 11 {
-		t.Fatalf("%d tab buttons, want 11", got)
+	// Phase 7: three primary destinations and the active group's secondary nav;
+	// the created tab reports itself as current.
+	if got := strings.Count(markup, `class="pwa-group"`); got != 3 {
+		t.Fatalf("%d group buttons, want 3", got)
+	}
+	if got := strings.Count(markup, `class="pwa-tab"`); got != len(adminGroups[groupForStep(designStep)].Steps) {
+		t.Fatalf("%d section buttons, want %d", got, len(adminGroups[groupForStep(designStep)].Steps))
 	}
 	if !strings.Contains(markup, `aria-current="page">Install experience`) {
 		t.Fatal("designer tab is not marked current")
+	}
+	if !strings.Contains(markup, `class="pwa-group" aria-current="page"`) {
+		t.Fatal("the Promote group is not marked current")
 	}
 	// The shared app preview aside belongs to the other tabs; the designer has
 	// its own preview surface.

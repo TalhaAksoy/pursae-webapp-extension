@@ -520,23 +520,33 @@
       return root;
     }
 
-    const body = node('div', 'pwa-promo-body');
+    // Phase 7 compaction: one row — icon, name + one-line message (with the
+    // honest "install via your browser" label), Install, a text Details button,
+    // the small persistent "Don't show again" link and a 44px × that performs
+    // the administrator's configured dismissal. Nothing here focuses or opens
+    // anything; promotion.js owns the behaviour.
+    const row = node('div', 'pwa-promo-row');
     const icon = promoIcon(m, 'pwa-promo-icon');
-    if (icon) body.append(icon);
+    if (icon) row.append(icon);
     const textBlock = node('div', 'pwa-promo-text');
     textBlock.append(label('h2', 'pwa-studio-title', m.app.name));
     textBlock.append(label('p', 'pwa-studio-message', message));
     textBlock.append(label('p', 'pwa-studio-via', m.strings.via_browser));
-    body.append(textBlock);
+    row.append(textBlock);
 
     const actions = node('div', 'pwa-promo-actions');
     const install = button('pwa-studio-install', m.strings.install);
     install.setAttribute('data-pwa-promo-install', '');
     const open = button('pwa-promo-open', m.strings.details);
     open.setAttribute('data-pwa-promo-open', '');
-    actions.append(install, open);
+    const never = button('pwa-promo-never', m.strings.never);
+    never.setAttribute('data-pwa-promo-dismiss', 'never');
+    const close = button('pwa-promo-close', '\u00d7', m.strings.dismiss_choices);
+    close.setAttribute('data-pwa-promo-dismiss', 'default');
+    actions.append(install, open, never, close);
+    row.append(actions);
 
-    root.append(body, actions, dismissRow(m, 'pwa-promo-dismiss'), promoManual(m, opts.platform), promoStatus());
+    root.append(row, promoManual(m, opts.platform), promoStatus());
     return root;
   }
 

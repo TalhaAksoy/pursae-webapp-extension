@@ -51,7 +51,7 @@
   "axe": [
     {
       "label": "admin QR tab",
-      "passes": 20,
+      "passes": 21,
       "incomplete": 1,
       "violations": []
     },

@@ -1,8 +1,8 @@
 {
   "name": "studio-screenshot-browser",
   "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/studio-screenshot-browser.mjs",
-  "started_utc": "2026-12-04T10:48:39Z",
-  "finished_utc": "2026-12-04T10:48:53Z",
+  "started_utc": "2026-12-04T12:56:28Z",
+  "finished_utc": "2026-12-04T12:56:42Z",
   "exit": 0,
   "log": "studio-screenshot-browser.log",
   "note": "Phase 3 screenshot designer (unsigned working-tree build)",

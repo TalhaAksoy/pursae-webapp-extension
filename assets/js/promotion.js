@@ -27,6 +27,7 @@
   const PLACEMENTS = ['top', 'bottom', 'floating', 'inline', 'sheet'];
   const TEMPLATES = ['minimal', 'appstore', 'sheet', 'dialog', 'banner'];
   const DEVICES = ['all', 'mobile', 'desktop'];
+  const DISMISS_ACTIONS = ['page', 'session', 'cooldown'];
   const DAY_MS = 86400000;
   // ARCHITECTURE §10.5: these paths are always excluded, relative to the site
   // base path, before the administrator's own exclude list is considered.
@@ -107,6 +108,8 @@
       cooldown_days: number(p.cooldown_days, 7, 0, 365),
       // 0 means "no limit", matching the admin field's help text.
       max_impressions: number(p.max_impressions, 3, 0, 20),
+      // What the compact row's × does. "cooldown" is the shipped default.
+      dismiss_action: pick(p.dismiss_action, DISMISS_ACTIONS, 'cooldown'),
     };
   }
 
@@ -200,7 +203,7 @@
 
   const engine = {
     STORE_KEY, SESSION_KEY, DISMISS_KEY, DAY_MS, HARD_EXCLUSIONS,
-    PLACEMENTS, TEMPLATES, DEVICES,
+    PLACEMENTS, TEMPLATES, DEVICES, DISMISS_ACTIONS,
     emptyState, validState, readStore, writeStore, normalizeRules, normalizePath,
     relativePath, matches, hardExcluded, allowedPath, cooldownUntil, eligible,
   };
@@ -400,7 +403,16 @@
     }
   };
 
-  const dismissWith = kind => {
+  // Dismissal semantics (Phase 7). The three choices are observably different:
+  //   page     — hidden for the rest of this page view, nothing is stored;
+  //   session  — hidden for this browser session (sessionStorage), nothing else;
+  //   cooldown — a stored dismissedUntil blocks the surface for cooldown_days
+  //              (0 behaves like a page dismissal because there is no window);
+  //   never    — the small persistent "Don't show again" link only.
+  // "default" is the × button and resolves to the administrator's
+  // promotion.dismiss_action, defaulting to "cooldown".
+  const dismissWith = requested => {
+    const kind = requested === 'default' ? rules.dismiss_action : requested;
     const now = Date.now();
     if (kind === 'never') {
       state.never = true;
@@ -410,10 +422,11 @@
     } else if (kind === 'session') {
       memory.sessionDismissed = true;
       setSession(DISMISS_KEY, '1');
+    } else if (kind === 'cooldown' && rules.cooldown_days > 0) {
+      state.dismissedUntil = cooldownUntil(now, rules.cooldown_days);
     } else {
       memory.pageDismissed = true;
     }
-    if (rules.cooldown_days > 0) state.dismissedUntil = cooldownUntil(now, rules.cooldown_days);
     persist();
     closeSurface();
   };

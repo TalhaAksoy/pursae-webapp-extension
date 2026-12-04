@@ -1,20 +1,20 @@
 ok 1 - the administrator is signed in on the disposable fixture
 ok 2 - the admin promotion tab previews every placement with the shared renderer and the draft copy, and loads no promotion asset on other admin screens
 ok 3 - promotion is off by default: no island, no banner and no Studio asset request
-axe promotion bottom banner (390px): 14 passes, 0 incomplete, violations []
+axe promotion bottom banner (390px): 13 passes, 0 incomplete, violations []
 ok 4 - axe scan of the bottom banner (390px) promotion has no serious or critical violations
-ok 5 - the bottom banner renders at 390px and 1280px, keeps focus and never prompts on load
+ok 5 - the compact bottom row renders at 390px and 1280px within its height target, keeps 44px targets and focus, and never prompts on load
 ok 6 - the banner logic makes no network request and sets no cookie
-axe promotion top (390px): 14 passes, 0 incomplete, violations []
+axe promotion top (390px): 13 passes, 0 incomplete, violations []
 ok 7 - axe scan of the top (390px) promotion has no serious or critical violations
 ok 8 - the top placement renders at 390px and 1280px, fits the viewport and passes axe
 axe promotion floating (390px): 14 passes, 0 incomplete, violations []
 ok 9 - axe scan of the floating (390px) promotion has no serious or critical violations
 ok 10 - the floating placement renders at 390px and 1280px, fits the viewport and passes axe
-axe promotion sheet (390px): 14 passes, 0 incomplete, violations []
+axe promotion sheet (390px): 13 passes, 0 incomplete, violations []
 ok 11 - axe scan of the sheet (390px) promotion has no serious or critical violations
 ok 12 - the sheet placement renders at 390px and 1280px, fits the viewport and passes axe
-axe promotion inline (390px): 14 passes, 0 incomplete, violations []
+axe promotion inline (390px): 13 passes, 0 incomplete, violations []
 ok 13 - axe scan of the inline (390px) promotion has no serious or critical violations
 ok 14 - the inline placement renders at 390px and 1280px, fits the viewport and passes axe
 saveTab: configuration unchanged, no save needed
@@ -31,21 +31,22 @@ ok 20 - the page-view rule counts navigations in the same browser and shows on t
 ok 21 - the include-path list limits the promotion to the matching page
 ok 22 - the exclude-path list suppresses the promotion
 ok 23 - the hard exclusions (/checkout, /wp-login) suppress the promotion regardless of the rules
-ok 24 - "Later" hides the banner for the rest of the session only
-ok 25 - "Don't show again" persists across reloads
-ok 26 - "Not now" hides the banner for this page view and starts the cooldown, which survives a reload
-ok 27 - the maximum-impressions rule stops the banner after its limit
-ok 28 - unavailable storage shows at most one banner per page view without errors
-ok 29 - a corrupted storage value is reset safely and the banner still appears without errors
-ok 30 - an installed (standalone) app shows no promotion
-ok 31 - appinstalled hides the banner and is persisted, so it never returns
-ok 32 - an open modal defers the banner and it appears after the modal closes
-ok 33 - typing in a form field defers the banner and it appears after the field is left
-ok 34 - the banner appears without stealing focus (activeElement is unchanged)
-ok 35 - with a native install event the banner never prompts on load and calls prompt() exactly once, on click
-ok 36 - prefers-reduced-motion removes the entrance animation
-ok 37 - 200% text wraps inside the banner without clipping or overflow
-ok 38 - the bottom banner respects the --pwa-banner-offset variable for a sticky bar
-ok 39 - the designed dialog and the promotion never coexist: the banner waits, yields to the dialog and is removed when details open
+ok 24 - dismiss_action=session hides the banner for the rest of the session only
+ok 25 - the small "Don't show again" link persists across reloads
+ok 26 - dismiss_action=cooldown starts a stored cooldown that survives a reload
+ok 27 - dismiss_action=page hides the banner for this page view only and does not start a cooldown
+ok 28 - the maximum-impressions rule stops the banner after its limit
+ok 29 - unavailable storage shows at most one banner per page view without errors
+ok 30 - a corrupted storage value is reset safely and the banner still appears without errors
+ok 31 - an installed (standalone) app shows no promotion
+ok 32 - appinstalled hides the banner and is persisted, so it never returns
+ok 33 - an open modal defers the banner and it appears after the modal closes
+ok 34 - typing in a form field defers the banner and it appears after the field is left
+ok 35 - the banner appears without stealing focus (activeElement is unchanged)
+ok 36 - with a native install event the banner never prompts on load and calls prompt() exactly once, on click
+ok 37 - prefers-reduced-motion removes the entrance animation
+ok 38 - 200% text wraps inside the banner without clipping or overflow
+ok 39 - the bottom banner respects the --pwa-banner-offset variable for a sticky bar
+ok 40 - the designed dialog and the promotion never coexist: the banner waits, yields to the dialog and is removed when details open
 
-39 checks passed
+40 checks passed

@@ -56,6 +56,7 @@ func formPromotion(f map[string]string, current studio.Promotion) studio.Promoti
 	p.MinVisits = number("promotion_min_visits", current.MinVisits)
 	p.CooldownDays = number("promotion_cooldown", current.CooldownDays)
 	p.MaxImpressions = number("promotion_max_impressions", current.MaxImpressions)
+	p.DismissAction = get("promotion_dismiss_action")
 	p.IncludePaths = paths("promotion_include_paths")
 	p.ExcludePaths = paths("promotion_exclude_paths")
 	return p
@@ -146,18 +147,21 @@ func (u *adminUI) promotion(st studio.State, p studio.Promotion, issues []studio
 		{"inline", "Inline card", "Sayfa içi kart", l("A card that only appears where you place the banner shortcode or block.", "Yalnızca şerit kısa kodunu veya bloğunu yerleştirdiğiniz yerde görünen kart.")},
 		{"sheet", "Mobile bottom sheet", "Mobil alt panel", l("A larger bottom sheet on phones; wide screens use the bottom banner.", "Telefonlarda daha büyük bir alt panel; geniş ekranlar alt şeridi kullanır.")},
 	} {
-		u.w(`<label class="pwa-template-option pwa-promo-option"><input type="radio" name="promotion_placement" value="` + opt.value + `"` + isChecked(p.Placement == opt.value) + `><span class="pwa-template-thumb pwa-thumb-promo-` + opt.value + `" aria-hidden="true"></span><span class="pwa-template-text"><strong>` + esc(opt.en) + `</strong><span>` + esc(opt.detail) + `</span></span></label>`)
+		u.w(`<label class="pwa-template-option pwa-promo-option"><input type="radio" name="promotion_placement" value="` + opt.value + `"` + isChecked(p.Placement == opt.value) + `><span class="pwa-template-thumb pwa-thumb-promo-` + opt.value + `" aria-hidden="true"></span><span class="pwa-template-text"><strong>` + esc(l(opt.en, opt.tr)) + `</strong><span>` + esc(opt.detail) + `</span></span></label>`)
 	}
 	u.w(`</fieldset>`)
 
 	u.w(`<div class="pwa-form-grid">`)
 	u.selectInput("promotion_opens_template", l("What the invitation opens", "Davetin açtığı arayüz"), p.OpensTemplate, []choice{{"minimal", l("Minimal dialog", "Minimal pencere")}, {"appstore", l("App Store style", "Uygulama mağazası")}, {"sheet", l("Bottom sheet", "Alt panel")}, {"dialog", l("Desktop dialog", "Masaüstü penceresi")}, {"banner", l("Compact banner", "Kompakt şerit")}})
 	u.selectInput("promotion_devices", l("Devices", "Cihazlar"), p.Devices, []choice{{"all", l("All devices", "Tüm cihazlar")}, {"mobile", l("Mobile (narrow screens or touch pointer)", "Mobil (dar ekran veya dokunmatik işaretçi)")}, {"desktop", l("Desktop", "Masaüstü")}})
+	u.selectInput("promotion_dismiss_action", l("What the × button does", "× düğmesinin yaptığı"), p.DismissAction, []choice{{"page", l("Hide for this page view", "Bu sayfa görüntülemesi için gizle")}, {"session", l("Hide for this browser session", "Bu tarayıcı oturumu için gizle")}, {"cooldown", l("Start the cooldown", "Bekleme süresini başlat")}})
 	u.w(`</div>`)
+	u.w(`<p class="pwa-muted">` + u.say("The small “Don't show again” link in the invitation is always available and is the only choice stored permanently in the visitor's browser.", "Davetteki küçük “Bir daha gösterme” bağlantısı her zaman kullanılabilir ve ziyaretçinin tarayıcısında kalıcı olarak saklanan tek seçenektir.") + `</p>`)
 	// The optional copy is plain text; the default line is honest and is used
 	// when this field is empty.
 	field("promotion.message", "promotion_message", l("Your own line (optional)", "Kendi metniniz (isteğe bağlı)"), l("Leave empty for: \"Install this site as an app for quick access.\" Keep it honest: no countdowns, no urgency, no promises about offline use. Maximum 140 characters.", "Boş bırakırsanız: \"Hızlı erişim için bu siteyi uygulama olarak yükleyin.\" Dürüst tutun: geri sayım, aciliyet veya çevrimdışı kullanım vaadi yok. En fazla 140 karakter."), `<input type="text" id="pwa_promotion_message" name="promotion_message" value="`+esc(p.Message)+`" maxlength="140" aria-describedby="help_promotion_message">`)
 
+	u.details(l("Advanced timing, paths and rules", "Gelişmiş zamanlama, yollar ve kurallar"))
 	u.w(`<h3 class="pwa-block-title">` + u.say("When visitors see it", "Ziyaretçilerin ne zaman göreceği") + `</h3>`)
 	u.w(`<p class="pwa-muted">` + u.say("Every rule below must pass. The invitation also stays hidden in an installed app, after the app was installed, on the hard-excluded pages (admin, login, REST, checkout, cart, account, password and register pages), while a dialog is open, in fullscreen and while the visitor is typing.", "Aşağıdaki kuralların tümü sağlanmalıdır. Davet ayrıca yüklü uygulamada, uygulama yüklendikten sonra, hariç tutulan sayfalarda (yönetim, giriş, REST, ödeme, sepet, hesap, parola ve kayıt sayfaları), bir pencere açıkken, tam ekranda ve ziyaretçi yazarken gizli kalır.") + `</p>`)
 	u.w(`<div class="pwa-form-grid">`)
@@ -177,6 +181,7 @@ func (u *adminUI) promotion(st studio.State, p studio.Promotion, issues []studio
 	u.para("Paths are site-relative prefixes, matched against the page path without the site's base directory. The invitation is also suppressed on /wp-admin, /wp-login, /login, /wp-json, /checkout, /cart, /account, /my-account, /lost-password, /reset-password and /register, relative to the site root.", "Yollar, sitenin temel dizini çıkarılmış sayfa yoluyla eşleştirilen siteye göre öneklerdir. Davet ayrıca site köküne göre /wp-admin, /wp-login, /login, /wp-json, /checkout, /cart, /account, /my-account, /lost-password, /reset-password ve /register yollarında gizlenir.")
 	u.para("Sticky bars in your theme can overlap the bottom placements. Set --pwa-banner-offset in your theme CSS to the bar's height (a number of pixels between 0 and 200, for example :root { --pwa-banner-offset: 72px; }); the plugin clamps it and adds the safe-area inset. The inline card reserves its own space, so it causes no layout shift. Reduced-motion users get no slide animation.", "Temanızdaki sabit çubuklar alt yerleşimlerle çakışabilir. Temanızın CSS'inde --pwa-banner-offset değerini çubuğun yüksekliğine ayarlayın (0 ile 200 arasında piksel, örneğin :root { --pwa-banner-offset: 72px; }); eklenti değeri sınırlar ve güvenli alan payını ekler. Sayfa içi kart kendi alanını ayırdığı için düzen kaymasına yol açmaz. Hareketi azaltma tercihi olan kullanıcılara kayma animasyonu gösterilmez.")
 
+	u.closeDetails()
 	u.w(`<h3 class="pwa-block-title">` + u.say("Preview of each placement (draft data)", "Her yerleşimin önizlemesi (taslak verisi)") + `</h3>`)
 	u.w(`<p class="pwa-muted">` + u.say("Rendered by the same code the public site uses. Nothing is saved or public until you save the draft and publish. Floating and fixed banners are shown in place here instead of over the page.", "Herkese açık sitenin kullandığı aynı kodla oluşturulur. Taslağı kaydedip yayımlayana kadar hiçbir şey kaydedilmez veya herkese açık olmaz. Yüzen ve sabit şeritler burada sayfanın üzerinde değil, yerinde gösterilir.") + `</p>`)
 	if !p.Enabled {
@@ -188,9 +193,7 @@ func (u *adminUI) promotion(st studio.State, p studio.Promotion, issues []studio
 	}
 	u.w(`</div>`)
 	u.w(`</div>`)
-	u.w(`<div class="pwa-actions"><span class="pwa-save-state" role="status">` + map[bool]string{true: u.say("Unsaved promotion changes", "Kaydedilmemiş tanıtım değişiklikleri"), false: u.say("Editing saved draft", "Kayıtlı taslak düzenleniyor")}[studioPending(st)] + `</span><div class="pwa-toolbar"><button type="button" class="button pwa-discard" hidden>` + u.say("Discard changes", "Değişiklikleri geri al") + `</button>`)
-	u.action("save", l("Save draft", "Taslağı kaydet"), true, ` data-save-draft`)
-	u.w(tabButton(5, l("Review & publish", "İncele ve yayımla")) + `</div></div>`)
+
 }
 
 func placementNameEN(p string) string {

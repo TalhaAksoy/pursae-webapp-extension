@@ -1,8 +1,8 @@
 {
   "name": "studio-landing-browser",
   "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/studio-landing-browser.mjs",
-  "started_utc": "2026-12-04T10:49:26Z",
-  "finished_utc": "2026-12-04T10:49:56Z",
+  "started_utc": "2026-12-04T12:56:55Z",
+  "finished_utc": "2026-12-04T12:57:26Z",
   "exit": 0,
   "log": "studio-landing-browser.log",
   "note": "Phase 4 app landing page (unsigned working-tree build)",

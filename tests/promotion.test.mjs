@@ -138,6 +138,9 @@ test('rules: clamped numbers, enums and the 16-path cap', () => {
   assert.equal(r.devices, 'all');
   assert.equal(r.cooldown_days, 365);
   assert.equal(r.max_impressions, 0);
+  assert.equal(r.dismiss_action, 'cooldown', 'missing dismiss_action defaults to the cooldown');
+  assert.equal(rules({ dismiss_action: 'session' }).dismiss_action, 'session');
+  assert.equal(rules({ dismiss_action: 'forever' }).dismiss_action, 'cooldown');
   assert.equal(r.only_native, true, 'missing only_native is the safe default');
   assert.equal(r.include_paths.length, 16);
   assert.equal(r.include_paths[0], '/p/0');

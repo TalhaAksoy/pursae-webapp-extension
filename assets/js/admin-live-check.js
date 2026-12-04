@@ -285,7 +285,16 @@
     action.type = 'button';
     action.className = 'button';
     action.textContent = t('Review', 'İncele');
-    action.addEventListener('click', () => root.querySelector('.pwa-tabs [value="' + step + '"]')?.click());
+    // Phase 7: a review action may point at a section in another group, so it
+    // navigates to the stable step deep link instead of clicking a nav item that
+    // is not rendered for the active group.
+    action.addEventListener('click', () => {
+      const target = new URL(location.href);
+      target.searchParams.set('page', 'pursae-web-app');
+      target.searchParams.set('step', String(step));
+      target.searchParams.delete('tab');
+      location.assign(target.toString());
+    });
     return action;
   }
 
@@ -295,6 +304,18 @@
     line.className = 'pwa-muted';
     line.textContent = text;
     status.append(line);
+  }
+
+  // The Dashboard shows the last result of this browser (Phase 7). It is a
+  // per-browser convenience only: no result is stored on the site, and an
+  // unreadable/blocked storage simply leaves the neutral dashboard text.
+  function remember(text) {
+    try {
+      localStorage.setItem('pwa-studio-live-check-result-v1', JSON.stringify({
+        summary: text, errors: counts.errors, warnings: counts.warnings, at: Date.now(),
+        lang: root.dataset.lang === 'tr' ? 'tr' : 'en',
+      }));
+    } catch { /* the dashboard keeps its neutral state */ }
   }
 
   let counts = {errors: 0, warnings: 0};
@@ -772,19 +793,22 @@
       panel.removeAttribute('aria-busy');
       button.textContent = t('Check again', 'Yeniden kontrol et');
       const hidden = rows.hidden ? t(' ' + rows.hidden + ' more rows were hidden to keep this report short.', ' Raporu kısa tutmak için ' + rows.hidden + ' satır daha gizlendi.') : '';
+      let text;
       if (counts.errors) {
-        summary(t('Failed checks: ' + counts.errors + ' · warnings: ' + counts.warnings + '. Resolve the failed rows, then check again.', 'Başarısız kontroller: ' + counts.errors + ' · uyarılar: ' + counts.warnings + '. Başarısız satırları düzeltip yeniden kontrol edin.') + hidden);
+        text = t('Failed checks: ' + counts.errors + ' · warnings: ' + counts.warnings + '. Resolve the failed rows, then check again.', 'Başarısız kontroller: ' + counts.errors + ' · uyarılar: ' + counts.warnings + '. Başarısız satırları düzeltip yeniden kontrol edin.') + hidden;
       } else if (!published) {
-        summary(t('The Web App is withdrawn and no live install metadata was served. This is not installation evidence; check the public page manually before relying on the withdrawal.', 'Web App yayından kaldırılmış ve canlı yükleme bilgisi sunulmuyor. Bu yükleme kanıtı değildir; yayından kaldırmaya güvenmeden önce herkese açık sayfayı elle kontrol edin.') + hidden);
+        text = t('The Web App is withdrawn and no live install metadata was served. This is not installation evidence; check the public page manually before relying on the withdrawal.', 'Web App yayından kaldırılmış ve canlı yükleme bilgisi sunulmuyor. Bu yükleme kanıtı değildir; yayından kaldırmaya güvenmeden önce herkese açık sayfayı elle kontrol edin.') + hidden;
       } else if (counts.warnings) {
-        summary(t('No blocking errors · warnings: ' + counts.warnings + '. Complete the manual gate below.', 'Engelleyici hata yok · uyarılar: ' + counts.warnings + '. Aşağıdaki elle kontrolü tamamlayın.') + hidden);
+        text = t('No blocking errors · warnings: ' + counts.warnings + '. Complete the manual gate below.', 'Engelleyici hata yok · uyarılar: ' + counts.warnings + '. Aşağıdaki elle kontrolü tamamlayın.') + hidden;
       } else if (verdict === 'inconsistent') {
-        summary(t('The normal and the fresh request disagreed, so this check cannot say which copy is current. Complete the manual gate below and check again on the public address.', 'Normal ve taze istek uyuşmadı; bu kontrol hangi kopyanın güncel olduğunu söyleyemez. Aşağıdaki elle kontrolü tamamlayın ve herkese açık adreste yeniden kontrol edin.') + hidden);
+        text = t('The normal and the fresh request disagreed, so this check cannot say which copy is current. Complete the manual gate below and check again on the public address.', 'Normal ve taze istek uyuşmadı; bu kontrol hangi kopyanın güncel olduğunu söyleyemez. Aşağıdaki elle kontrolü tamamlayın ve herkese açık adreste yeniden kontrol edin.') + hidden;
       } else if (verdict === 'unknown') {
-        summary(t('The public responses could not settle whether a cache holds an old copy. Complete the manual gate below and check again on the public address.', 'Herkese açık yanıtlar bir önbelleğin eski kopya tutup tutmadığını belirleyemedi. Aşağıdaki elle kontrolü tamamlayın ve herkese açık adreste yeniden kontrol edin.') + hidden);
+        text = t('The public responses could not settle whether a cache holds an old copy. Complete the manual gate below and check again on the public address.', 'Herkese açık yanıtlar bir önbelleğin eski kopya tutup tutmadığını belirleyemedi. Aşağıdaki elle kontrolü tamamlayın ve herkese açık adreste yeniden kontrol edin.') + hidden;
       } else {
-        summary(t('Public responses match the published configuration. This is not installation evidence; complete the manual gate below.', 'Herkese açık yanıtlar yayımlanan ayarlarla eşleşiyor. Bu yükleme kanıtı değildir; aşağıdaki elle kontrolü tamamlayın.') + hidden);
+        text = t('Public responses match the published configuration. This is not installation evidence; complete the manual gate below.', 'Herkese açık yanıtlar yayımlanan ayarlarla eşleşiyor. Bu yükleme kanıtı değildir; aşağıdaki elle kontrolü tamamlayın.') + hidden;
       }
+      summary(text);
+      remember(text);
     }
   }
 

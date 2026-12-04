@@ -569,46 +569,56 @@ dialog.pwa-studio-interface.pwa-studio-dialog { width: min(calc(100% - 1.5rem), 
   display: block;
 }
 
-.pwa-promo .pwa-promo-body {
+/* Phase 7 compact row: icon | name + one-line message + via | Install |
+   Details | ×, with the persistent "Don't show again" link kept visible as a
+   low-emphasis line (inline from 768px). Everything is rem-based and every
+   directional value is logical, so an RTL page mirrors without extra rules. */
+.pwa-promo-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.85rem max(1rem, env(safe-area-inset-left)) 0.5rem max(1rem, env(safe-area-inset-right));
+  gap: 0.4rem 0.55rem;
+  padding: 0.45rem max(1rem, env(safe-area-inset-left)) 0.2rem max(1rem, env(safe-area-inset-right));
 }
 
 .pwa-promo-icon {
-  inline-size: 40px;
-  block-size: 40px;
+  inline-size: 36px;
+  block-size: 36px;
   border-radius: calc(var(--pwa-studio-radius, 12px) / 2);
   object-fit: cover;
   flex: none;
 }
 
 .pwa-promo-text {
-  flex: 1 1 auto;
+  flex: 1 1 6rem;
   min-inline-size: 0;
   display: grid;
-  gap: 0.125rem;
+  gap: 0;
+}
+
+.pwa-promo .pwa-studio-title,
+.pwa-promo .pwa-studio-message,
+.pwa-promo .pwa-studio-via {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .pwa-promo .pwa-studio-title {
-  margin: 0;
-  font-size: 1rem;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+  line-height: 1.25;
 }
 
 .pwa-promo .pwa-studio-message {
-  margin: 0;
-  font-size: 0.92rem;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
+  font-size: 0.84rem;
+  line-height: 1.3;
 }
 
 .pwa-promo .pwa-studio-via {
-  margin: 0.1rem 0 0;
-  font-size: 0.72rem;
-  line-height: 1.3;
+  font-size: 0.7rem;
+  line-height: 1.25;
   opacity: 0.85;
   text-align: start;
 }
@@ -616,36 +626,76 @@ dialog.pwa-studio-interface.pwa-studio-dialog { width: min(calc(100% - 1.5rem), 
 .pwa-promo-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
-  gap: 0.5rem 0.75rem;
-  padding: 0 max(1rem, env(safe-area-inset-left)) 0.5rem max(1rem, env(safe-area-inset-right));
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem 0.35rem;
+  margin-inline-start: auto;
 }
 
-/* The "details" control opens the designed install interface; it is visibly
-   secondary to the install action. */
+/* Details is a text button: visible, 44px tall, never competing with Install. */
 .pwa-promo-open {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-block-size: 44px;
-  padding: 0.55rem 1rem;
-  border: 2px solid var(--pwa-studio-accent, #184dab);
-  border-radius: var(--pwa-studio-radius, 12px);
+  padding: 0 0.35rem;
+  border: 0;
   background: transparent;
   color: var(--pwa-studio-text, CanvasText);
   font: inherit;
-  line-height: 1.25;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
   cursor: pointer;
 }
 
-.pwa-promo-dismiss {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.5rem;
-  padding: 0 max(1rem, env(safe-area-inset-left)) 0.6rem max(1rem, env(safe-area-inset-right));
+/* Single-line message clamp is deliberate; the harness records it as an
+   allowed clamp instead of an accidental clip. */
+.pwa-promo .pwa-studio-message {
+  -webkit-line-clamp: 1;
 }
 
+/* The persistent choice stays visible but low emphasis. It is a full-width
+   line of its own on phones (still inside the compact surface) and joins the
+   action row from 768px. */
+.pwa-promo-never {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  min-block-size: 44px;
+  padding: 0 0.15rem;
+  border: 0;
+  background: transparent;
+  color: var(--pwa-studio-text, CanvasText);
+  font: inherit;
+  font-size: 0.68rem;
+  line-height: 1.2;
+  text-align: end;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  opacity: 0.72;
+  cursor: pointer;
+  order: 0;
+}
+
+.pwa-promo-close {
+  box-sizing: border-box;
+  inline-size: 44px;
+  block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--pwa-studio-text, CanvasText) 26%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pwa-studio-text, CanvasText);
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Floating menu keeps the three explicit choices. */
 .pwa-promo-dismiss-option {
   box-sizing: border-box;
   min-block-size: 44px;
@@ -737,6 +787,8 @@ dialog.pwa-studio-interface.pwa-studio-dialog { width: min(calc(100% - 1.5rem), 
 .pwa-promo-fab:focus-visible,
 .pwa-promo-fab-dismiss:focus-visible,
 .pwa-promo-open:focus-visible,
+.pwa-promo-close:focus-visible,
+.pwa-promo-never:focus-visible,
 .pwa-promo-dismiss-option:focus-visible {
   outline: 3px solid var(--pwa-studio-accent, #bb5311);
   outline-offset: 3px;
@@ -756,10 +808,30 @@ dialog.pwa-studio-interface.pwa-studio-dialog { width: min(calc(100% - 1.5rem), 
   to { opacity: 1; transform: translateY(0); }
 }
 
-@media (max-width: 480px) {
-  .pwa-promo .pwa-promo-body { gap: 0.6rem; }
-  .pwa-promo .pwa-studio-title { font-size: 0.98rem; }
-  .pwa-promo-actions { flex-wrap: wrap; }
+/* Phones: two 44px lines inside the same surface. Line 1 is the identity and
+   message, line 2 the four controls, so the target stays 88px tall while every
+   control keeps a 44px touch target. The decorative icon and the repeated
+   "install via your browser" label are hidden from this width; the honest
+   label is still present for wider screens and in the opened interface. */
+@media (max-width: 640px) {
+  .pwa-promo-row {
+    padding: 0 max(0.75rem, env(safe-area-inset-left)) 0 max(0.75rem, env(safe-area-inset-right));
+    gap: 0;
+  }
+  .pwa-promo .pwa-studio-title { font-size: 0.92rem; }
+  .pwa-promo .pwa-studio-message { font-size: 0.8rem; }
+  .pwa-promo .pwa-studio-via { display: none; }
+  .pwa-promo-icon { display: none; }
+  .pwa-promo-text { flex: 1 1 4rem; }
+  .pwa-promo-actions {
+    flex: 0 0 100%;
+    margin-inline-start: 0;
+    justify-content: flex-start;
+    gap: 0 0.3rem;
+    min-block-size: 44px;
+  }
+  .pwa-promo-open { font-size: 0.76rem; }
+  .pwa-promo-never { font-size: 0.66rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

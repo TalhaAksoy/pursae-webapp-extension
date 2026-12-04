@@ -319,6 +319,7 @@ func shotStrings(l translator) map[string]string {
 		"export":            l("6. Export", "6. Dışa aktar"),
 		"format":            l("Format", "Biçim"),
 		"quality":           l("JPEG quality", "JPEG kalitesi"),
+		"advanced":          l("Advanced options", "Gelişmiş seçenekler"),
 		"preview":           l("Preview", "Önizleme"),
 		"preview_alt":       l("Live preview of the promo image.", "Tanıtım görselinin canlı önizlemesi."),
 		"export_button":     l("Export image", "Görseli dışa aktar"),

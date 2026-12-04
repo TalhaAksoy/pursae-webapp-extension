@@ -140,11 +140,14 @@ const config = {
   max_impressions: 20,
   message: '',
   enabled: true,
+  dismiss_action: 'cooldown',
 };
 
 async function configure(page, overrides = {}) {
   const value = Object.assign({}, config, overrides);
   await adminStep(page, 10);
+  // Phase 7 moved the timing/path rules behind the Advanced disclosure.
+  await page.evaluate(() => document.querySelectorAll('#pwa-promotion-admin details').forEach(node => { node.open = true; }));
   await page.setChecked('#pwa_promotion_enabled', value.enabled);
   await page.check(`input[name="promotion_placement"][value="${value.placement}"]`);
   await page.selectOption('#pwa_promotion_opens_template', 'minimal');
@@ -158,6 +161,7 @@ async function configure(page, overrides = {}) {
   await page.fill('#pwa_promotion_exclude_paths', value.exclude.join('\n'));
   await page.fill('#pwa_promotion_cooldown', String(value.cooldown_days));
   await page.fill('#pwa_promotion_max_impressions', String(value.max_impressions));
+  await page.selectOption('#pwa_promotion_dismiss_action', value.dismiss_action);
   await saveTab(page);
   await publish(page);
 }
@@ -317,6 +321,11 @@ try {
         prompts: window.__promptCalls || 0,
         message: el.querySelector('.pwa-studio-message').textContent,
         dismiss: [...el.querySelectorAll('[data-pwa-promo-dismiss]')].map(n => n.getAttribute('data-pwa-promo-dismiss')),
+        height: Math.round(rect.height),
+        closeLabel: el.querySelector('.pwa-promo-close')?.getAttribute('aria-label'),
+        neverHeight: Math.round(el.querySelector('.pwa-promo-never')?.getBoundingClientRect().height || 0),
+        closeHeight: Math.round(el.querySelector('.pwa-promo-close')?.getBoundingClientRect().height || 0),
+        detailsTag: el.querySelector('.pwa-promo-open')?.tagName,
       };
     });
     assert.equal(state.placement, 'bottom');
@@ -326,12 +335,19 @@ try {
     assert.equal(state.active, true, 'the banner stole focus');
     assert.equal(state.prompts, 0, 'prompt() ran without a click');
     assert.equal(state.message, 'Install this site as an app for quick access.');
-    assert.deepEqual(state.dismiss, ['page', 'session', 'never']);
+    // Phase 7 compact row: the × (configured dismissal) and the small
+    // persistent "Don't show again" link; Details stays a text button.
+    assert.deepEqual(state.dismiss, ['never', 'default']);
+    assert.equal(state.closeLabel, 'Dismiss options');
+    assert.equal(state.detailsTag, 'BUTTON');
+    assert.ok(state.closeHeight >= 44, `the × target is ${state.closeHeight}px, want at least 44`);
+    assert.ok(state.neverHeight >= 44, `the persistent link target is ${state.neverHeight}px, want at least 44`);
+    assert.ok(state.height <= (label === '390' ? 88 : 72), `the compact banner is ${state.height}px at ${label}px, want ≤ ${label === '390' ? 88 : 72}`);
     assertClean(entry, `bottom ${label}`);
     if (label === '390') await axeScan(entry.page, 'bottom banner (390px)');
     await entry.context.close();
   }
-  ok('the bottom banner renders at 390px and 1280px, keeps focus and never prompts on load');
+  ok('the compact bottom row renders at 390px and 1280px within its height target, keeps 44px targets and focus, and never prompts on load');
 
   // Network/cookie constraint while the banner is on screen.
   {
@@ -500,21 +516,23 @@ try {
   ok('the hard exclusions (/checkout, /wp-login) suppress the promotion regardless of the rules');
 
   // ---------------------------------------------------------- dismissal -----
-  await configure(page, { cooldown_days: 0 });
+  // Phase 7: the × performs promotion.dismiss_action (page | session | cooldown,
+  // default cooldown) and the small link is the only persistent choice.
+  await configure(page, { cooldown_days: 0, dismiss_action: 'session' });
   {
     const entry = await publicPage();
     await waitPromo(entry.page);
-    await entry.page.click('[data-pwa-promo-dismiss="session"]');
-    assert.equal(await promoCount(entry.page), 0, 'Later did not remove the banner');
+    await entry.page.click('[data-pwa-promo-dismiss="default"]');
+    assert.equal(await promoCount(entry.page), 0, 'the × (session) did not remove the banner');
     await entry.page.reload({ waitUntil: 'load' });
     await noPromo(entry.page, 1200);
     await entry.context.close();
-    // A new context is a new browser session, so "Later" no longer applies.
+    // A new context is a new browser session, so the session dismissal ends.
     const next = await publicPage();
     await waitPromo(next.page);
     await next.context.close();
   }
-  ok('"Later" hides the banner for the rest of the session only');
+  ok('dismiss_action=session hides the banner for the rest of the session only');
 
   {
     const entry = await publicPage();
@@ -526,20 +544,33 @@ try {
     assertClean(entry, 'never dismissal');
     await entry.context.close();
   }
-  ok('"Don\'t show again" persists across reloads');
+  ok('the small "Don\'t show again" link persists across reloads');
 
-  await configure(page, { cooldown_days: 3 });
+  await configure(page, { cooldown_days: 3, dismiss_action: 'cooldown' });
   {
     const entry = await publicPage();
     await waitPromo(entry.page);
-    await entry.page.click('[data-pwa-promo-dismiss="page"]');
-    assert.equal(await promoCount(entry.page), 0, 'Not now did not remove the banner');
+    await entry.page.click('[data-pwa-promo-dismiss="default"]');
+    assert.equal(await promoCount(entry.page), 0, 'the × (cooldown) did not remove the banner');
     await entry.page.reload({ waitUntil: 'load' });
     await noPromo(entry.page, 1200);
     assertClean(entry, 'cooldown');
     await entry.context.close();
   }
-  ok('"Not now" hides the banner for this page view and starts the cooldown, which survives a reload');
+  ok('dismiss_action=cooldown starts a stored cooldown that survives a reload');
+
+  await configure(page, { cooldown_days: 3, dismiss_action: 'page' });
+  {
+    const entry = await publicPage();
+    await waitPromo(entry.page);
+    await entry.page.click('[data-pwa-promo-dismiss="default"]');
+    assert.equal(await promoCount(entry.page), 0, 'the × (page) did not remove the banner');
+    await entry.page.reload({ waitUntil: 'load' });
+    await waitPromo(entry.page, 6000);
+    assertClean(entry, 'page dismissal');
+    await entry.context.close();
+  }
+  ok('dismiss_action=page hides the banner for this page view only and does not start a cooldown');
 
   await configure(page, { cooldown_days: 0, max_impressions: 1 });
   {

@@ -232,6 +232,11 @@ type Promotion struct {
 	ExcludePaths   []string `json:"exclude_paths"`
 	CooldownDays   int      `json:"cooldown_days"`
 	MaxImpressions int      `json:"max_impressions"`
+	// DismissAction is what the compact row's × button does (Phase 7):
+	// "page" hides it for this page view, "session" for this browser session and
+	// "cooldown" starts the configured cooldown. The small "Don't show again"
+	// link is the only persistent choice and is always available.
+	DismissAction string `json:"dismiss_action"`
 }
 
 // Explicit allowlists. Nothing outside these lists is accepted.
@@ -250,6 +255,8 @@ var (
 	QRPlacements        = []string{"top", "bottom", "floating", "inline", "sheet"}
 	QRTargets           = []string{"landing", "home"}
 	PromotionDevices    = []string{"all", "mobile", "desktop"}
+	// PromotionDismissActions are the × dismissal behaviours (Phase 7).
+	PromotionDismissActions = []string{"page", "session", "cooldown"}
 	// PromotionPlacements are the five respectful surfaces of spec module 5:
 	// minimal top banner, bottom banner, compact floating button, inline card
 	// (only into a [pursae_web_app_banner] placeholder) and mobile bottom sheet.
@@ -381,6 +388,7 @@ func DefaultSections() Sections {
 			// three impressions and a one-week cooldown after a dismissal.
 			DelayS: 5, MinPageviews: 1, MinVisits: 1, OnlyNative: true,
 			IncludePaths: []string{}, ExcludePaths: []string{}, CooldownDays: 7, MaxImpressions: 3,
+			DismissAction: "cooldown",
 		},
 	}
 }

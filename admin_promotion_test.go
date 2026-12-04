@@ -33,6 +33,7 @@ func promotionForm(t *testing.T, page string) map[string]string {
 		"promotion_exclude_paths":   "/account",
 		"promotion_cooldown":        "7",
 		"promotion_max_impressions": "3",
+		"promotion_dismiss_action":  "session",
 	}
 	if form["pwa_revision"] == "" || form["pwa_studio_revision"] == "" {
 		t.Fatal("promotion form is missing its revision fields")
@@ -73,6 +74,8 @@ func TestPromotionTabRendersControlsAndPreviews(t *testing.T) {
 		`name="promotion_exclude_paths"`,
 		`name="promotion_cooldown"`,
 		`name="promotion_max_impressions"`,
+		`name="promotion_dismiss_action"`,
+		`id="pwa_promotion_dismiss_action"`,
 		`data-pwa-promo-stage="top"`,
 		`data-pwa-promo-stage="bottom"`,
 		`data-pwa-promo-stage="floating"`,
@@ -114,7 +117,7 @@ func TestPromotionDraftSaveIsIsolatedUntilPublish(t *testing.T) {
 		}
 	}
 	stored := storedStudio(t, h)
-	if !stored.Draft.Promotion.Enabled || stored.Draft.Promotion.DelayS != 2 || stored.Draft.Promotion.Placement != "bottom" {
+	if !stored.Draft.Promotion.Enabled || stored.Draft.Promotion.DelayS != 2 || stored.Draft.Promotion.Placement != "bottom" || stored.Draft.Promotion.DismissAction != "session" {
 		t.Fatalf("draft promotion = %#v", stored.Draft.Promotion)
 	}
 	if len(stored.Draft.Promotion.IncludePaths) != 2 || stored.Draft.Promotion.IncludePaths[1] != "/guides/" {

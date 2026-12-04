@@ -1,6 +1,12 @@
 # Web App Studio — Phase 6 (Smart Install Banner, spec module 5)
 
-Status: implemented on `feat/web-app-studio`; not signed, not released. Binding
+Status: implemented on `feat/web-app-studio`; not signed, not released.
+**Phase 7 update:** the top/bottom/sheet/inline surfaces below were compacted into
+one row and the three dismissal buttons were replaced by a configured `×`
+(`promotion.dismiss_action`: page | session | cooldown, default cooldown) plus a
+small persistent "Don't show again" link; see `docs/studio/phase7.md` §3. The
+floating placement keeps the three-choice menu. The browser harness was adapted
+and passes 40 checks. Binding
 decisions from `ARCHITECTURE.md` §10 are unchanged: no new permission, no new
 page request on an all-off site, no plugin-controlled page cache purge, and the
 public output with every module off stays byte-identical to rc.2.
@@ -53,13 +59,18 @@ existing Phase 1 rule) and matched in the browser after removing the site base
 path, so a subdirectory install behaves like a root install. Matching stops at a
 path segment: `/news` matches `/news/` and `/news/item/`, not `/newsletter/`.
 
-Dismissal semantics, chosen so that each choice is observably different:
+Dismissal semantics (Phase 6 surfaces as shipped then; Phase 7 replaced the three
+buttons on top/bottom/sheet/inline with the configured `×`, see above):
 
 * **Not now** — hidden for the rest of this page view; starts `cooldown_days`.
 * **Later** — hidden for the rest of this browser session (`sessionStorage`);
   also starts `cooldown_days`.
 * **Don't show again** — `never: true` in local storage; never shown again on
   this browser.
+
+In the Phase 7 compact row the two choices are observably different per
+`dismiss_action`: `page` stores nothing, `session` writes the session marker,
+`cooldown` writes `dismissedUntil`, and the persistent link writes `never`.
 
 ## Storage and fallback
 
@@ -105,7 +116,8 @@ opened dialog focuses its primary action.
 ## Admin
 
 New tab **Install promotion** (index 10; the rc.2 tabs 0–5 and Phase 2–5 tabs
-6–9 keep their numbers). It offers: enable toggle with a plain-language
+6–9 keep their numbers; Phase 7 groups it under **Promote** without changing the
+step number or any deep link). It offers: enable toggle with a plain-language
 explanation, placement picker with CSS-drawn thumbnails, which designed template
 the invitation opens, the optional message, delay/page-view/visit/device/native
 capability/cooldown/impression fields, include/exclude path editors and a preview
@@ -156,7 +168,8 @@ request occurs before the promotion is published.
   in either source; every placement's renderer output (plain-text message, open
   and install controls, three dismissal kinds, hidden manual block, floating
   menu), and the dark/invalid-value handling.
-* Browser (`tests/studio-banner-browser.mjs`, 39 checks, disposable fixture,
+* Browser (`tests/studio-banner-browser.mjs`, 40 checks after the Phase 7
+  compaction, disposable fixture,
   `csp_mode=enforce`): default off with no extra request; each placement at 390
   and 1280 with axe (0 serious/critical) and screenshots; light/dark for the
   bottom banner and sheet; a Turkish capture; delay; page-view counting across

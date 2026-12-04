@@ -184,6 +184,17 @@
     box.append(legend);
     return box;
   };
+  // Phase 7 progressive disclosure: precise numbers (offsets, font size,
+  // padding, JPEG quality) live behind one Advanced disclosure, while the
+  // choices that change the look are visible.
+  const advanced = (...children) => {
+    const details = document.createElement('details');
+    details.className = 'pwa-details pwa-shot-advanced';
+    const summary = document.createElement('summary');
+    summary.textContent = S('advanced');
+    details.append(summary, ...children);
+    return details;
+  };
   const colorRow = (id, labelText, value) => {
     const row = document.createElement('div');
     row.className = 'pwa-shot-color-row';
@@ -266,7 +277,10 @@
     presetOptions.push(['custom', S('preset_custom')]);
     const currentPreset = (payload.presets || []).find(entry => entry.w === design.output.w && entry.h === design.output.h);
     ui.preset = select('pwa_shot_preset', presetOptions, currentPreset ? currentPreset.key : 'custom');
-    outputSet.append(field(S('preset'), ui.preset, {}));
+    // The fieldset legend already names this group; a second visible label would
+    // read "2. Output size" twice, so the select keeps an accessible name only.
+    ui.preset.setAttribute('aria-label', S('preset'));
+    outputSet.append(ui.preset);
     ui.custom = document.createElement('div');
     ui.custom.className = 'pwa-shot-inline';
     ui.customW = input('pwa_shot_custom_w', 'number', design.output.w, { min: limits.minSide, max: limits.maxSide, step: 1, inputmode: 'numeric' });
@@ -352,7 +366,7 @@
     const hint = document.createElement('p');
     hint.className = 'pwa-muted';
     hint.textContent = S('move_hint');
-    framingSet.append(fitRow, framingNumbers, hint);
+    framingSet.append(fitRow, advanced(framingNumbers, hint));
     controls.append(framingSet);
 
     // 6. Text
@@ -370,9 +384,10 @@
     ui.align = select('pwa_shot_align', [['start', S('align_start')], ['center', S('align_center')], ['end', S('align_end')]], design.align);
     ui.textPos = select('pwa_shot_text_pos', [['top', S('top')], ['bottom', S('bottom')]], design.text_pos);
     ui.padding = input('pwa_shot_padding', 'number', design.padding, { min: 0, max: limits.maxPadding, step: 1 });
-    textRow.append(field(S('align'), ui.align, {}), field(S('text_pos'), ui.textPos, {}), field(S('padding'), ui.padding, {}));
+    textRow.append(field(S('align'), ui.align, {}), field(S('text_pos'), ui.textPos, {}));
+    const paddingField = field(S('padding'), ui.padding, {});
     const textColor = colorRow('pwa_shot_text_color', S('text_color'), design.text_color);
-    textSet.append(textNumbers, textRow, textColor.element);
+    textSet.append(textRow, textColor.element, advanced(textNumbers, paddingField));
     ui.textColor = textColor;
     controls.append(textSet);
 
@@ -389,8 +404,8 @@
     const qualityField = field(S('quality'), ui.quality, {});
     qualityField.append(ui.qualityValue);
     ui.quality.wrap = qualityField;
-    exportRow.append(field(S('format'), ui.format, {}), qualityField);
-    exportSet.append(exportRow);
+    exportRow.append(field(S('format'), ui.format, {}));
+    exportSet.append(exportRow, advanced(qualityField));
     controls.append(exportSet);
 
     // Saved designs

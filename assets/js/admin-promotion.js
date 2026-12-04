@@ -64,6 +64,7 @@
     exclude_paths: lines('promotion_exclude_paths'),
     cooldown_days: Number(value('promotion_cooldown')) || 0,
     max_impressions: Number(value('promotion_max_impressions')) || 0,
+    dismiss_action: value('promotion_dismiss_action') || 'cooldown',
   });
 
   const stages = [...host.querySelectorAll('[data-pwa-promo-stage]')];
@@ -84,6 +85,11 @@
       surface.removeAttribute('role');
       surface.removeAttribute('data-pwa-promo-surface');
       surface.setAttribute('aria-hidden', 'true');
+      // The preview is a picture of the surface: inert (plus tabindex -1 for
+      // every control) keeps its buttons out of the tab order and out of the
+      // accessibility tree, so axe's aria-hidden-focus rule stays clean.
+      if ('inert' in surface) surface.inert = true;
+      for (const node of surface.querySelectorAll('button, a[href], input, select, textarea')) node.tabIndex = -1;
       surface.classList.add('pwa-promo-preview-instance');
       stage.append(surface);
     }

@@ -102,8 +102,11 @@ func TestScreenshotDesignerTabRendersShellAndPayload(t *testing.T) {
 			t.Fatalf("screenshot designer tab is missing %q", want)
 		}
 	}
-	if got := strings.Count(markup, `class="pwa-tab"`); got != 11 {
-		t.Fatalf("%d tab buttons, want 11", got)
+	if got := strings.Count(markup, `class="pwa-group"`); got != 3 {
+		t.Fatalf("%d group buttons, want 3", got)
+	}
+	if got := strings.Count(markup, `class="pwa-tab"`); got != len(adminGroups[groupForStep(shotsStep)].Steps) {
+		t.Fatalf("%d section buttons, want %d", got, len(adminGroups[groupForStep(shotsStep)].Steps))
 	}
 	if !strings.Contains(markup, `aria-current="page">Screenshot designer`) {
 		t.Fatal("screenshot designer tab is not marked current")

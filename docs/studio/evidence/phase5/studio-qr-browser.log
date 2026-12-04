@@ -11,7 +11,7 @@ ok 5 - Copy URL matches the published URL and the image clipboard button is feat
 decode Download SVG with logo: http://localhost:18840/
 decode Download PNG 1024 with logo: http://localhost:18840/
 ok 6 - a reserved logo square forces level H; the exported SVG embeds the icon as a data: URI and still decodes
-axe admin QR tab: 20 passes, 1 incomplete, violations []
+axe admin QR tab: 21 passes, 1 incomplete, violations []
 decode landing page QR: http://localhost:18840/app/
 axe landing page with QR: 18 passes, 0 incomplete, violations []
 ok 7 - the landing page renders the published code and it decodes to the landing page URL
