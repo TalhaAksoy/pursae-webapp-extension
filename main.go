@@ -89,6 +89,9 @@ func init() {
 	wpgo.AddShortcode("pursae_web_app_install", func(_ wpgo.Context, a map[string]string, _ string) string {
 		return button(a["label"], a["size"], a["appearance"], a["align"])
 	})
+	// Phase 4: the landing page shares one server-side renderer between the
+	// shortcode, the editor block and the builder widget (ARCHITECTURE §3/R1).
+	wpgo.AddShortcode("pursae_web_app_landing", landingShortcode)
 	controls := []wpgo.SettingsField{{ID: "label", Label: "Button text / Düğme metni", Type: "text"}, selectField("size", "Size / Boyut", "normal", "large"), selectField("appearance", "Appearance / Görünüm", "solid", "outline"), selectField("align", "Alignment / Hizalama", "start", "center", "end")}
 	render := func(_ wpgo.Context, a map[string]any, _ string) string {
 		str := func(k string) string { v, _ := a[k].(string); return v }
@@ -96,6 +99,8 @@ func init() {
 	}
 	wpgo.RegisterBlock(wpgo.Block{Name: "install", Title: "Web App Install", Category: "widgets", Icon: "smartphone", Attributes: controls, Render: render})
 	wpgo.RegisterBuilderWidget(wpgo.BuilderWidget{ID: "install", Title: "Web App Install", Controls: controls, Render: render})
+	wpgo.RegisterBlock(wpgo.Block{Name: "landing", Title: "Web App Landing Page", Category: "widgets", Icon: "screenoptions", Render: landingBlock})
+	wpgo.RegisterBuilderWidget(wpgo.BuilderWidget{ID: "landing", Title: "Web App Landing Page", Render: landingBlock})
 }
 func selectField(key, label string, choices ...string) wpgo.SettingsField {
 	f := wpgo.SettingsField{ID: key, Label: label, Type: "select", Default: choices[0]}

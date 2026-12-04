@@ -8,7 +8,8 @@
   // designer is inserted here only when its own section is on this page.
   const designSection = root.querySelector('#pwa-design-designer');
   const screenshotSection = root.querySelector('#pwa-shot-designer');
-  if (designSection || screenshotSection) {
+  const landingSection = root.querySelector('#pwa-landing-admin');
+  if (designSection || screenshotSection || landingSection) {
     const self = document.currentScript;
     let dir = '', query = '';
     if (self && self.src) {
@@ -49,6 +50,13 @@
         addStyle('shot-designer.css', 'data-pwa-shot-css');
         addScript('screenshot-layout.js', 'data-pwa-shot-layout');
         addScript('studio-screenshot-designer.js', 'data-pwa-shot-designer');
+      }
+      if (landingSection) {
+        // The public landing stylesheet is reused for the draft preview, so the
+        // preview and the public page cannot drift apart.
+        addStyle('landing.css', 'data-pwa-landing-css');
+        addScript('landing-admin-lib.js', 'data-pwa-landing-lib');
+        addScript('admin-landing.js', 'data-pwa-landing-js');
       }
     }
   }

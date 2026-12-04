@@ -2,12 +2,14 @@
  *
  * Loaded lazily by assets/js/admin.js when #pwa-shot-designer is on the page, so
  * no other admin screen and no public page requests it. Two columns on wide
- * screens, one column below 1024px, and no horizontal overflow at 390px.
+ * screens (controls ~420px, preview takes the rest — the same shape as the
+ * install-experience designer), one column below 1024px, and no horizontal
+ * overflow at 390px.
  */
 
 .pwa-shots-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
   margin-top: 16px;

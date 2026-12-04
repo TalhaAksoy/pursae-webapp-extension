@@ -19,7 +19,8 @@
     "wp_head"
   ],
   "shortcodes": [
-    "pursae_web_app_install"
+    "pursae_web_app_install",
+    "pursae_web_app_landing"
   ],
   "setup": [
     {

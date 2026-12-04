@@ -183,6 +183,14 @@ func Normalize(s Sections, home string) Sections {
 	l.Headline = clean(l.Headline)
 	l.Intro = clean(l.Intro)
 	l.SupportURL = clean(l.SupportURL)
+	l.FullDescription = clean(l.FullDescription)
+	landingBenefits := make([]string, 0, len(l.Benefits))
+	for _, b := range l.Benefits {
+		if b = clean(b); b != "" {
+			landingBenefits = append(landingBenefits, b)
+		}
+	}
+	l.Benefits = landingBenefits
 	if l.Template == "" {
 		l.Template = "minimal"
 	}
@@ -289,7 +297,11 @@ func NormalizeScreenshotDesigns(list []ScreenshotDesign, home string) []Screensh
 			item.Background = "#184dab"
 		}
 		if item.Fit == "" {
-			item.Fit = "fit"
+			// Framed templates (pure, feature, split and the device frame) look
+			// wrong letterboxed: the card/device frame would show empty bands next
+			// to the screenshot. The default placement is therefore cover; "fit"
+			// stays selectable for screenshots that must stay whole.
+			item.Fit = "fill"
 		}
 		if item.Align == "" {
 			item.Align = "center"
@@ -444,6 +456,62 @@ func ValidateScreenshotDesigns(list []ScreenshotDesign, home string) []FieldErro
 	return errs
 }
 
+// ValidateLanding checks one landing section against every limit. It is split
+// out of Validate so the landing renderer and the admin preview can validate
+// exactly the section they use, without an unrelated module blocking it.
+func ValidateLanding(l Landing, home string) []FieldError {
+	var errs []FieldError
+	prefix := sitePrefix(home)
+	if !l.Enabled {
+		// A disabled landing module emits no public output, so a leftover value
+		// (for example a pre-migration path) must not block anything.
+		return errs
+	}
+	if !Allowed(l.Template, LandingTemplates) {
+		errs = append(errs, fe("landing.template", "enum"))
+	}
+	if !internalPath(l.Path) || !strings.HasPrefix(l.Path, prefix) || len(l.Path) > MaxLandingPathRunes {
+		errs = append(errs, fe("landing.path", "url"))
+	}
+	if !text(l.Headline, 120) {
+		errs = append(errs, fe("landing.headline", "length"))
+	}
+	if !text(l.Intro, 500) {
+		errs = append(errs, fe("landing.intro", "length"))
+	}
+	if !text(l.FullDescription, MaxLandingFullRunes) {
+		errs = append(errs, fe("landing.full_description", "length"))
+	}
+	if len(l.Benefits) > MaxBenefits {
+		errs = append(errs, fe("landing.benefits", "count"))
+	}
+	for i, b := range l.Benefits {
+		if b == "" || !text(b, MaxBenefitRunes) {
+			errs = append(errs, fe(fieldIndex("landing.benefits", i), "length"))
+		}
+	}
+	if len(l.FAQ) > MaxFAQ {
+		errs = append(errs, fe("landing.faq", "count"))
+	}
+	for i, entry := range l.FAQ {
+		field := fieldIndex("landing.faq", i)
+		if entry.Q == "" || !text(entry.Q, 120) {
+			errs = append(errs, fe(field+".q", "length"))
+		}
+		if entry.A == "" || !text(entry.A, 500) {
+			errs = append(errs, fe(field+".a", "length"))
+		}
+	}
+	if len(l.SupportURL) > MaxSupportURLRunes || !config.SupportURL(l.SupportURL, home) {
+		errs = append(errs, fe("landing.support_url", "url"))
+	}
+	if l.OwnedPageID < 0 || l.OwnedPageID > 1<<31-1 {
+		errs = append(errs, fe("landing.owned_page_id", "range"))
+	}
+
+	return errs
+}
+
 // Validate checks an already normalized value against every limit. It returns
 // one error per offending field and never mutates the input.
 //
@@ -453,7 +521,6 @@ func ValidateScreenshotDesigns(list []ScreenshotDesign, home string) []FieldErro
 // because it is a record list, not a toggle.
 func Validate(s Sections, home string) []FieldError {
 	var errs []FieldError
-	prefix := sitePrefix(home)
 
 	if d := s.Design; d.Enabled {
 		for _, field := range []struct{ name, value string }{
@@ -507,39 +574,7 @@ func Validate(s Sections, home string) []FieldError {
 
 	errs = append(errs, ValidateScreenshotDesigns(s.ScreenshotDesigns, home)...)
 
-	if l := s.Landing; l.Enabled {
-		if !Allowed(l.Template, LandingTemplates) {
-			errs = append(errs, fe("landing.template", "enum"))
-		}
-		if !internalPath(l.Path) || !strings.HasPrefix(l.Path, prefix) {
-			errs = append(errs, fe("landing.path", "url"))
-		}
-		if !text(l.Headline, 120) {
-			errs = append(errs, fe("landing.headline", "length"))
-		}
-		if !text(l.Intro, 500) {
-			errs = append(errs, fe("landing.intro", "length"))
-		}
-		if len(l.FAQ) > MaxFAQ {
-			errs = append(errs, fe("landing.faq", "count"))
-		}
-		for i, entry := range l.FAQ {
-			field := fieldIndex("landing.faq", i)
-			if entry.Q == "" || !text(entry.Q, 120) {
-				errs = append(errs, fe(field+".q", "length"))
-			}
-			if entry.A == "" || !text(entry.A, 500) {
-				errs = append(errs, fe(field+".a", "length"))
-			}
-		}
-		if l.SupportURL != "" && !internalPath(l.SupportURL) {
-			errs = append(errs, fe("landing.support_url", "url"))
-		}
-		if l.OwnedPageID < 0 || l.OwnedPageID > 1<<31-1 {
-			errs = append(errs, fe("landing.owned_page_id", "range"))
-		}
-
-	}
+	errs = append(errs, ValidateLanding(s.Landing, home)...)
 
 	if q := s.QR; q.Enabled {
 		if !Allowed(q.Level, QRLevels) {

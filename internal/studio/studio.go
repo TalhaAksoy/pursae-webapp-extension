@@ -37,6 +37,9 @@ const (
 	MaxBenefitRunes      = 80
 	MaxButtonLabelRunes  = 40
 	MaxFAQ               = 8
+	MaxLandingFullRunes  = 2000
+	MaxLandingPathRunes  = 320
+	MaxSupportURLRunes   = 512
 	MaxPaths             = 16
 	MaxPathRunes         = 128
 )
@@ -158,11 +161,17 @@ type FAQEntry struct {
 }
 
 type Landing struct {
-	Enabled     bool       `json:"enabled"`
-	Template    string     `json:"template"`
-	Path        string     `json:"path"`
-	Headline    string     `json:"headline"`
-	Intro       string     `json:"intro"`
+	Enabled  bool   `json:"enabled"`
+	Template string `json:"template"`
+	Path     string `json:"path"`
+	Headline string `json:"headline"`
+	Intro    string `json:"intro"`
+	// FullDescription is the landing-only long text. Empty means "use the
+	// published manifest description", so there is one source for the app text.
+	FullDescription string `json:"full_description,omitempty"`
+	// Benefits is the landing override list. Empty means "use the Install
+	// experience benefits", the single source the spec asks for.
+	Benefits    []string   `json:"benefits,omitempty"`
 	FAQ         []FAQEntry `json:"faq"`
 	SupportURL  string     `json:"support_url"`
 	ShowQR      bool       `json:"show_qr"`
@@ -300,7 +309,7 @@ func DefaultScreenshotDesign() ScreenshotDesign {
 	return ScreenshotDesign{
 		Version: 1, Template: "pure", Output: Size{W: 720, H: 1280},
 		Format: "png", Quality: 0.92, Background: "#184dab",
-		Radius: 24, Shadow: 2, Frame: true, Fit: "fit", Scale: 100,
+		Radius: 24, Shadow: 2, Frame: true, Fit: "fill", Scale: 100,
 		FontSize: 64, Weight: 700, Align: "center", TextColor: "#ffffff",
 		TextPos: "bottom", Padding: 64,
 		Text: []TextBlock{}, Source: "",
@@ -419,6 +428,9 @@ func canonical(s Sections) Sections {
 	if len(out.Landing.FAQ) == 0 {
 		out.Landing.FAQ = nil
 	}
+	if len(out.Landing.Benefits) == 0 {
+		out.Landing.Benefits = nil
+	}
 	if len(out.Promotion.IncludePaths) == 0 {
 		out.Promotion.IncludePaths = nil
 	}
@@ -437,6 +449,7 @@ func deepCopy(s Sections) Sections {
 		cp.Text = append([]TextBlock{}, d.Text...)
 		out.ScreenshotDesigns = append(out.ScreenshotDesigns, cp)
 	}
+	out.Landing.Benefits = append([]string{}, s.Landing.Benefits...)
 	out.Landing.FAQ = append([]FAQEntry{}, s.Landing.FAQ...)
 	out.Promotion.IncludePaths = append([]string{}, s.Promotion.IncludePaths...)
 	out.Promotion.ExcludePaths = append([]string{}, s.Promotion.ExcludePaths...)

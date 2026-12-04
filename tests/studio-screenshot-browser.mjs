@@ -672,6 +672,45 @@ try {
   assert.deepEqual(await draftScreenshots(page), draftBeforeBatch, 'batch export added draft screenshots');
   ok('a batch of 3 exports sequentially, in order, with matching dimensions');
 
+  // ------------------------------- batch add in one ordered request --------
+  // The A1 follow-up: export, upload and add all selected designs in the batch
+  // order through one validated request. The draft must keep that order and the
+  // manifest must stay untouched until Publish.
+  const beforeBatchAdd = await draftScreenshots(page);
+  assert.equal(await page.isVisible('#pwa-shot-batch-add'), true, 'batch add-to-draft is not offered');
+  const batchAddDownloads = [];
+  const onAddDownload = download => batchAddDownloads.push(download);
+  page.on('download', onAddDownload);
+  await page.selectOption('#pwa-shot-group', 'mobile').catch(() => {});
+  await page.evaluate(() => {
+    for (const box of document.querySelectorAll('[data-pwa-shot-select]')) {
+      if (!box.checked) { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); }
+    }
+  });
+  const [response] = await Promise.all([
+    page.waitForNavigation({ waitUntil: 'load', timeout: 120000 }),
+    page.click('#pwa-shot-batch-add'),
+  ]);
+  assert.ok(response && response.ok(), 'batch add navigation failed');
+  page.off('download', onAddDownload);
+  assert.equal(batchAddDownloads.length, 3, 'batch add did not download the three exports');
+  const noticesAfterBatchAdd = await page.locator('.pwa-alert').allTextContents();
+  assert.ok(noticesAfterBatchAdd.some(text => /batch order/.test(text)), 'batch add success notice missing: ' + noticesAfterBatchAdd.join(' | '));
+  const afterBatchAdd = await draftScreenshots(page);
+  assert.equal(afterBatchAdd.mobile.length, beforeBatchAdd.mobile.length + 2, 'batch add did not append both mobile screenshots');
+  assert.equal(afterBatchAdd.desktop.length, beforeBatchAdd.desktop.length + 1, 'batch add did not append the desktop screenshot');
+  const mobileTail = afterBatchAdd.mobile.slice(beforeBatchAdd.mobile.length);
+  // The saved designs are mobile-720 ("Batch one"), desktop-720 ("Batch two")
+  // and mobile-1080 ("Batch three"), i.e. 2 mobile entries in that order.
+  assert.deepEqual(mobileTail.map(entry => `${entry.width}x${entry.height}`), ['720x1280', '1080x1920'], 'mobile draft order does not match the batch order');
+  const desktopTail = afterBatchAdd.desktop.slice(beforeBatchAdd.desktop.length);
+  assert.deepEqual(desktopTail.map(entry => `${entry.width}x${entry.height}`), ['1280x720'], 'desktop draft order does not match the batch order');
+  assert.equal(await manifest(), manifestBeforeBatch, 'batch add published screenshots before Publish');
+  assert.ok([...mobileTail, ...desktopTail].every(entry => entry.src.startsWith('/wp-content/uploads/')), 'batch add stored a non-upload source: ' + JSON.stringify([...mobileTail, ...desktopTail]));
+  await page.screenshot({ path: path.join(screens, 'admin-shot-designer-batch-add.png'), fullPage: false });
+  ok('batch add uploads three exports and appends them to the draft in batch order, without publishing');
+
+
   // Partial failure + retry: a new design without a source fails while the
   // first one succeeds; after choosing a source the retry completes.
   await openDesigner(page);
@@ -692,7 +731,7 @@ try {
   const partial = await page.textContent('#pwa-shot-batch-status');
   assert.match(partial, /1 exported, 1 failed/);
   assert.equal(await page.isVisible('#pwa-shot-batch-retry'), true, 'retry for failed items is not offered');
-  assert.deepEqual(await draftScreenshots(page), draftBeforeBatch, 'partial batch added draft screenshots');
+  assert.deepEqual(await draftScreenshots(page), afterBatchAdd, 'partial batch added draft screenshots');
   ok('a partial batch reports the failure and offers a retry');
 
   await page.click(`[data-pwa-shot-open="${emptyId}"]`);
@@ -704,6 +743,13 @@ try {
 
   // ------------------------------------------------- screens -----------------
   await openDesigner(page);
+  // A2: framed templates default to cover; fit stays selectable.
+  assert.equal(await page.isChecked('#pwa_shot_fit_fill'), true, 'the default placement is not fill');
+  assert.equal(await page.isChecked('#pwa_shot_fit_fit'), false, 'fit is checked by default');
+  await page.check('#pwa_shot_fit_fit');
+  assert.equal(await page.isChecked('#pwa_shot_fit_fit'), true, 'fit is not selectable');
+  await page.check('#pwa_shot_fit_fill');
+  ok('framed templates default to fill (cover) and fit stays selectable');
   await chooseLocal(page);
   await setTemplate(page, 'feature');
   await setPreset(page, 'mobile-1080');
@@ -728,6 +774,19 @@ try {
   await page.screenshot({ path: path.join(screens, 'admin-shot-designer-1440-preview.png'), fullPage: false });
   await page.setViewportSize({ width: 1440, height: 1000 });
   ok('designer screenshots at 1440/1024/768/390px have no horizontal overflow');
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const layout = await page.evaluate(() => {
+    const rect = selector => Math.round(document.querySelector(selector).getBoundingClientRect().width);
+    return {
+      panel: rect('.pwa-panel'),
+      controls: rect('#pwa-shot-designer .pwa-shots-controls'),
+      preview: rect('#pwa-shot-designer .pwa-shots-preview'),
+    };
+  });
+  assert.ok(layout.panel > 1100, `designer panel is only ${layout.panel}px wide at 1440px`);
+  assert.ok(layout.controls >= 400 && layout.controls <= 460, `controls column is ${layout.controls}px, want ~420px`);
+  assert.ok(layout.preview >= 600, `preview column is only ${layout.preview}px; it should take the remaining width`);
+  ok(`at 1440px the designer uses the full panel (${layout.panel}px: ${layout.controls}px controls + ${layout.preview}px preview)`);
 
   // ------------------------------------------ public assets unchanged ------
   await page.goto(base + '/');

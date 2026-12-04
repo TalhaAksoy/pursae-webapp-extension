@@ -8,6 +8,28 @@
   if(!media)return;
   const q=(selector,node=root)=>node.querySelector(selector);
   const t=(en,tr)=>root.dataset.lang==='tr'?tr:en;
+  // Post-publish cache invalidation (ARCHITECTURE §10.1): publish writes the
+  // options, not the page cache, so the freshly reloaded admin page performs one
+  // purge through the administrator's own session. Draft saves never reach this
+  // branch. A missing route or a denied request falls back to the visible manual
+  // instruction and never claims success.
+  if(root.dataset.pwaJustPublished==='1'&&media.rest){
+    const note=document.getElementById('pwa-cache-purge-status');
+    (async()=>{
+      try{
+        const nonceResponse=await fetch(media.adminAjax('rest-nonce'),{credentials:'same-origin',cache:'no-store',redirect:'error'});
+        const nonce=(await nonceResponse.text()).trim();
+        if(!nonceResponse.ok||!/^[A-Za-z0-9_-]{6,100}$/.test(nonce))throw Error('nonce');
+        const prefix=media.rest.replace(/\/wp-json\/wp\/v2\/media$/,'');
+        const purge=await fetch(prefix+'/wp-json/pursae/v1/cache/purge',{method:'POST',credentials:'same-origin',redirect:'error',
+          headers:{'X-WP-Nonce':nonce,'Content-Type':'application/json'},body:'{"all":true}'});
+        if(!purge.ok)throw Error('purge');
+        if(note)note.textContent=t('Page cache purged. Reload the public page to see the published changes.','Sayfa önbelleği temizlendi. Yayımlanan değişiklikleri görmek için herkese açık sayfayı yenileyin.');
+      }catch{
+        if(note)note.textContent=t('The page cache could not be purged automatically. Use Pursae Cache → Toolbox → Purge All.','Sayfa önbelleği otomatik temizlenemedi. Pursae Cache → Araçlar → Tümünü temizle yolunu kullanın.');
+      }
+    })();
+  }
   const form=root.closest('form');
   const context=q('input[name=pwa_step]').value;
   const baseline=JSON.stringify([...new FormData(form)]);

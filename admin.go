@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"html"
 	"reflect"
 	"strconv"
@@ -57,7 +58,7 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 	}
 	revision := stateRevision(s)
 	step, _ := strconv.Atoi(r.Query["step"])
-	if step < 1 || step > shotsStep {
+	if step < 1 || step > landingStep {
 		step = 0
 	}
 	issues := []string{}
@@ -69,20 +70,24 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 	confirmUnpublish := false
 	publishing, unpublishing := false, false
 	designSaved := false
+	landingSaved := false
 	shotsSaved := false
 	shotAdded := false
+	shotsBatchAdded := false
 	designView := st.Draft.Design
+	landingView := st.Draft.Landing
 	var designIssues, designWarnings []studio.FieldError
 	var shotIssues []studio.FieldError
+	var landingIssues []studio.FieldError
 	if r.Method == "POST" {
 		action := r.Form["pwa_action"]
 		current, _ := strconv.Atoi(r.Form["pwa_step"])
 		destination, tabErr := strconv.Atoi(r.Form["pwa_tab"])
-		tab := tabErr == nil && destination >= 0 && destination <= shotsStep
+		tab := tabErr == nil && destination >= 0 && destination <= landingStep
 		changed := false
 		studioDraftOnly := false
 		corePending, pendingStudio := true, false
-		if current >= 0 && current <= shotsStep {
+		if current >= 0 && current <= landingStep {
 			step = current
 		}
 		savesDraft := (tab || action == "save" || action == "next" || action == "back" || action == "review") && current >= 1 && current <= 4
@@ -96,7 +101,14 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 		// but guards it with the Studio revision only, and the "add to draft"
 		// action writes the core draft with the core revision. Both stay drafts.
 		shotsSave := action == "save" && current == shotsStep
+		landingSave := action == "save" && current == landingStep
 		addScreenshot := action == "add_screenshot" && current == shotsStep
+		// A batch is one ordered request: the browser exports and uploads every
+		// selected design first, then posts the whole list. The server validates
+		// each item in order and writes nothing when one is refused, so a partial
+		// batch can never reach the draft (docs/studio/phase3.md, Phase 3
+		// follow-up A1).
+		addScreenshots := action == "add_screenshots" && current == shotsStep
 		switch {
 		case shotsSave:
 			if studioErr != nil {
@@ -161,6 +173,63 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 			changed = true
 			shotAdded = true
 			step = shotsStep
+		case addScreenshots:
+			if r.Form["pwa_revision"] != revision {
+				issues = append(issues, l("The saved configuration changed in another tab or session, or this page was opened before an update. Nothing was saved. Review the latest settings below or reload the page before trying again.", "Kayıtlı ayarlar başka bir sekmede veya oturumda değişti ya da bu sayfa bir güncellemeden önce açıldı. Hiçbir şey kaydedilmedi. Tekrar denemeden önce aşağıdaki son ayarları inceleyin veya sayfayı yenileyin."))
+				step = shotsStep
+				break
+			}
+			items, payloadErr := parseShotItems(r.Form[shotItemsField])
+			if payloadErr != nil {
+				issues = append(issues, l("The batch screenshot list could not be read. Nothing was saved; export the batch again.", "Toplu ekran görüntüsü listesi okunamadı. Hiçbir şey kaydedilmedi; toplu dışa aktarmayı yeniden deneyin."))
+				step = shotsStep
+				break
+			}
+			next, rejects := appendDraftScreenshots(s.Draft, items, home())
+			if len(rejects) > 0 {
+				issues = append(issues, l("Some screenshots in this batch were refused, so none of them were added. Nothing was changed.", "Bu toplu işlemdeki bazı ekran görüntüleri reddedildiği için hiçbiri eklenmedi. Hiçbir şey değişmedi."))
+				for _, rejected := range rejects {
+					label := strings.TrimSpace(rejected.Label)
+					if label == "" {
+						label = l("untitled", "adsız")
+					}
+					issues = append(issues, fmt.Sprintf(l("Screenshot %d (%s): %s", "Ekran görüntüsü %d (%s): %s"), rejected.Index+1, label, issue(rejected.Code, l)))
+				}
+				step = shotsStep
+				break
+			}
+			s.Draft = next
+			changed = true
+			shotsBatchAdded = true
+			step = shotsStep
+		case landingSave:
+			if studioErr != nil {
+				landingView = formLanding(r.Form, st.Draft.Landing)
+				issues = append(issues, l("Studio settings could not be read, so nothing was saved. Fix or remove the stored Studio value before editing the landing page.", "Studio ayarları okunamadığı için hiçbir şey kaydedilmedi. Açılış sayfasını düzenlemeden önce kayıtlı Studio değerini düzeltin veya kaldırın."))
+				step = landingStep
+				break
+			}
+			if r.Form["pwa_studio_revision"] != studioRevision(st) {
+				issues = append(issues, l("The saved Studio settings changed in another tab or session, or this page was opened before an update. Nothing was saved. Review the latest settings below or reload the page before trying again.", "Kayıtlı Studio ayarları başka bir sekmede veya oturumda değişti ya da bu sayfa bir güncellemeden önce açıldı. Hiçbir şey kaydedilmedi. Tekrar denemeden önce aşağıdaki son ayarları inceleyin veya sayfayı yenileyin."))
+				landingView = st.Draft.Landing
+				step = landingStep
+				break
+			}
+			candidate := st.Draft
+			candidate.Landing = formLanding(r.Form, st.Draft.Landing)
+			candidate = studio.Normalize(candidate, home())
+			landingView = candidate.Landing
+			landingIssues = landingFieldErrors(studio.ValidateLanding(candidate.Landing, home()))
+			if len(landingIssues) > 0 {
+				issues = append(issues, l("Some landing page fields need attention. Nothing was saved; fix the marked fields and save again.", "Bazı açılış sayfası alanları düzeltilmeli. Hiçbir şey kaydedilmedi; işaretli alanları düzeltip yeniden kaydedin."))
+				step = landingStep
+				break
+			}
+			st.Draft = candidate
+			changed = true
+			studioDraftOnly = true
+			landingSaved = true
+			step = landingStep
 		case designSave:
 			// An unreadable Studio value is never overwritten by a draft save: the
 			// administrator must fix or remove it first (phase 1 contract).
@@ -313,8 +382,14 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 				if shotsSaved {
 					msg = l("Screenshot designs draft saved. Nothing is public until you publish.", "Ekran görüntüsü tasarımları taslağı kaydedildi. Yayımlayana kadar hiçbir şey herkese açık olmaz.")
 				}
+				if landingSaved {
+					msg = l("Landing page draft saved. Nothing is public until you publish.", "Açılış sayfası taslağı kaydedildi. Yayımlayana kadar hiçbir şey herkese açık olmaz.")
+				}
 				if shotAdded {
 					msg = l("Screenshot added to the draft screenshots. Publish to include it in the manifest.", "Ekran görüntüsü taslak ekran görüntülerine eklendi. Manifeste dahil etmek için yayımlayın.")
+				}
+				if shotsBatchAdded {
+					msg = l("Screenshots added to the draft screenshots in batch order. Publish to include them in the manifest.", "Ekran görüntüleri toplu işlem sırasıyla taslak ekran görüntülerine eklendi. Manifeste dahil etmek için yayımlayın.")
 				}
 				if publishing {
 					justPublished = true
@@ -364,11 +439,14 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 				if current == shotsStep {
 					step = shotsStep
 				}
+				if current == landingStep {
+					step = landingStep
+				}
 			}
 		}
 	}
 	return wpgo.AdminResponse{
-		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, ShotIssues: shotIssues, ShotsSaved: shotsSaved, ShotAdded: shotAdded, JustPublished: justPublished, ConfirmUnpublish: confirmUnpublish, Design: designView}, l),
+		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, ShotIssues: shotIssues, ShotsSaved: shotsSaved, ShotAdded: shotAdded, ShotsBatchAdded: shotsBatchAdded, Landing: landingView, LandingIssues: landingIssues, LandingSaved: landingSaved, JustPublished: justPublished, ConfirmUnpublish: confirmUnpublish, Design: designView}, l),
 		Notices: notices,
 	}
 }

@@ -58,6 +58,27 @@ reaches `live` only through the existing one-action Publish.
   reports structural errors (template/output/format/quality/colour/source/text)
   as `FieldError{field,code,en,tr}`. The server never trusts the browser.
 
+## Phase 3 follow-ups (A1–A3)
+
+* **A1 — batch add to draft.** New admin action `add_screenshots` with a JSON
+  `pwa_shot_items` list (≤ 16 items, ≤ 64 KiB). `appendDraftScreenshots` applies
+  the list in request order to the core **draft**, collecting every rejection;
+  the caller writes nothing when the list is not empty. New browser check 33
+  proves 3 exports are uploaded and appended in batch order while the manifest
+  and the published configuration stay byte-identical. Go tests cover the order,
+  the all-or-nothing behaviour, a group-ratio conflict, malformed/oversized
+  payloads and a stale core revision.
+* **A2 — cover as the default placement.** `DefaultScreenshotDesign`, the
+  `Normalize` fallback and the browser `clampDesign` fallback now use `fill`.
+  Re-exported `feature-mobile-720.png` and `device-mobile-720.png` show the
+  screenshot filling the rounded card/device screen with no empty bands; `fit`
+  is still selectable and an explicit stored `fit` is kept.
+* **A3 — full-width designer.** `.pwa-layout-single` is now defined in the
+  always-loaded `admin.css` (the media rule used to win over the designer-only
+  rule), and `.pwa-shots-layout` uses `minmax(0, 420px) minmax(0, 1fr)` above
+  1024px. Measured at 1440px: panel 1238px, controls 420px, preview 742px
+  (previously panel 862px + 360px preview column).
+
 ## Workflow
 
 1. **Source** — existing Media Library picker (`admin.js` exposes
@@ -77,7 +98,12 @@ reaches `live` only through the existing one-action Publish.
      bands when portrait) with a faint divider;
    * `fullbleed`: screenshot covers the canvas, optional translucent text band.
 4. **Style** — background + optional two-stop 135° gradient, corner radius,
-   shadow 0–3, device frame, fit/fill, scale, numeric X/Y.
+   shadow 0–3, device frame, fit/fill, scale, numeric X/Y. **Default placement is
+   `fill`** (cover, centred, croppable with the position controls) because framed
+   templates look wrong letterboxed: `fit` left empty bands left/right of the
+   screenshot inside the rounded card and black side bars inside the device.
+   `fit` stays selectable and stored documents keep their value; only empty
+   values and the default document use `fill`.
 5. **Text** — headline and supporting text, font size, weight 400/600/700,
    alignment, colour, top/bottom, padding. Wrapping is `measureText` word wrap
    with a code-point hard break for long words (Turkish `İıĞğŞşÇçÖöÜü`
@@ -103,8 +129,16 @@ reaches `live` only through the existing one-action Publish.
 10. **Batch** — saved-design grid with rendered thumbnails and checkboxes,
     “Apply template and style to selected”, sequential export (bounded
     concurrency 1) with `aria-live` progress, cancel between items, partial
-    failure report and a retry for the failed ids. Batch export never adds
-    screenshots by itself.
+    failure report and a retry for the failed ids. “Batch export selected” only
+    downloads files.
+11. **Batch add to draft** (Phase 3 follow-up A1) — “Add all to draft
+    screenshots” exports and uploads every selected design sequentially, then
+    posts the whole ordered list in **one** `add_screenshots` request. The server
+    validates the items in request order against the candidate draft (same
+    upload/format/size/ratio/group/duplicate rules as the single add), reports
+    every rejected item as `Screenshot N (label): reason`, and writes **nothing**
+    when one item is refused. The draft keeps the batch order and the manifest
+    stays unchanged until Publish.
 
 Undo/redo is a bounded history (≤ 50 states, including the current one), one
 coalesced entry per typing burst. Reopening a saved design restores it; a
@@ -156,7 +190,7 @@ undo/redo (50 states, redo tail dropped), batch style application, display
 warning, file-size formatting.
 
 Browser (`tests/studio-screenshot-browser.mjs` via `tests/studio/run-phase3.sh`
-→ `scripts/run-evidence.sh`): **36 checks**. Highlights: assets absent from the
+→ `scripts/run-evidence.sh`): **39 checks**. Highlights: assets absent from the
 dashboard, axe on the designer (21 passes, 1 incomplete, 0 violations), the
 existing Media Library picker opens/closes with focus restored, non-image /
 corrupt / > 40 MP / > 25 MiB / cross-origin refusals with an unchanged form,
@@ -169,11 +203,15 @@ add-to-draft (real 720×1280/MIME, manifest unchanged before publish), publish �
 manifest entry matches the uploaded file, simulated 500 upload → error +
 Download + nothing changed, simulated 403 → permission explanation + Download,
 batch apply + grid previews, cancelled batch (1 of
-3, no stray entries), ordered batch of 3, partial failure + retry, designer
-screens at 1440/1024/768/390 without overflow, public page assets unchanged.
+3, no stray entries), ordered batch of 3, **batch add of 3 (uploads, draft order
+matches the batch order, manifest unchanged)**, **fill-by-default/fit-selectable**,
+**the 1440px layout (1238px panel: 420px controls + 742px preview)**, partial
+failure + retry, designer screens at 1440/1024/768/390 without overflow, public
+page assets unchanged.
 
 Evidence: `docs/studio/evidence/phase3/` (`studio-screenshot-browser.log`,
-`.result.json`, `live-prerequisite.log`, `exports/`, `screens/`).
+`.result.json`, `live-prerequisite.log`, `exports/`, `screens/` including
+`admin-shot-designer-batch-add.png`).
 
 Reproduce:
 
@@ -192,10 +230,11 @@ it again.
 
 | Asset | raw | gzip | when |
 | --- | --- | --- | --- |
-| `assets/js/screenshot-layout.js` | 15,267 B | 5,263 B | admin, screenshot-designer tab only |
-| `assets/js/studio-screenshot-designer.js` | 75,623 B | 18,227 B | admin, screenshot-designer tab only |
-| `assets/css/shot-designer.css` | 5,373 B | 1,606 B | admin, screenshot-designer tab only |
-| `assets/js/admin.js` (changed) | 27,941 B | 8,738 B | every admin screen, as before (lazy loader + picker API) |
+| `assets/js/screenshot-layout.js` | 15,411 B | 5,303 B | admin, screenshot-designer tab only |
+| `assets/js/studio-screenshot-designer.js` | 78,117 B | 18,874 B | admin, screenshot-designer tab only |
+| `assets/css/shot-designer.css` | 5,477 B | 1,650 B | admin, screenshot-designer tab only |
+| `assets/js/admin.js` (changed) | 28,388 B | 8,836 B | every admin screen, as before (lazy loader + picker API) |
+| `assets/css/admin.css` (changed) | 14,632 B | 3,197 B | every admin screen (the single-column layout rule is now always available) |
 
 No public asset changed. The admin page still loads rc.2's five global assets on
 other screens; the three new files are requested only when the tab is open.
@@ -207,19 +246,19 @@ bytes and ImageMagick (`identify -format '%wx%h %m %[channels]'`):
 
 | File | Pixels | Format | Size |
 | --- | --- | --- | --- |
-| `exports/pure-mobile-720.png` | 720×1280 | PNG, opaque (srgba) | 357,636 B |
-| `exports/pure-desktop-720.png` | 1280×720 | PNG, opaque | 795,293 B |
-| `exports/device-mobile-720.png` | 720×1280 | PNG, opaque | 329,654 B |
-| `exports/device-desktop-720.png` | 1280×720 | PNG, opaque | 456,428 B |
-| `exports/feature-mobile-720.png` | 720×1280 | PNG, opaque | 479,243 B |
-| `exports/feature-desktop-720.png` | 1280×720 | PNG, opaque | 799,056 B |
-| `exports/split-mobile-720.png` | 720×1280 | PNG, opaque | 449,412 B |
-| `exports/split-desktop-720.jpg` | 1280×720 | JPEG (`srgb`, 3 channels, no alpha) | 39,891 B |
+| `exports/pure-mobile-720.png` | 720×1280 | PNG, opaque | 322,923 B |
+| `exports/pure-desktop-720.png` | 1280×720 | PNG, opaque | 455,695 B |
+| `exports/device-mobile-720.png` | 720×1280 | PNG, opaque | 329,831 B |
+| `exports/device-desktop-720.png` | 1280×720 | PNG, opaque | 456,163 B |
+| `exports/feature-mobile-720.png` | 720×1280 | PNG, opaque | 394,278 B |
+| `exports/feature-desktop-720.png` | 1280×720 | PNG, opaque | 466,155 B |
+| `exports/split-mobile-720.png` | 720×1280 | PNG, opaque | 375,323 B |
+| `exports/split-desktop-720.jpg` | 1280×720 | JPEG (`srgb`, 3 channels, no alpha) | 38,753 B |
 | `exports/fullbleed-mobile-720.png` | 720×1280 | PNG, opaque | 45,989 B |
 | `exports/fullbleed-desktop-720.png` | 1280×720 | PNG, opaque | 43,698 B |
-| `exports/batch-01-design-1.png` | 720×1280 | PNG | 534,065 B |
-| `exports/batch-02-design-2.png` | 1280×720 | PNG | 878,629 B |
-| `exports/batch-03-design-3.png` | 1080×1920 | PNG | 806,897 B |
+| `exports/batch-01-design-1.png` | 720×1280 | PNG | 511,653 B |
+| `exports/batch-02-design-2.png` | 1280×720 | PNG | 552,493 B |
+| `exports/batch-03-design-3.png` | 1080×1920 | PNG | 765,980 B |
 
 The large sizes are the two-stop gradient plus the dense screenshot content; they
 are still far below the 64 MiB Media Library cap. The uploaded test file was
@@ -241,8 +280,14 @@ manifest entry (`720x1280`, `image/png`, `form_factor: narrow`) matched it.
   wrapped over three lines, the source controls and the first fields; nothing
   overflows.
 * `screens/admin-shot-designer-batch.png`: three saved designs with thumbnails,
-  checkboxes, template/size/format and the source path; “Batch export selected”
-  and “Apply template and style to selected” above them.
+  checkboxes, template/size/format and the source path; “Batch export selected”,
+  “Add all to draft screenshots” and “Apply template and style to selected” above
+  them.
+* `screens/admin-shot-designer-batch-add.png`: the page after the ordered batch
+  add, with the “Screenshots added … in batch order” notice.
+* At 1440px the controls column is 420 px and the preview takes the remaining
+  width (the panel no longer stops at ~860 px); the preview canvas grew from
+  ~366 px to ~742 px.
 * The exported tempo images: distinct layouts per template (plain card, white
   device body with notch/home indicator, accent rule + text for feature, text
   column + divider + screenshot for split, full-bleed photo with a translucent
@@ -257,11 +302,11 @@ manifest entry (`720x1280`, `image/png`, `form_factor: narrow`) matched it.
   re-read. The designer warns above **5** per form factor — matching the
   plugin's existing mobile limit and the documented richer-install behaviour —
   and the report states this as an assumption, not a fresh measurement.
-* **No batch add-to-draft:** the batch queue exports sequentially and downloads
-  the files in order; attaching several files in one action is not implemented.
-  Each produced image is added through the existing single “Add to draft
-  screenshots” path, where the server validates it. This keeps the write surface
-  one screenshot per request and one core revision per action.
+* **Batch add uploads first:** “Add all to draft screenshots” exports and uploads
+  every selected design before it posts one ordered request. If an export or an
+  upload fails, nothing is added (the downloaded files remain available) and the
+  batch reports which item failed; the server is still all-or-nothing, so a
+  rejected item never leaves a partial batch in the draft.
 * **No transparent background option:** the background is always painted, so a
   PNG is fully opaque and JPEG flattening is unambiguous. The PNG-transparency
   branch of the spec therefore does not apply (no UI offers it).

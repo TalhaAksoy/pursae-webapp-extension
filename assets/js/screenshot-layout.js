@@ -254,7 +254,9 @@
       radius: clamp(number(d.radius, number(base.radius, 24)), 0, LIMITS.maxRadius),
       shadow: clamp(number(d.shadow, number(base.shadow, 2)), 0, LIMITS.maxShadow),
       frame: typeof d.frame === 'boolean' ? d.frame : !!base.frame,
-      fit: pick(d.fit, FITS, pick(base.fit, FITS, 'fit')),
+      // Framed templates default to cover: a letterboxed screenshot leaves
+      // visible empty bands inside the rounded card/device frame.
+      fit: pick(d.fit, FITS, pick(base.fit, FITS, 'fill')),
       scale: clamp(number(d.scale, number(base.scale, 100)) || 100, LIMITS.minScale, LIMITS.maxScale),
       x: clamp(number(d.x, 0), -LIMITS.maxOffset, LIMITS.maxOffset),
       y: clamp(number(d.y, 0), -LIMITS.maxOffset, LIMITS.maxOffset),

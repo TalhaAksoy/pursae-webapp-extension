@@ -1,5 +1,34 @@
 (() => {
   'use strict';
+  // This script's own asset directory (and its ?ver= cache-buster). Plugin assets
+  // are served with a one-week cache, so every lazily inserted file must carry
+  // the same version query as install.js itself.
+  const self = document.currentScript;
+  let assetDir = '', assetQuery = '';
+  if (self && self.src) {
+    try {
+      const asset = new URL(self.src, location.href);
+      asset.hash = '';
+      asset.pathname = asset.pathname.replace(/[^/]*$/, '');
+      assetDir = asset.origin + asset.pathname;
+      assetQuery = asset.search;
+    } catch { assetDir = ''; assetQuery = ''; }
+  }
+  const assetStyleDir = /\/js\/$/.test(assetDir) ? assetDir.replace(/js\/$/, '') + 'css/' : assetDir;
+  // Landing page styles are inserted only when the server-rendered landing
+  // markup is actually on this page: a site that does not use the landing
+  // module keeps exactly the rc.2 public asset set (docs/studio/phase4.md).
+  if (assetStyleDir && typeof document.querySelector === 'function' && document.querySelector('.pwa-landing')
+    && !document.querySelector('link[data-pwa-landing-css]')) {
+    const parent = document.head || document.documentElement;
+    if (parent && typeof document.createElement === 'function' && typeof parent.appendChild === 'function') {
+      const style = document.createElement('link');
+      style.rel = 'stylesheet';
+      style.href = assetStyleDir + 'landing.css' + assetQuery;
+      style.setAttribute('data-pwa-landing-css', '');
+      parent.appendChild(style);
+    }
+  }
   const links = [...document.querySelectorAll('a.pwa-install[href="#pwa-install-help"]')];
   if (!window.isSecureContext) return;
   const manifests = [...document.querySelectorAll('link[rel~="manifest"]')];
@@ -184,19 +213,8 @@
   // Studio UI is loaded only for a parsed island and only from install.js's own
   // asset directory (strict-dynamic allows the created script; no nonce needed).
   if (studio) {
-    const self = document.currentScript;
-    let dir = '', query = '';
-    if (self && self.src) {
-      try {
-        const asset = new URL(self.src, location.href);
-        asset.hash = '';
-        asset.pathname = asset.pathname.replace(/[^/]*$/, '');
-        // Keep install.js's own ?ver= cache-buster: plugin assets are served with
-        // max-age=604800, so a dropped query would pin visitors to old files.
-        dir = asset.origin + asset.pathname;
-        query = asset.search;
-      } catch { dir = ''; query = ''; }
-    }
+    // Reuse this script's own directory and ?ver= (computed at the top).
+    const dir = assetDir, query = assetQuery;
     const loaded = typeof document.querySelector === 'function' && document.querySelector('script[data-pwa-studio]');
     const parent = document.head || document.documentElement;
     if (dir && !loaded && typeof document.createElement === 'function' && parent && typeof parent.appendChild === 'function') {

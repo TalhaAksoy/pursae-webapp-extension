@@ -112,9 +112,9 @@ func TestDesignerTabRendersControlsAndPayload(t *testing.T) {
 			t.Fatalf("designer tab is missing %q", want)
 		}
 	}
-	// Eight tabs now (rc.2 six + two designers), and the created tab reports
+	// Nine tabs now (rc.2 six + two designers + the landing page), and the created tab reports
 	// itself as current.
-	if got := strings.Count(markup, `class="pwa-tab"`); got != 8 {
+	if got := strings.Count(markup, `class="pwa-tab"`); got != 9 {
 		t.Fatalf("%d tab buttons, want 8", got)
 	}
 	if !strings.Contains(markup, `aria-current="page">Install experience`) {

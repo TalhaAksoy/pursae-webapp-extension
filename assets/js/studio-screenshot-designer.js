@@ -405,11 +405,13 @@
     ui.applyButton = actionButton('pwa-shot-apply', S('apply'), false);
     ui.selectAll = actionButton('pwa-shot-select-all', S('select_all'), false);
     ui.batchButton = actionButton('pwa-shot-batch', S('batch'), false);
+    ui.batchAddButton = actionButton('pwa-shot-batch-add', S('batch_add'), false);
+    ui.batchAddButton.title = S('batch_add_hint');
     ui.cancelButton = actionButton('pwa-shot-cancel', S('cancel'), false);
     ui.cancelButton.hidden = true;
     ui.retryButton = actionButton('pwa-shot-batch-retry', S('batch'), false);
     ui.retryButton.hidden = true;
-    savedBar.append(ui.newButton, ui.duplicateButton, ui.deleteButton, ui.resetButton, ui.undoButton, ui.redoButton, ui.applyButton, ui.selectAll, ui.batchButton, ui.cancelButton, ui.retryButton);
+    savedBar.append(ui.newButton, ui.duplicateButton, ui.deleteButton, ui.resetButton, ui.undoButton, ui.redoButton, ui.applyButton, ui.selectAll, ui.batchButton, ui.batchAddButton, ui.cancelButton, ui.retryButton);
     savedControls.append(savedBar);
 
     bindControls();
@@ -491,6 +493,9 @@
     ui.applyButton.addEventListener('click', applyStyleToSelection);
     ui.selectAll.addEventListener('click', toggleSelectAll);
     ui.batchButton.addEventListener('click', () => void runBatch(selectedIds()));
+    // Export + upload + one ordered add request. The server accepts the whole
+    // list or writes nothing, so a failure halfway through changes nothing.
+    ui.batchAddButton.addEventListener('click', () => void runBatch(selectedIds(), true));
     ui.cancelButton.addEventListener('click', () => { cancelBatch = true; });
     ui.retryButton.addEventListener('click', () => void runBatch(failedIds));
 
@@ -806,8 +811,10 @@
     ui.deleteButton.disabled = !activeDesign();
     ui.applyButton.disabled = selection.size === 0;
     ui.batchButton.disabled = selection.size === 0 || batching;
+    ui.batchAddButton.disabled = selection.size === 0 || batching;
     ui.cancelButton.hidden = !batching;
     ui.batchButton.hidden = batching;
+    ui.batchAddButton.hidden = batching;
   }
 
   const selectedIds = () => new Set(selection);
@@ -1548,33 +1555,41 @@
     return text;
   }
 
+  // One produced image -> one Media Library attachment. The returned object
+  // carries exactly the values the server re-validates when the image is added
+  // to the draft; the caller never guesses them.
+  async function uploadResult(result) {
+    if (!media) throw Error('forbidden');
+    const { meta, blob, filename } = result;
+    const token = await nonce();
+    const body = new FormData();
+    body.append('file', new File([blob], `web-app-${filename}`, { type: meta.mime }));
+    const response = await fetch(media.rest, {
+      method: 'POST', credentials: 'same-origin', redirect: 'error',
+      headers: { 'X-WP-Nonce': token }, body,
+    });
+    if (response.status === 401 || response.status === 403) throw Error('forbidden');
+    if (!response.ok) throw Error('upload');
+    const payload = await response.json();
+    const details = payload.media_details || {};
+    if (payload.mime_type !== meta.mime || details.width !== meta.width || details.height !== meta.height) throw Error('metadata');
+    const source = media.upload(payload.source_url);
+    if (!source) throw Error('metadata');
+    return { url: source, id: payload.id, width: details.width, height: details.height, mime: payload.mime_type };
+  }
+
   async function uploadExported() {
     if (!exported) return;
-    const { meta, blob, extension, filename } = exported;
     setStatus(S('uploading'));
     uploadButton.disabled = true;
     try {
-      if (!media) throw Error('forbidden');
-      const token = await nonce();
-      const body = new FormData();
-      body.append('file', new File([blob], `web-app-${filename}`, { type: meta.mime }));
-      const response = await fetch(media.rest, {
-        method: 'POST', credentials: 'same-origin', redirect: 'error',
-        headers: { 'X-WP-Nonce': token }, body,
-      });
-      if (response.status === 401 || response.status === 403) throw Error('forbidden');
-      if (!response.ok) throw Error('upload');
-      const payload = await response.json();
-      const details = payload.media_details || {};
-      if (payload.mime_type !== meta.mime || details.width !== meta.width || details.height !== meta.height) throw Error('metadata');
-      const source = media.upload(payload.source_url);
-      if (!source) throw Error('metadata');
-      uploaded = { url: source, id: payload.id, width: details.width, height: details.height, mime: payload.mime_type };
+      const result = await uploadResult(exported);
+      uploaded = result;
       attachment.hidden = false;
-      attachment.href = source;
-      attachment.textContent = S('upload_done') + ' ' + source;
-      attachment.dataset.pwaAttachmentId = String(payload.id ?? '');
-      attachment.dataset.pwaUpload = `${details.width}x${details.height}:${payload.mime_type}`;
+      attachment.href = result.url;
+      attachment.textContent = S('upload_done') + ' ' + result.url;
+      attachment.dataset.pwaAttachmentId = String(result.id ?? '');
+      attachment.dataset.pwaUpload = `${result.width}x${result.height}:${result.mime}`;
       uploadButton.textContent = S('save_media_retry');
       uploadButton.disabled = false;
       addButton.hidden = false;
@@ -1627,7 +1642,7 @@
   }
 
   // ---- batch ----------------------------------------------------------------
-  async function runBatch(ids) {
+  async function runBatch(ids, addToDraft = false) {
     const list = [...ids];
     if (!list.length) { batchStatus.textContent = S('batch_none'); return; }
     if (batching) return;
@@ -1637,6 +1652,7 @@
     invalidateExport();
     updateSavedControls();
     let ok = 0;
+    const items = [];
     for (const [index, id] of list.entries()) {
       if (cancelBatch) break;
       batchStatus.textContent = S('batch_progress').replace('{n}', String(index + 1)).replace('{total}', String(list.length));
@@ -1671,7 +1687,21 @@
           const result = await doExport(design);
           result.filename = `batch-${String(index + 1).padStart(2, '0')}-${design.id}.${result.extension}`;
           download(result);
-          ok += 1;
+          if (!addToDraft) {
+            ok += 1;
+          } else {
+            batchStatus.textContent = S('batch_uploading').replace('{n}', String(index + 1)).replace('{total}', String(list.length));
+            // Sequential uploads (one at a time) keep memory bounded and give a
+            // per-item error instead of a single opaque batch failure.
+            const attachment = await uploadResult(result);
+            const label = ((design.text[0] && design.text[0].text) || (S('filename') + '-' + (index + 1))).slice(0, 100);
+            items.push({
+              group: L.groupFor(attachment.width, attachment.height),
+              src: attachment.url, mime: attachment.mime,
+              width: attachment.width, height: attachment.height, label,
+            });
+            ok += 1;
+          }
         } catch {
           failedIds.push(id);
         }
@@ -1688,6 +1718,7 @@
     } else if (failedIds.length) {
       batchStatus.textContent = S('batch_done').replace('{ok}', String(ok)).replace('{failed}', String(failedIds.length))
         + ' ' + S('batch_failed').replace('{n}', failedIds.join(', '));
+      if (addToDraft) batchStatus.textContent += ' ' + S('batch_add_failed');
     } else {
       batchStatus.textContent = S('batch_done').replace('{ok}', String(ok)).replace('{failed}', '0');
     }
@@ -1695,6 +1726,21 @@
     updateSavedControls();
     await activateSource();
     if (activeBitmap) paint();
+    // All-or-nothing: only a complete export+upload run submits the ordered list.
+    // The server re-validates every item in order and writes nothing when one is
+    // refused, so a partial batch can never reach the draft.
+    if (addToDraft && !cancelBatch && !failedIds.length && items.length === list.length) {
+      const field = document.getElementById('pwa_shot_items');
+      const submit = document.getElementById('pwa-shot-add-items-submit');
+      const form = submit && submit.form;
+      if (field && submit && form) {
+        batchStatus.textContent = S('batch_add_done').replace('{ok}', String(items.length));
+        field.value = JSON.stringify(items);
+        form.requestSubmit(submit);
+      } else {
+        batchStatus.textContent = S('batch_add_failed');
+      }
+    }
   }
 
   // ---- boot -----------------------------------------------------------------

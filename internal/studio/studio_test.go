@@ -180,7 +180,10 @@ func TestValidateRejectsBadValues(t *testing.T) {
 			}
 		}, "landing.faq", "count"},
 		{"faq empty answer", func(s *Sections) { s.Landing.FAQ = []FAQEntry{{Q: "q"}} }, "landing.faq[0].a", "length"},
-		{"support url", func(s *Sections) { s.Landing.SupportURL = "https://evil.test/" }, "landing.support_url", "url"},
+		{"support url", func(s *Sections) { s.Landing.SupportURL = "javascript:alert(1)" }, "landing.support_url", "url"},
+		{"support url protocol-relative", func(s *Sections) { s.Landing.SupportURL = "//evil.test/x" }, "landing.support_url", "url"},
+		{"support url query injection", func(s *Sections) { s.Landing.SupportURL = "mailto:a@b.test?bcc=x@y.test" }, "landing.support_url", "url"},
+		{"landing full description", func(s *Sections) { s.Landing.FullDescription = strings.Repeat("x", MaxLandingFullRunes+1) }, "landing.full_description", "length"},
 		{"qr level", func(s *Sections) { s.QR.Level = "X" }, "qr.level", "enum"},
 		{"qr inverted", func(s *Sections) { s.QR.FG, s.QR.BG = "#ffffff", "#000000" }, "qr.fg", "order"},
 		{"qr low contrast", func(s *Sections) { s.QR.FG, s.QR.BG = "#777777", "#ffffff" }, "qr.fg", "contrast"},

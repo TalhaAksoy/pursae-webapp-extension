@@ -39,7 +39,7 @@ func TestDefaultScreenshotDesignIsValid(t *testing.T) {
 	if errs := ValidateScreenshotDesigns([]ScreenshotDesign{normalized}, testHome); len(errs) > 0 {
 		t.Fatalf("default design rejected: %v", errs)
 	}
-	if normalized.Template != "pure" || normalized.Output.W != 720 || normalized.Fit != "fit" {
+	if normalized.Template != "pure" || normalized.Output.W != 720 || normalized.Fit != "fill" {
 		t.Fatalf("default design = %#v", normalized)
 	}
 }
@@ -167,7 +167,7 @@ func TestNormalizeScreenshotDesignClampsVisualNumbers(t *testing.T) {
 	if d.Background != "#184dab" || d.Gradient != "#00FF00" || d.TextColor != "#ffffff" {
 		t.Fatalf("colours: %#v", d)
 	}
-	if d.Fit != "fit" || d.Align != "center" || d.TextPos != "bottom" {
+	if d.Fit != "fill" || d.Align != "center" || d.TextPos != "bottom" {
 		t.Fatalf("enums: %#v", d)
 	}
 	if d.Radius != MaxDesignRadius || d.Shadow != 0 || d.Scale != 100 || d.FontSize != MinDesignFontSize || d.Padding != MaxDesignPadding {

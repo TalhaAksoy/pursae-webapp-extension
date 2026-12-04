@@ -1,0 +1,385 @@
+/* App Landing Page (Phase 4). Scoped to .pwa-landing so it can never leak into
+   the theme or the admin screen.
+ *
+ * Loading policy: this file is NOT enqueued. assets/js/install.js inserts it only
+ * when the document contains .pwa-landing (ARCHITECTURE §3/R5, docs/studio/
+ * phase4.md). A page without a landing page therefore requests exactly the rc.2
+ * assets. The markup is readable without this file: headings, paragraphs, lists,
+ * <details> and width/height-sized images are all in the HTML.
+ *
+ * The design is theme-neutral: fonts and text colour are inherited, surfaces are
+ * mixed from currentColor, and light/dark follow prefers-color-scheme. Only the
+ * layout, spacing and the screenshot gallery are defined here; the install
+ * button keeps its install.css styling (which is always loaded).
+ */
+
+.pwa-landing {
+  box-sizing: border-box;
+  display: grid;
+  gap: clamp(1.25rem, 3vw, 2.25rem);
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-block: clamp(1rem, 3vw, 2rem);
+  color: inherit;
+  color-scheme: light dark;
+  font: inherit;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.pwa-landing *,
+.pwa-landing *::before,
+.pwa-landing *::after { box-sizing: border-box; }
+
+.pwa-landing h2,
+.pwa-landing h3 { margin: 0; line-height: 1.2; text-wrap: balance; }
+
+.pwa-landing h2 { font-size: clamp(1.6rem, 3.6vw, 2.5rem); letter-spacing: -0.01em; }
+.pwa-landing h3 { font-size: clamp(1.05rem, 1.8vw, 1.3rem); }
+
+.pwa-landing p { margin: 0; }
+.pwa-landing ul { margin: 0; padding: 0; list-style-position: inside; }
+.pwa-landing a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+
+.pwa-landing__hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(1rem, 2.5vw, 1.75rem);
+}
+
+.pwa-landing__icon {
+  flex: 0 0 auto;
+  width: clamp(72px, 12vw, 112px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 22%;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.pwa-landing__summary { display: grid; gap: 0.6rem; min-width: 0; flex: 1 1 20rem; }
+.pwa-landing__lede { max-width: 42rem; font-size: clamp(1rem, 1.5vw, 1.15rem); }
+
+.pwa-landing__meta { font-size: 0.95rem; }
+.pwa-landing__home { opacity: 0.85; }
+
+.pwa-landing__install {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 0.25rem;
+}
+
+/* The install action is the shared rc.2 markup (install.css); this only makes
+   the admin draft preview look like the public page without that stylesheet. */
+.pwa-landing .pwa-install {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 2px solid #184dab;
+  border-radius: 0.4rem;
+  background: #184dab;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pwa-landing__continue { display: none; font-weight: 600; }
+
+.pwa-landing__gallery {
+  display: grid;
+  grid-auto-flow: column;
+  /* One screenshot card per column, sized by the viewport rather than stretched
+     to the container: a single mobile screenshot must not become a billboard. */
+  grid-auto-columns: clamp(13rem, 22vw, 16rem);
+  justify-content: start;
+  gap: clamp(0.75rem, 1.6vw, 1.25rem);
+  margin: 0;
+  padding: 0.25rem 0 0.75rem;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: inline mandatory;
+}
+
+.pwa-landing__gallery[data-pwa-group="desktop"] { grid-auto-columns: clamp(16rem, 30vw, 24rem); }
+.pwa-landing__gallery li { scroll-snap-align: start; }
+.pwa-landing__gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.9rem;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+.pwa-landing__shots { display: grid; gap: 0.9rem; }
+
+.pwa-landing__benefits ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.6rem 1.25rem;
+  margin-top: 0.75rem;
+  list-style: none;
+}
+
+.pwa-landing__benefits li {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+.pwa-landing__about,
+.pwa-landing__prose { display: grid; gap: 0.6rem; }
+.pwa-landing__about p { max-width: 44rem; }
+
+.pwa-landing__help,
+.pwa-landing__faq details {
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  background: color-mix(in srgb, currentColor 3%, transparent);
+}
+
+.pwa-landing__help summary,
+.pwa-landing__faq summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* display:flex drops the native disclosure marker in Chromium and Safari, so a
+   visible chevron is part of the control rather than an assumed affordance. */
+.pwa-landing__help summary::after,
+.pwa-landing__faq summary::after {
+  content: "";
+  margin-inline-start: auto;
+  width: 0.55em;
+  height: 0.55em;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: rotate(45deg);
+  flex: 0 0 auto;
+  transition: transform 0.15s ease;
+}
+
+.pwa-landing__help[open] summary::after,
+.pwa-landing__faq details[open] summary::after { transform: rotate(225deg); }
+
+.pwa-landing__help ul { display: grid; gap: 0.5rem; margin-block: 0.5rem 0.25rem; }
+.pwa-landing__help li { max-width: 46rem; }
+.pwa-landing__help-intro { max-width: 46rem; opacity: 0.85; }
+
+.pwa-landing__faq { display: grid; gap: 0.5rem; }
+.pwa-landing__faq p { margin-block: 0.35rem 0.25rem; }
+
+.pwa-landing__support a { font-weight: 600; }
+
+.pwa-landing__qr { margin: 0; display: grid; gap: 0.5rem; justify-items: start; }
+.pwa-landing__qr-image { width: min(100%, 13rem); }
+.pwa-landing__qr-image svg { display: block; width: 100%; height: auto; }
+.pwa-landing__qr figcaption { font-size: 0.9rem; opacity: 0.85; }
+
+/* Install actions are pointless once the site runs as an installed app; the
+   continue link replaces them without any JavaScript. */
+@media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
+  .pwa-landing .pwa-install-wrap,
+  .pwa-landing__install .pwa-install-wrap { display: none !important; }
+  .pwa-landing__continue { display: inline-flex; }
+}
+
+/* Dark scheme: the landing page gets its own dark surface because many themes
+   only offer one colour scheme. The install button keeps the shared brand
+   colours (white on #184dab), which pass AA on both surfaces. */
+@media (prefers-color-scheme: dark) {
+  .pwa-landing {
+    color: #e9edf2;
+    background: #15171c;
+    border: 1px solid #2a2f38;
+    border-radius: 1rem;
+    padding: clamp(1.1rem, 3vw, 2rem);
+  }
+  .pwa-landing__gallery img { background: #1d2027; border-color: #303642; }
+  .pwa-landing__benefits li,
+  .pwa-landing__help,
+  .pwa-landing__faq details {
+    background: #1b1e25;
+    border-color: #303642;
+  }
+  .pwa-landing__install--quiet { border-top-color: #303642; }
+  .pwa-landing .pwa-install { color: #fff; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-landing { scroll-behavior: auto; }
+  .pwa-landing * { transition: none !important; animation: none !important; }
+}
+
+/* Editorial: typography-first, a narrow measure and a quiet install section. */
+.pwa-landing--editorial { max-width: 60rem; }
+.pwa-landing--editorial .pwa-landing__hero { align-items: flex-start; }
+.pwa-landing--editorial .pwa-landing__title {
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.pwa-landing--editorial .pwa-landing__lede { max-width: 38rem; font-size: clamp(1.1rem, 2vw, 1.4rem); }
+.pwa-landing--editorial .pwa-landing__prose p { max-width: 40rem; white-space: pre-line; }
+.pwa-landing__install--quiet {
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+
+/* Mobile: the gallery becomes one card per row and the hero stacks cleanly. */
+@media (max-width: 480px) {
+  .pwa-landing__hero { align-items: flex-start; }
+  .pwa-landing__gallery { grid-auto-columns: minmax(0, 82vw); }
+  .pwa-landing__gallery[data-pwa-group="desktop"] { grid-auto-columns: minmax(0, 82vw); }
+}
+
+/* ---------------------------------------------------------------------------
+ * Admin "Landing page" tab. These rules only match inside #pwa-landing-admin, so
+ * the public stylesheet stays scoped to .pwa-landing on the front end.
+ * ------------------------------------------------------------------------- */
+
+#pwa-landing-admin .pwa-landing-layout {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@media (min-width: 1100px) {
+  #pwa-landing-admin .pwa-landing-layout {
+    grid-template-columns: minmax(0, 620px) minmax(0, 1fr);
+  }
+}
+
+#pwa-landing-admin .pwa-landing-controls,
+#pwa-landing-admin .pwa-landing-preview-pane { min-width: 0; }
+
+#pwa-landing-admin .pwa-landing-templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 8px;
+  margin: 1rem 0;
+  padding: 0;
+  border: 0;
+}
+
+#pwa-landing-admin .pwa-landing-templates > legend { font-weight: 600; padding: 0; }
+
+#pwa-landing-admin .pwa-template-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid #dcdcde;
+  border-radius: 6px;
+  cursor: pointer;
+  min-width: 0;
+  background: #fff;
+}
+
+#pwa-landing-admin .pwa-template-option:has(input:checked) {
+  border-color: #184dab;
+  box-shadow: inset 0 0 0 1px #184dab;
+}
+
+#pwa-landing-admin .pwa-template-text {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+#pwa-landing-admin .pwa-template-text strong { font-weight: 650; }
+#pwa-landing-admin .pwa-template-text span { font-size: 0.8rem; line-height: 1.35; }
+
+#pwa-landing-admin .pwa-landing-thumb {
+  position: relative;
+  flex: 0 0 auto;
+  width: 54px;
+  height: 42px;
+  border: 1px solid #a7aaad;
+  border-radius: 4px;
+  background: #f6f7f9;
+  overflow: hidden;
+}
+
+#pwa-landing-admin .pwa-landing-thumb::before,
+#pwa-landing-admin .pwa-landing-thumb::after {
+  content: "";
+  position: absolute;
+  background: #184dab;
+  border-radius: 2px;
+}
+
+#pwa-landing-admin .pwa-landing-thumb-minimal::before { inset: 8px 26px 22px 8px; }
+#pwa-landing-admin .pwa-landing-thumb-minimal::after { inset: 22px 8px 10px 26px; border-radius: 3px; }
+#pwa-landing-admin .pwa-landing-thumb-showcase::before { inset: 6px 8px 26px 8px; }
+#pwa-landing-admin .pwa-landing-thumb-showcase::after { inset: 28px 8px 8px 8px; opacity: .55; }
+#pwa-landing-admin .pwa-landing-thumb-editorial::before { inset: 8px 8px 24px 8px; border-radius: 0; }
+#pwa-landing-admin .pwa-landing-thumb-editorial::after { inset: 30px 18px 12px 8px; border-radius: 0; opacity: .55; }
+
+#pwa-landing-admin .pwa-landing-faq { border: 0; padding: 0; margin: 1rem 0; }
+#pwa-landing-admin .pwa-landing-faq > legend { font-weight: 600; }
+#pwa-landing-admin .pwa-landing-faq-row {
+  position: relative;
+  padding: 0.4rem 0.6rem;
+  margin-block: 0.5rem;
+  border: 1px solid #dcdcde;
+  border-radius: 8px;
+  background: #fff;
+}
+#pwa-landing-admin .pwa-landing-faq-row .pwa-form-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+#pwa-landing-admin .pwa-landing-faq-row .pwa-benefit-actions { display: flex; gap: 4px; margin-block-start: 0.3rem; }
+
+#pwa-landing-admin .pwa-landing-page-tools {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  border: 1px solid #dcdcde;
+  border-radius: 8px;
+  background: #f6f7f7;
+}
+
+#pwa-landing-admin .pwa-landing-page-tools .pwa-toolbar { flex-wrap: wrap; }
+#pwa-landing-admin #pwa-landing-page-status { margin: 0; }
+#pwa-landing-admin #pwa-landing-page-status[data-state="ok"] { color: #146c43; }
+#pwa-landing-admin #pwa-landing-page-status[data-state="warn"] { color: #8a4b00; }
+#pwa-landing-admin #pwa-landing-page-status[data-state="error"] { color: #b32d2e; }
+
+#pwa-landing-admin .pwa-landing-preview-pane {
+  padding: 0.9rem;
+  border: 1px solid #dcdcde;
+  border-radius: 8px;
+  background: #f6f7f7;
+}
+
+#pwa-landing-admin .pwa-landing-preview-head h3 { margin: 0; }
+#pwa-landing-admin .pwa-landing-preview-head p { margin: 0.3rem 0 0.7rem; }
+
+#pwa-landing-admin .pwa-landing-preview {
+  max-height: 78vh;
+  overflow: auto;
+  padding: clamp(12px, 2vw, 24px);
+  border: 1px solid #dcdcde;
+  border-radius: 8px;
+  background: #fff;
+}
+
+#pwa-landing-admin .pwa-landing-preview[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  #pwa-landing-admin .pwa-landing-preview { scroll-behavior: auto; }
+}

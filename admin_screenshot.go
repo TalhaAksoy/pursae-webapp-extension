@@ -129,6 +129,78 @@ func appendDraftScreenshot(c config.Config, group, src, mime, label string, widt
 	return c, ""
 }
 
+// MaxShotItems bounds one ordered "add all" request. The published limits are
+// 5 mobile + 8 desktop screenshots; the transport cap is only a little above
+// that so a malformed request is refused before any validation work.
+const MaxShotItems = 16
+
+// shotItemsField carries the ordered batch list. It is a JSON array of
+// shotItem values, validated one by one in the order the browser exported them.
+const shotItemsField = "pwa_shot_items"
+
+// shotItem is one exported image of an ordered batch request.
+type shotItem struct {
+	Group  string `json:"group"`
+	Src    string `json:"src"`
+	Mime   string `json:"mime"`
+	Width  int    `json:"width"`
+	Height int    `json:"height"`
+	Label  string `json:"label"`
+}
+
+// shotRejection is one refused batch item. The page reports the index, the
+// label the administrator saw and the same localized reason the single-add path
+// uses, so a batch can never fail silently.
+type shotRejection struct {
+	Index int
+	Label string
+	Code  string
+}
+
+// parseShotItems decodes the hidden ordered batch list. Anything that is not
+// exactly one JSON array, is oversized or is empty is refused without touching
+// storage.
+func parseShotItems(raw string) ([]shotItem, error) {
+	if strings.TrimSpace(raw) == "" {
+		return nil, errShotPayload
+	}
+	if len(raw) > maxShotPayloadBytes {
+		return nil, errShotPayload
+	}
+	dec := json.NewDecoder(strings.NewReader(raw))
+	var list []shotItem
+	if err := dec.Decode(&list); err != nil {
+		return nil, errShotPayload
+	}
+	var tail any
+	if err := dec.Decode(&tail); err != io.EOF {
+		return nil, errShotPayload
+	}
+	if len(list) == 0 || len(list) > MaxShotItems {
+		return nil, errShotPayload
+	}
+	return list, nil
+}
+
+// appendDraftScreenshots applies one ordered batch to the core DRAFT. Items are
+// validated in request order against the candidate state, so group limits and
+// the one-aspect-ratio-per-group rule see the earlier items exactly as the
+// published manifest will. Every rejection is collected (a refused item is
+// skipped while the rest are still checked), but the caller writes nothing when
+// the list is non-empty: the request is all-or-nothing.
+func appendDraftScreenshots(c config.Config, items []shotItem, site string) (config.Config, []shotRejection) {
+	var rejects []shotRejection
+	for i, item := range items {
+		next, code := appendDraftScreenshot(c, item.Group, item.Src, item.Mime, item.Label, item.Width, item.Height, site)
+		if code != "" {
+			rejects = append(rejects, shotRejection{Index: i, Label: item.Label, Code: code})
+			continue
+		}
+		c = next
+	}
+	return c, rejects
+}
+
 // shotPreset is one offered output size. The list mirrors
 // assets/js/screenshot-layout.js; the custom size path accepts anything the
 // validator allows.
@@ -269,6 +341,11 @@ func shotStrings(l translator) map[string]string {
 		"apply":             l("Apply template and style to selected", "Şablon ve stili seçilenlere uygula"),
 		"select_all":        l("Select all designs", "Tüm tasarımları seç"),
 		"batch":             l("Batch export selected", "Seçilenleri toplu dışa aktar"),
+		"batch_add":         l("Add all to draft screenshots", "Tümünü taslak ekran görüntülerine ekle"),
+		"batch_add_hint":    l("Exports each selected design, uploads it to the Media Library, then adds all of them in this order in one save. If any item fails, nothing is added.", "Seçilen her tasarımı dışa aktarır, Medya Kitaplığı’na yükler ve hepsini bu sırayla tek seferde ekler. Herhangi bir öğe başarısız olursa hiçbiri eklenmez."),
+		"batch_uploading":   l("Uploading item {n} of {total}…", "{total} öğeden {n}. yükleniyor…"),
+		"batch_add_done":    l("Uploaded {ok} screenshots in batch order. Saving them in one request…", "{ok} ekran görüntüsü toplu işlem sırasıyla yüklendi. Tek istekle kaydediliyor…"),
+		"batch_add_failed":  l("The batch could not be uploaded completely, so nothing was added. The downloaded files are unchanged.", "Toplu işlem tamamen yüklenemediği için hiçbir şey eklenmedi. İndirilen dosyalar değişmedi."),
 		"cancel":            l("Cancel", "İptal"),
 		"undo":              l("Undo", "Geri al"),
 		"redo":              l("Redo", "Yinele"),
@@ -358,7 +435,7 @@ func shotDesignerPayloadFor(st studio.State, c config.Config, site string, l tra
 // renders the shell, the no-JavaScript notice, the saved-design list and the
 // hidden payload, so what is stored is always visible and the form round-trips
 // without JavaScript.
-func (u *adminUI) shotDesigner(st studio.State, issues []studio.FieldError, saved, added bool) {
+func (u *adminUI) shotDesigner(st studio.State, issues []studio.FieldError, saved, added, batchAdded bool) {
 	l := u.l
 	payload := shotDesignerPayloadFor(st, u.siteConfig, u.site, l)
 	raw, _ := json.Marshal(payload)
@@ -374,6 +451,9 @@ func (u *adminUI) shotDesigner(st studio.State, issues []studio.FieldError, save
 	}
 	if added {
 		u.w(`<div role="status" class="pwa-alert"><p>` + u.say("Screenshot added to the draft. Publish to include it in the manifest.", "Ekran görüntüsü taslağa eklendi. Manifeste dahil etmek için yayımlayın.") + `</p></div>`)
+	}
+	if batchAdded {
+		u.w(`<div role="status" class="pwa-alert"><p>` + u.say("Screenshots added to the draft in batch order. Publish to include them in the manifest.", "Ekran görüntüleri toplu işlem sırasıyla taslağa eklendi. Manifeste dahil etmek için yayımlayın.") + `</p></div>`)
 	}
 	if len(issues) > 0 {
 		u.w(`<div role="alert" class="pwa-alert pwa-error"><h3>` + u.say("Screenshot designer needs attention", "Ekran görüntüsü tasarımcısında düzeltilmesi gerekenler") + `</h3><p>` + u.say("Nothing was saved. Fix the fields marked below, then save again.", "Hiçbir şey kaydedilmedi. Aşağıda işaretli alanları düzeltip yeniden kaydedin.") + `</p><ul>`)
@@ -412,6 +492,10 @@ func (u *adminUI) shotDesigner(st studio.State, issues []studio.FieldError, save
 	u.w(`<p class="pwa-muted" id="pwa-shot-batch-status" role="status" aria-live="polite"></p>`)
 	u.w(`<div class="pwa-toolbar"><button type="button" class="button button-primary" id="pwa-shot-export" hidden>` + u.say("Export image", "Görseli dışa aktar") + `</button><button type="button" class="button" id="pwa-shot-download" hidden disabled>` + u.say("Download", "İndir") + `</button><button type="button" class="button" id="pwa-shot-upload" hidden disabled>` + u.say("Save to Media Library", "Medya Kitaplığı’na kaydet") + `</button></div>`)
 	u.w(`<a id="pwa-shot-attachment" hidden target="_blank" rel="noopener"></a>`)
+	// The batch buttons are built by the browser script (they need the saved-design
+	// grid). The ordered list and its submitter live here so the whole batch is one
+	// normal form POST with the core revision already on the page.
+	u.w(`<textarea hidden name="` + shotItemsField + `" id="` + shotItemsField + `"></textarea><button type="submit" hidden name="pwa_action" value="add_screenshots" id="pwa-shot-add-items-submit">` + u.say("Add all to draft screenshots", "Tümünü taslak ekran görüntülerine ekle") + `</button>`)
 	u.w(`<div class="pwa-shot-add"><label for="pwa-shot-group">` + u.say("Form factor", "Form faktörü") + `</label><select id="pwa-shot-group"><option value="mobile">` + u.say("Mobile / narrow", "Mobil / dar") + `</option><option value="desktop">` + u.say("Desktop / wide", "Masaüstü / geniş") + `</option></select><label for="pwa-shot-label">` + u.say("Screenshot label", "Ekran görüntüsü etiketi") + `</label><input type="text" id="pwa-shot-label" maxlength="100"><button type="submit" class="button" name="pwa_action" value="add_screenshot" id="pwa-shot-add" hidden>` + u.say("Add to draft screenshots", "Taslak ekran görüntülerine ekle") + `</button><p class="pwa-muted" id="pwa-shot-add-status" role="status"></p></div>`)
 	// Hidden fields the Add action posts. The browser fills them from the
 	// exported Blob's read-back size and MIME, never from the preset settings.

@@ -102,8 +102,8 @@ func TestScreenshotDesignerTabRendersShellAndPayload(t *testing.T) {
 			t.Fatalf("screenshot designer tab is missing %q", want)
 		}
 	}
-	if got := strings.Count(markup, `class="pwa-tab"`); got != 8 {
-		t.Fatalf("%d tab buttons, want 8", got)
+	if got := strings.Count(markup, `class="pwa-tab"`); got != 9 {
+		t.Fatalf("%d tab buttons, want 9", got)
 	}
 	if !strings.Contains(markup, `aria-current="page">Screenshot designer`) {
 		t.Fatal("screenshot designer tab is not marked current")
@@ -445,5 +445,160 @@ func TestAddGeneratedScreenshotRejectsStaleCoreRevision(t *testing.T) {
 	after, _ := h.Option(settingsKey)
 	if string(before) != string(after) {
 		t.Fatal("stale add form rewrote the core state")
+	}
+}
+
+func batchShotForm(t *testing.T, markup string, items []shotItem) map[string]string {
+	t.Helper()
+	raw, err := json.Marshal(items)
+	if err != nil {
+		t.Fatal(err)
+	}
+	form := map[string]string{
+		"pwa_step":     "7",
+		"pwa_action":   "add_screenshots",
+		"pwa_revision": fieldFrom(markup, "pwa_revision"),
+		shotItemsField: string(raw),
+	}
+	if form["pwa_revision"] == "" {
+		t.Fatal("batch form is missing the core revision")
+	}
+	return form
+}
+
+func TestAddScreenshotBatchPreservesOrderAndKeepsPublishedIntact(t *testing.T) {
+	h := wpgotest.New(t)
+	h.SetOption("home", "https://example.test")
+	core := publishedCore(t)
+	raw, _ := json.Marshal(core)
+	h.SetOption(settingsKey, json.RawMessage(raw))
+	beforeManifest := head(wpgo.Context{}, "", nil)
+	user := &wpgo.User{Caps: []string{"manage_options"}}
+	markup := shotDesignerPage(t, h, shotsStep)
+	items := []shotItem{
+		{Group: "mobile", Src: "/wp-content/uploads/batch-01.png", Mime: "image/png", Width: 720, Height: 1280, Label: "First"},
+		{Group: "desktop", Src: "/wp-content/uploads/batch-02.png", Mime: "image/png", Width: 1280, Height: 720, Label: "Second"},
+		{Group: "mobile", Src: "/wp-content/uploads/batch-03.png", Mime: "image/png", Width: 720, Height: 1280, Label: "Third"},
+	}
+	res := admin(wpgo.Context{}, wpgo.AdminRequest{User: user, Method: "POST", Form: batchShotForm(t, markup, items)})
+	if len(res.Notices) != 1 || res.Notices[0].Type != "success" || !strings.Contains(res.Notices[0].Message, "batch order") {
+		t.Fatalf("batch notices = %#v", res.Notices)
+	}
+	s, err := load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The batch order is the request order inside each group: existing first,
+	// then item 1 and item 3 for mobile, item 2 for desktop.
+	wantMobile := []string{"/wp-content/uploads/m1.png", "/wp-content/uploads/batch-01.png", "/wp-content/uploads/batch-03.png"}
+	if len(s.Draft.Mobile) != len(wantMobile) {
+		t.Fatalf("draft mobile = %#v", s.Draft.Mobile)
+	}
+	for i, src := range wantMobile {
+		if s.Draft.Mobile[i].Src != src {
+			t.Fatalf("draft mobile[%d] = %q, want %q", i, s.Draft.Mobile[i].Src, src)
+		}
+	}
+	if len(s.Draft.Desktop) != 1 || s.Draft.Desktop[0].Src != "/wp-content/uploads/batch-02.png" {
+		t.Fatalf("draft desktop = %#v", s.Draft.Desktop)
+	}
+	if len(s.Live.Mobile) != 1 || len(s.Live.Desktop) != 0 {
+		t.Fatalf("published screenshots changed: %#v %#v", s.Live.Mobile, s.Live.Desktop)
+	}
+	if got := head(wpgo.Context{}, "", nil); got != beforeManifest {
+		t.Fatalf("published head changed before Publish:\n got %q\nwant %q", got, beforeManifest)
+	}
+	if _, found := h.Option(studio.OptionKey); found {
+		t.Fatal("batch add wrote the Studio option")
+	}
+}
+
+func TestAddScreenshotBatchIsAllOrNothing(t *testing.T) {
+	h := wpgotest.New(t)
+	h.SetOption("home", "https://example.test")
+	core := publishedCore(t)
+	raw, _ := json.Marshal(core)
+	h.SetOption(settingsKey, json.RawMessage(raw))
+	before, _ := h.Option(settingsKey)
+	user := &wpgo.User{Caps: []string{"manage_options"}}
+	markup := shotDesignerPage(t, h, shotsStep)
+	items := []shotItem{
+		{Group: "mobile", Src: "/wp-content/uploads/ok.png", Mime: "image/png", Width: 720, Height: 1280, Label: "Fine"},
+		{Group: "mobile", Src: "https://evil.test/x.png", Mime: "image/png", Width: 720, Height: 1280, Label: "External"},
+	}
+	res := admin(wpgo.Context{}, wpgo.AdminRequest{User: user, Method: "POST", Form: batchShotForm(t, markup, items)})
+	if !strings.Contains(res.HTML, "none of them were added") || !strings.Contains(res.HTML, "Screenshot 2 (External)") {
+		t.Fatalf("per-item rejection missing: %.600s", res.HTML)
+	}
+	for _, n := range res.Notices {
+		if n.Type == "success" {
+			t.Fatalf("rejected batch reported success: %#v", n)
+		}
+	}
+	after, _ := h.Option(settingsKey)
+	if string(before) != string(after) {
+		t.Fatal("rejected batch rewrote the core state")
+	}
+}
+
+func TestAddScreenshotBatchRejectsGroupRatioConflict(t *testing.T) {
+	h := wpgotest.New(t)
+	h.SetOption("home", "https://example.test")
+	core := publishedCore(t)
+	raw, _ := json.Marshal(core)
+	h.SetOption(settingsKey, json.RawMessage(raw))
+	before, _ := h.Option(settingsKey)
+	user := &wpgo.User{Caps: []string{"manage_options"}}
+	markup := shotDesignerPage(t, h, shotsStep)
+	// 720x1280 then 1280x720 in the same group: the second would break the
+	// one-aspect-ratio-per-group rule, so the whole batch is refused.
+	items := []shotItem{
+		{Group: "mobile", Src: "/wp-content/uploads/a.png", Mime: "image/png", Width: 720, Height: 1280, Label: "A"},
+		{Group: "mobile", Src: "/wp-content/uploads/b.png", Mime: "image/png", Width: 1280, Height: 720, Label: "B"},
+	}
+	res := admin(wpgo.Context{}, wpgo.AdminRequest{User: user, Method: "POST", Form: batchShotForm(t, markup, items)})
+	if !strings.Contains(res.HTML, "Screenshot 2 (B)") || !strings.Contains(res.HTML, "aspect ratio does not match") {
+		t.Fatalf("ratio rejection missing: %.600s", res.HTML)
+	}
+	after, _ := h.Option(settingsKey)
+	if string(before) != string(after) {
+		t.Fatal("rejected batch rewrote the core state")
+	}
+}
+
+func TestAddScreenshotBatchRejectsMalformedPayload(t *testing.T) {
+	for _, payload := range []string{"", "null", "{}", "[]", `{"group":"mobile"}`, strings.Repeat("x", maxShotPayloadBytes+1)} {
+		h := wpgotest.New(t)
+		h.SetOption("home", "https://example.test")
+		raw, _ := json.Marshal(publishedCore(t))
+		h.SetOption(settingsKey, json.RawMessage(raw))
+		before, _ := h.Option(settingsKey)
+		markup := shotDesignerPage(t, h, shotsStep)
+		form := batchShotForm(t, markup, []shotItem{{Group: "mobile", Src: "/wp-content/uploads/x.png", Mime: "image/png", Width: 720, Height: 1280}})
+		form[shotItemsField] = payload
+		admin(wpgo.Context{}, wpgo.AdminRequest{User: &wpgo.User{Caps: []string{"manage_options"}}, Method: "POST", Form: form})
+		after, _ := h.Option(settingsKey)
+		if string(before) != string(after) {
+			t.Fatalf("malformed payload %q rewrote the core state", payload)
+		}
+	}
+}
+
+func TestAddScreenshotBatchRejectsStaleCoreRevision(t *testing.T) {
+	h := wpgotest.New(t)
+	h.SetOption("home", "https://example.test")
+	raw, _ := json.Marshal(publishedCore(t))
+	h.SetOption(settingsKey, json.RawMessage(raw))
+	before, _ := h.Option(settingsKey)
+	markup := shotDesignerPage(t, h, shotsStep)
+	form := batchShotForm(t, markup, []shotItem{{Group: "mobile", Src: "/wp-content/uploads/x.png", Mime: "image/png", Width: 720, Height: 1280}})
+	form["pwa_revision"] = "stale"
+	res := admin(wpgo.Context{}, wpgo.AdminRequest{User: &wpgo.User{Caps: []string{"manage_options"}}, Method: "POST", Form: form})
+	if !strings.Contains(res.HTML, "another tab or session") {
+		t.Fatal("stale batch form was not rejected")
+	}
+	after, _ := h.Option(settingsKey)
+	if string(before) != string(after) {
+		t.Fatal("stale batch form rewrote the core state")
 	}
 }

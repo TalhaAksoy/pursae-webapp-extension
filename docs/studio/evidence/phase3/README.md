@@ -6,12 +6,13 @@ Nothing here is hand-typed: the counts come from the recorded log.
 
 | File | What it is |
 | --- | --- |
-| `studio-screenshot-browser.log` | stdout+stderr of `node tests/studio-screenshot-browser.mjs`, scrubbed by `scripts/run-evidence.sh` (36 checks, exit 0) |
+| `studio-screenshot-browser.log` | stdout+stderr of `node tests/studio-screenshot-browser.mjs`, scrubbed by `scripts/run-evidence.sh` (39 checks, exit 0) |
 | `studio-screenshot-browser.result.json` | exact command, UTC start/end, observed exit code, note |
 | `live-prerequisite.log` | `tests/live.py` output that publishes the clean app state before the browser run |
 | `exports/*.png|jpg` | real files downloaded through the designer: every template at 720×1280 and 1280×720, one JPEG, and the ordered batch of three |
 | `screens/admin-shot-designer-1440.png`, `-1440-preview.png`, `-1024.png`, `-768.png`, `-390.png` | the admin designer at four widths (controls, preview and tab strip; no horizontal overflow) |
 | `screens/admin-shot-designer-batch.png` | the saved-design grid with three rendered thumbnails and the batch controls |
+| `screens/admin-shot-designer-batch-add.png` | the page after the ordered batch add (draft order kept, manifest untouched) |
 
 Reproduce:
 
@@ -33,19 +34,19 @@ ends.
 ## Measured files
 
 ```
-pure-mobile-720.png        720x1280  PNG  357636 B  (srgba, fully opaque)
-pure-desktop-720.png      1280x720   PNG  795293 B
-device-mobile-720.png      720x1280  PNG  329654 B
-device-desktop-720.png    1280x720   PNG  456428 B
-feature-mobile-720.png     720x1280  PNG  479243 B
-feature-desktop-720.png   1280x720   PNG  799056 B
-split-mobile-720.png       720x1280  PNG  449412 B
-split-desktop-720.jpg     1280x720   JPEG  39891 B  (srgb, no alpha)
+pure-mobile-720.png        720x1280  PNG  322923 B  (opaque)
+pure-desktop-720.png      1280x720   PNG  455695 B
+device-mobile-720.png      720x1280  PNG  329831 B
+device-desktop-720.png    1280x720   PNG  456163 B
+feature-mobile-720.png     720x1280  PNG  394278 B
+feature-desktop-720.png   1280x720   PNG  466155 B
+split-mobile-720.png       720x1280  PNG  375323 B
+split-desktop-720.jpg     1280x720   JPEG  38753 B  (srgb, no alpha)
 fullbleed-mobile-720.png   720x1280  PNG   45989 B
 fullbleed-desktop-720.png 1280x720   PNG   43698 B
-batch-01-design-1.png      720x1280  PNG  534065 B
-batch-02-design-2.png     1280x720   PNG  878629 B
-batch-03-design-3.png     1080x1920  PNG  806897 B
+batch-01-design-1.png      720x1280  PNG  511653 B
+batch-02-design-2.png     1280x720   PNG  552493 B
+batch-03-design-3.png     1080x1920  PNG  765980 B
 ```
 
 The log records the exact magic-byte/dimension/channel assertions, the Turkish

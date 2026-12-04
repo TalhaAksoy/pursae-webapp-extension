@@ -85,12 +85,28 @@ type studioPayload struct {
 	Strings   studioStrings    `json:"strings"`
 }
 
+// manualStrings is the single source of the per-platform install instructions:
+// the public JSON island and the server-rendered landing page both read it. The
+// browser never invents its own wording.
+func manualStrings() map[string]string {
+	manual := func(en, turkish string) string { return wpgo.T(locale(en, turkish)) }
+	return map[string]string{
+		"android_chrome":   manual(`In Chrome, open the menu (⋮) and choose "Add to Home screen" or "Install app".`, `Chrome’da menüyü (⋮) açıp "Ana ekrana ekle" veya "Uygulamayı yükle" seçeneğini kullanın.`),
+		"samsung_internet": manual(`In Samsung Internet, open the menu and choose "Add page to" → "Home screen".`, `Samsung Internet’te menüyü açıp "Sayfayı ekle" → "Ana ekran" seçeneğini kullanın.`),
+		"desktop_chrome":   manual(`Use the install icon in the address bar, or Chrome’s menu → "Install…".`, `Adres çubuğundaki yükleme simgesini veya Chrome menüsü → "Yükle…" seçeneğini kullanın.`),
+		"edge":             manual(`Use the install icon in the address bar, or Edge’s menu → "Apps" → "Install this site as an app".`, `Adres çubuğundaki yükleme simgesini veya Edge menüsü → "Uygulamalar" → "Bu siteyi uygulama olarak yükle" seçeneğini kullanın.`),
+		"ios_safari":       manual(`In Safari, tap Share, then "Add to Home Screen" and confirm. Safari cannot open this dialog for you.`, `Safari’de Paylaş’a dokunup "Ana Ekrana Ekle" seçeneğini kullanın ve onaylayın. Safari bu pencereyi sizin yerinize açamaz.`),
+		"mac_safari":       manual(`In supported Safari versions, choose File → "Add to Dock".`, `Destekleyen Safari sürümlerinde Dosya → "Dock’a Ekle" seçeneğini kullanın.`),
+		"firefox":          manual(`Firefox does not install websites here; bookmark the page or use a Chromium browser.`, `Firefox burada web sitelerini yüklemez; sayfayı yer imlerine ekleyin veya Chromium tabanlı bir tarayıcı kullanın.`),
+		"other":            manual(`Open your browser menu and look for an install or "Add to Home screen" option.`, `Tarayıcı menünüzü açıp yükleme veya "Ana ekrana ekle" seçeneğini arayın.`),
+	}
+}
+
 // publicStrings holds the public UI catalogue in the site language. The values
 // still go through wpgo.T so a translation plugin can override them; the
 // browser receives exactly one localised set (ARCHITECTURE §10.7).
 func publicStrings() studioStrings {
 	pick := func(en, turkish string) string { return langs(en, turkish) }
-	manual := func(en, turkish string) string { return wpgo.T(locale(en, turkish)) }
 	return studioStrings{
 		Install:     pick("Install app", "Uygulamayı yükle"),
 		NotNow:      pick("Not now", "Şimdi değil"),
@@ -107,16 +123,7 @@ func publicStrings() studioStrings {
 		Installed:  pick("Installed. Open the app from your home screen or app list.", "Yüklendi. Uygulamayı ana ekranınızdan veya uygulama listesinden açın."),
 		PrevShot:   pick("Previous screenshot", "Önceki ekran görüntüsü"),
 		NextShot:   pick("Next screenshot", "Sonraki ekran görüntüsü"),
-		Manual: map[string]string{
-			"android_chrome":   manual(`In Chrome, open the menu (⋮) and choose "Add to Home screen" or "Install app".`, `Chrome’da menüyü (⋮) açıp "Ana ekrana ekle" veya "Uygulamayı yükle" seçeneğini kullanın.`),
-			"samsung_internet": manual(`In Samsung Internet, open the menu and choose "Add page to" → "Home screen".`, `Samsung Internet’te menüyü açıp "Sayfayı ekle" → "Ana ekran" seçeneğini kullanın.`),
-			"desktop_chrome":   manual(`Use the install icon in the address bar, or Chrome’s menu → "Install…".`, `Adres çubuğundaki yükleme simgesini veya Chrome menüsü → "Yükle…" seçeneğini kullanın.`),
-			"edge":             manual(`Use the install icon in the address bar, or Edge’s menu → "Apps" → "Install this site as an app".`, `Adres çubuğundaki yükleme simgesini veya Edge menüsü → "Uygulamalar" → "Bu siteyi uygulama olarak yükle" seçeneğini kullanın.`),
-			"ios_safari":       manual(`In Safari, tap Share, then "Add to Home Screen" and confirm. Safari cannot open this dialog for you.`, `Safari’de Paylaş’a dokunup "Ana Ekrana Ekle" seçeneğini kullanın ve onaylayın. Safari bu pencereyi sizin yerinize açamaz.`),
-			"mac_safari":       manual(`In supported Safari versions, choose File → "Add to Dock".`, `Destekleyen Safari sürümlerinde Dosya → "Dock’a Ekle" seçeneğini kullanın.`),
-			"firefox":          manual(`Firefox does not install websites here; bookmark the page or use a Chromium browser.`, `Firefox burada web sitelerini yüklemez; sayfayı yer imlerine ekleyin veya Chromium tabanlı bir tarayıcı kullanın.`),
-			"other":            manual(`Open your browser menu and look for an install or "Add to Home screen" option.`, `Tarayıcı menünüzü açıp yükleme veya "Ana ekrana ekle" seçeneğini arayın.`),
-		},
+		Manual:     manualStrings(),
 	}
 }
 

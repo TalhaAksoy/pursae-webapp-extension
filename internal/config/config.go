@@ -358,3 +358,44 @@ func Decode(raw string) (State, error) {
 	}
 	return s, nil
 }
+
+// mailAddress is the strict address pattern for a mailto: support link: one
+// address, no display name, no query parameters and no header injection.
+var mailAddress = regexp.MustCompile(`^[A-Za-z0-9.!#$%&'*+/=?^_` + "`" + `{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$`)
+
+// SupportURL reports whether raw is a safe support/contact link for the landing
+// page: empty (no link), an https URL, an absolute same-origin URL, a
+// same-origin path, or a mailto: with one strict address. javascript:, data:,
+// protocol-relative URLs, userinfo and control characters are refused.
+func SupportURL(raw, home string) bool {
+	if raw == "" {
+		return true
+	}
+	if len(raw) > 512 || !Text(raw, 512) || strings.HasPrefix(raw, "//") {
+		return false
+	}
+	if strings.HasPrefix(strings.ToLower(raw), "mailto:") {
+		address := raw[len("mailto:"):]
+		return !strings.ContainsAny(address, "?#&;") && mailAddress.MatchString(address)
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.User != nil {
+		return false
+	}
+	switch parsed.Scheme {
+	case "":
+		return Internal(raw)
+	case "https":
+		return parsed.Host != "" && !strings.Contains(raw, "\\")
+	case "http":
+		// Plain http is accepted only for the site's own origin (a local or
+		// staging site); an external plain-http link is refused.
+		root, err := url.Parse(home)
+		if err != nil || root.Host == "" || root.Scheme != "http" {
+			return false
+		}
+		return strings.EqualFold(parsed.Host, root.Host)
+	default:
+		return false
+	}
+}
