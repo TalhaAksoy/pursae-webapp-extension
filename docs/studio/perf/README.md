@@ -53,7 +53,7 @@ Files:
 | Load | 16.45 ms | 16.0 ms | 44.85 ms |
 | Main-thread script time | 1.6 ms | 1.6 ms | 8.5 ms |
 | Main-thread task time | 18.25 ms | 17.2 ms | 45.55 ms |
-| CLS median / max | 0.005 / 0.005 | 0.005 / 0.005 | 0.088 / 0.1852 |
+| CLS median / max | 0.005 / 0.005 | 0.005 / 0.005 | 0.088 / 0.1852 (Phase 8a, before the stylesheet fix; after the fix 0.016 / 0.016 — see "CLS after the fix" below and `probe-cls-rc3-allon.json`) |
 
 Page-cache-hit TTFB (`http_timing.py`, warm): sub-millisecond in every variant
 (rc.2 0.064 ms; all off 0.062 ms re-measured on the final candidate; all on

@@ -1,4 +1,4 @@
 f4c8db57b67ceac89994ddced6242c7a0d922f5bb92542ba4423f8fdcbdfedf6  pursae-web-app-0.1.0-rc.3.zip
 2f9244596d6b200282ca2ffb74f007bb51410e1601799dce54e3f6eefc9cd534  rc3-test-signing.pub
-87a84e175d6997b03e32ac4fbdd69729fb6452df96a3a6dbee61236757ddc7e6  plugin.wasm (inside rc.3 zip)
+# plugin.wasm (inside rc.3 zip): 87a84e175d6997b03e32ac4fbdd69729fb6452df96a3a6dbee61236757ddc7e6
 # pursae plugin verify content digest: 96f44fcc64fe0ff5e144d299a22dd885e43191081cac258b769bf4848c264e8b

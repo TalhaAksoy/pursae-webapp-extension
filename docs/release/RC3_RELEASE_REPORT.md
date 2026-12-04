@@ -1,6 +1,9 @@
 # Pursae Web App 0.1.0-rc.3 — Web App Studio release report
 
-**Verdict: RELEASE CANDIDATE — EXTERNAL VERIFICATION REQUIRED**
+**Verdict: RELEASE CANDIDATE — EXTERNAL VERIFICATION REQUIRED** (superseded by rc.4 — see note)
+
+> **Superseded.** After this report was written, two further checks on the tagged rc.3 package found defects: an independent audit of the Screenshot Designer and of the last fix round (shared ImageBitmap closed while cached; native install UI still suppressed on pages where an enabled banner cannot appear; floating banner dead end with the design module off; destructive F4 fallback; JPEG header >64 KiB refused; batch-add retry), and a re-run of the rc.2 TLS matrix (harness-only navigation bug). rc.3 is kept unchanged as history; the fixes ship as **0.1.0-rc.4** (see its own report). Auditor reports: `pursae-build-scratch/audit-rc3/designer.md`.
+
 
 | | |
 | --- | --- |
