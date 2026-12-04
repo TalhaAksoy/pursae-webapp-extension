@@ -1,0 +1,14 @@
+{
+  "name": "live-check-plain-media",
+  "command": "node tests/live-check-browser.mjs",
+  "started_utc": "2026-12-04T18:38:25Z",
+  "finished_utc": "2026-12-04T18:38:26Z",
+  "exit": 0,
+  "log": "live-check-plain-media.log",
+  "note": "real-engine live check on the rc.3 package with plain media URLs (no ?v= query): the shared media validator and the live check accept them",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

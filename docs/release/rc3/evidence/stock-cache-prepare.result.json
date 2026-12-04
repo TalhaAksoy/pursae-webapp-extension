@@ -1,0 +1,14 @@
+{
+  "name": "stock-cache-prepare",
+  "command": "python3 tests/live.py",
+  "started_utc": "2026-12-04T18:37:53Z",
+  "finished_utc": "2026-12-04T18:37:53Z",
+  "exit": 0,
+  "log": "stock-cache-prepare.log",
+  "note": "stock-cache fixture: live.py warms the homepage before publishing (precondition for the real Pursae Cache case); signed rc.3 package",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "tls-matrix",
+  "command": "node tests/release/live_matrix.mjs",
+  "started_utc": "2026-12-04T18:40:21Z",
+  "finished_utc": "2026-12-04T18:40:35Z",
+  "exit": 1,
+  "log": "tls-matrix.log",
+  "note": "live-check matrix through the loopback HTTPS reverse proxy in Chromium, plus the cache-recovery extension (partial upload, proxy-cached configuration A, purge to configuration B, withdrawal before/after purge); config re-used the Phase 7 ?step= deep links; fixture page cache flushed first",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

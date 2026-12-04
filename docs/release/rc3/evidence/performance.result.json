@@ -1,0 +1,14 @@
+{
+  "name": "performance",
+  "command": "python3 tests/release/performance.py http://localhost:18862/",
+  "started_utc": "2026-12-04T18:38:24Z",
+  "finished_utc": "2026-12-04T18:38:24Z",
+  "exit": 0,
+  "log": "performance.log",
+  "note": "40 warm-cache samples per URL (performance.py) on the rc.3 fixture, loopback HTTP",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

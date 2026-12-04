@@ -1,0 +1,14 @@
+{
+  "name": "subdirectory-probe",
+  "command": "bash tests/release/subdirectory_probe.sh",
+  "started_utc": "2026-12-04T18:38:26Z",
+  "finished_utc": "2026-12-04T18:38:26Z",
+  "exit": 0,
+  "log": "subdirectory-probe.log",
+  "note": "subdirectory-install probe on the disposable rc.3 fixture: home is switched to /sub, requested, then restored; records the observed host behaviour",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

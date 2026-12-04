@@ -1,0 +1,14 @@
+{
+  "name": "live-check-versioned-media",
+  "command": "node tests/live-check-browser.mjs",
+  "started_utc": "2026-12-04T18:39:16Z",
+  "finished_utc": "2026-12-04T18:39:16Z",
+  "exit": 0,
+  "log": "live-check-versioned-media.log",
+  "note": "real-engine live check on the rc.3 package with a Media Library ?v= image in the published manifest; only Pursae's own single v= parameter may appear on a fetched media URL",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}
