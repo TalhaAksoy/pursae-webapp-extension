@@ -1,8 +1,10 @@
 # Release report
 
-**Latest candidate:** `0.1.0-rc.2` — [docs/release/RC2_RELEASE_REPORT.md](release/RC2_RELEASE_REPORT.md) (release report), [known limitations](release/known-limitations.md), machine-generated [provenance](release/rc2/provenance.json) and [test results](release/rc2/test-results.json). The candidate ZIP is `dist/pursae-web-app-0.1.0-rc.2.zip`; its SHA-256, signature, content digest and source identity are recorded in `provenance.json` rather than copied here, so they cannot drift.
+**Latest candidate:** `0.1.0-rc.3` (Web App Studio) — [docs/release/RC3_RELEASE_REPORT.md](release/RC3_RELEASE_REPORT.md), [known limitations](release/known-limitations.md), machine-generated [provenance](release/rc3/provenance.json) and [test results](release/rc3/test-results.json). Package `release/rc.3/pursae-web-app-0.1.0-rc.3.zip` (checksums in `release/rc.3/SHA256SUMS`).
 
-**Previous candidate:** `0.1.0-rc.1` — [docs/release/BETA_RELEASE_REPORT.md](release/BETA_RELEASE_REPORT.md) and the preserved `dist/pursae-web-app-0.1.0-rc.1.zip` (read-only, still verifiable with `dist/alpha-signing.pub`). Kept as history; it is not the current candidate.
+**Previous candidate:** `0.1.0-rc.2` — [docs/release/RC2_RELEASE_REPORT.md](release/RC2_RELEASE_REPORT.md), records in `docs/release/rc2/` and `release/rc.2/` (unchanged).
+
+**Older candidate:** `0.1.0-rc.1` — [docs/release/BETA_RELEASE_REPORT.md](release/BETA_RELEASE_REPORT.md) and the preserved `dist/pursae-web-app-0.1.0-rc.1.zip` (read-only, still verifiable with `dist/alpha-signing.pub`). Kept as history; it is not the current candidate.
 
 Sections below are historical and describe the version they name.
 

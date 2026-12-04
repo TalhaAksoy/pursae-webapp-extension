@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "generated_utc": "2026-12-04T18:21:20Z",
+  "generated_utc": "2026-12-04T18:28:48Z",
   "generated_by": "scripts/report_tests.py (make report-tests)",
   "note": "counts are parsed from real command output; nothing here is typed by hand",
   "candidate_version": "0.1.0-rc.3",
@@ -9,13 +9,13 @@
       "command": "/home/alha/.local/opt/go1.27.4/bin/go test -json ./...",
       "exit": 0,
       "packages": {
+        "example.org/pursae-web-app/internal/landing": "pass",
+        "example.org/pursae-web-app/internal/config": "pass",
+        "example.org/pursae-web-app": "pass",
         "example.org/pursae-web-app/internal/qr/coding": "skip",
         "example.org/pursae-web-app/internal/qr/gf256": "pass",
-        "example.org/pursae-web-app/internal/config": "pass",
-        "example.org/pursae-web-app/internal/landing": "pass",
         "example.org/pursae-web-app/internal/studio": "pass",
-        "example.org/pursae-web-app/internal/qr": "pass",
-        "example.org/pursae-web-app": "pass"
+        "example.org/pursae-web-app/internal/qr": "pass"
       },
       "top_level": {
         "total": 195,
@@ -56,7 +56,7 @@
       "failed_tests": [],
       "failed_lines": [],
       "output_tail": [
-        "  duration_ms: 0.209881",
+        "  duration_ms: 0.138231",
         "  type: 'test'",
         "  ...",
         "1..159",
@@ -67,7 +67,7 @@
         "# cancelled 0",
         "# skipped 0",
         "# todo 0",
-        "# duration_ms 150.404767"
+        "# duration_ms 155.014625"
       ]
     }
   },
@@ -688,5 +688,15 @@
     }
   ],
   "evidence_directory": "docs/release/rc3/evidence",
-  "waivers_file": "docs/release/rc3/waivers.json"
+  "waivers_file": "docs/release/rc3/waivers.json",
+  "package": {
+    "file": "dist/pursae-web-app-0.1.0-rc.3.zip",
+    "sha256": "f4c8db57b67ceac89994ddced6242c7a0d922f5bb92542ba4423f8fdcbdfedf6",
+    "size": 2702793,
+    "content_digest": "96f44fcc64fe0ff5e144d299a22dd885e43191081cac258b769bf4848c264e8b",
+    "signature": "OK",
+    "signing_key": "sha256:c509f3e2b5b4f867518b2e775aa23fdf7b6b88179aa238837c5334f8bb148dde",
+    "signing_key_label": "test key, not distribution",
+    "source": "docs/release/rc3/provenance.json"
+  }
 }

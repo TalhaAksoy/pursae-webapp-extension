@@ -1,68 +1,20 @@
 {
   "schema": 1,
-  "generated_utc": "2026-12-04T16:12:14Z",
+  "generated_utc": "2026-12-04T18:28:48Z",
   "generated_by": "scripts/provenance.py (make provenance)",
   "candidate_version": "0.1.0-rc.3",
   "plugin": {
-    "commit": "b36c3e00c392dfa0153f89f781550b754e3b296b",
-    "tag": null,
-    "tag_describes_head": false,
-    "dirty": true,
-    "dirty_entry_count": 47,
-    "dirty_entries": [
-      "M CHANGELOG.md",
-      " M admin_designer.go",
-      " M admin_landing.go",
-      " M admin_promotion.go",
-      " M admin_screenshot.go",
-      " M admin_screenshot_test.go",
-      " M admin_ui.go",
-      " M assets/css/admin.css",
-      " M assets/js/screenshot-layout.js",
-      " M assets/js/studio-screenshot-designer.js",
-      " M docs/COMPATIBILITY.md",
-      " M docs/RESEARCH.md",
-      " M docs/guides/screenshot-designer.md",
-      " M docs/release/known-limitations.md",
-      " M docs/release/rc3/provenance.json",
-      " M docs/release/rc3/test-results.json",
-      " M docs/release/upgrade-and-rollback.md",
-      " M docs/security.md",
-      " M docs/studio/baseline/probe-cls.py",
-      " M docs/studio/perf/README.md",
-      " M docs/studio/perf/probe-cls-rc3-allon.json",
-      " M docs/studio/perf/probe-cls-rc3-allon.txt",
-      " M docs/studio/phase3.md",
-      " M landing.go",
-      " M landing_test.go",
-      " M main.go",
-      " M qr.go",
-      " M qr_test.go",
-      " M tests/release/fixture.sh",
-      " M tests/release/upgrade_rollback.py",
-      " M tests/screenshot-layout.test.mjs",
-      " M tests/studio-landing-browser.mjs",
-      "?? docs/release/rc3/evidence/",
-      "?? docs/studio/perf/probe-cls-rc3-allon-app.json",
-      "?? docs/studio/perf/probe-cls-rc3-allon-app.txt",
-      "?? docs/studio/perf/probe-cls-rc3-allon-no-install.json",
-      "?? docs/studio/perf/probe-cls-rc3-allon-no-install.txt",
-      "?? docs/studio/phase8b.md",
-      "?? public_assets.go",
-      "?? public_assets_test.go",
-      "?? pursae.pid",
-      "?? tests/release/studio-rollback.sh",
-      "?? tests/release/studio-scenario-b.sh",
-      "?? tests/release/studio-scenarios.sh",
-      "?? tests/release/studio_scenario_b.py",
-      "?? tests/release/studio_scenarios.mjs",
-      "?? tests/release/studio_stress.mjs"
-    ],
-    "head_tree_id": "4e7a54bb9c7b3d3173a0dd7e87419e09a17ec7d5",
-    "head_archive_sha256": "a2b75c84969b7443fa6e985faabf022bf1ed57bccdf2cd1858fcdff6ae0c43ea",
-    "working_tree_sha256": "bab62d66d717d83e87dfc1937ab2c1a2b13603cc6cc6ff343a4bf1ded2988018",
-    "working_tree_file_count": 584,
-    "build_inputs_sha256": "7beefa765a6eb6f7e66d16636ded77396e8391913b1460fc8ddfb3a600f918e6",
+    "commit": "6814ce0f633068c2ef44bc74a54db85e62e16bf0",
+    "tag": "v0.1.0-rc.3",
+    "tag_describes_head": true,
+    "dirty": false,
+    "dirty_entry_count": 0,
+    "dirty_entries": [],
+    "head_tree_id": "749e5b752b61c8f6f1f49a0c16ca57eabf7c8a03",
+    "head_archive_sha256": "84848754695c8b72b9415b3eb505f13b52c8597cd8fa51e52da1ca3e4be1d591",
+    "working_tree_sha256": "6d88a6d1aacb27e8fd68c3533eb1edb734e7e60ce96622549d656e99e9184d3e",
+    "working_tree_file_count": 585,
+    "build_inputs_sha256": "1a385383ea224714b60dbca728f4faf420593e83fa1e728f62f5d42e9e7929a5",
     "build_inputs_file_count": 53,
     "build_inputs_files": [
       "admin.go",
@@ -124,7 +76,7 @@
   },
   "upstream": {
     "label": "upstream Pursae SDK (different project; not this plugin)",
-    "path": "../pursae",
+    "path": "/home/alha/Projects/denemelik/pursae",
     "repo": "https://github.com/pursae/pursae.git",
     "ref": "v0.6.6",
     "commit": "869ab73a0e28bd1f41cf3357fcf4761d766ea4d4",
@@ -149,22 +101,22 @@
   "artifact": {
     "wasm": {
       "file": "plugin.wasm",
-      "sha256": "29bcbcb3a8c09859103bdbe8f18a6d68d52a9fc4f02c86ff2182c1815786fddc",
-      "size": 8942862,
+      "sha256": "87a84e175d6997b03e32ac4fbdd69729fb6452df96a3a6dbee61236757ddc7e6",
+      "size": 8944609,
       "magic": "0061736d",
       "target": "wasip1/wasm, c-shared reactor"
     },
     "package": {
       "file": "dist/pursae-web-app-0.1.0-rc.3.zip",
-      "sha256": "64750deef1ebc0d45ea315b35f8602f2cc5c13df9d60badbed7e67774ab1c6f5",
-      "size": 2691535,
+      "sha256": "f4c8db57b67ceac89994ddced6242c7a0d922f5bb92542ba4423f8fdcbdfedf6",
+      "size": 2702793,
       "version": "0.1.0-rc.3",
       "requires": "0.6.6",
       "asset_count": 23,
-      "content_digest": "6347a66854b5be30af7b7e25fbfe778c91661abe1798b0178af76e00e799e167",
+      "content_digest": "96f44fcc64fe0ff5e144d299a22dd885e43191081cac258b769bf4848c264e8b",
       "signature": "OK",
-      "verify_first_line": "pursae-web-app 0.1.0-rc.3 (Pursae Web App): signature OK, digest 6347a66854b5be30af7b7e25fbfe778c91661abe1798b0178af76e00e799e167",
-      "packaged_wasm_sha256": "29bcbcb3a8c09859103bdbe8f18a6d68d52a9fc4f02c86ff2182c1815786fddc",
+      "verify_first_line": "pursae-web-app 0.1.0-rc.3 (Pursae Web App): signature OK, digest 96f44fcc64fe0ff5e144d299a22dd885e43191081cac258b769bf4848c264e8b",
+      "packaged_wasm_sha256": "87a84e175d6997b03e32ac4fbdd69729fb6452df96a3a6dbee61236757ddc7e6",
       "packaged_wasm_matches_plugin_wasm": true,
       "zip_entry_timestamps": {
         "unique_entry_timestamps": [
@@ -269,8 +221,8 @@
       },
       {
         "path": "assets/js/install.js",
-        "sha256": "aaf1b8a0d88bcf3e4fc85eb5e58403b8337d1d6b39351bec922cc05fb2201568",
-        "size": 10541,
+        "sha256": "7a74bb65a00d7f0a98501e34209160e84a8e840c362d42066f95a054a329872c",
+        "size": 11371,
         "matches_manifest_digest": true
       },
       {
@@ -287,8 +239,8 @@
       },
       {
         "path": "assets/js/promotion.js",
-        "sha256": "377963d15dac413ae600607ac9543af968f32d923e178821f0871c35db2330f0",
-        "size": 24408,
+        "sha256": "4804da891b202e5487ebf9cd60b4bea06d0579bd4627f59b990e97dee0dd2b62",
+        "size": 26083,
         "matches_manifest_digest": true
       },
       {
@@ -299,8 +251,8 @@
       },
       {
         "path": "assets/js/screenshot-layout.js",
-        "sha256": "489590abff82da7d7ac12b8321d6e75e344628fbe2d048d29e7c3d31a4eec018",
-        "size": 15793,
+        "sha256": "e00c99ed8db8b7a65ba97082523fd79bc9d5681907f327fb1577090da3a3c161",
+        "size": 16406,
         "matches_manifest_digest": true
       },
       {
@@ -317,8 +269,8 @@
       },
       {
         "path": "assets/js/studio-screenshot-designer.js",
-        "sha256": "a95e15d22fdea07277973f739dfafcb4415d5a8f959450e9e3def11b34dd73ab",
-        "size": 79080,
+        "sha256": "ed35b539579f1a1be9863b85bc1062f2d20a978788e7b5b9de9993c6529d5d68",
+        "size": 79673,
         "matches_manifest_digest": true
       }
     ]
