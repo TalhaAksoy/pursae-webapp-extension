@@ -295,13 +295,18 @@ manifest entry (`720x1280`, `image/png`, `form_factor: narrow`) matched it.
 
 ## Limitations / assumptions
 
-* **Chrome display limit:** the spec asks to verify “5 screenshots per form
-  factor” on web.dev. The current web.dev/Chrome docs URLs tried in this run
-  (`/richer-install-ui`, `/articles/richer-install-ui`,
-  `/docs/capabilities/pwa-install(-ui)`) returned 404, so the number could not be
-  re-read. The designer warns above **5** per form factor — matching the
-  plugin's existing mobile limit and the documented richer-install behaviour —
-  and the report states this as an assumption, not a fresh measurement.
+* **Chrome display limit (corrected in rc.3, Phase 8b):** web.dev's richer
+  install guide states "Only eight screenshots will be shown. If more are added,
+  the user agent simply ignores them" — one limit for the **whole manifest**, not
+  one per form factor (`https://web.dev/articles/web-apps/richer-install-ui`,
+  fetched 2026-12-04). The designer therefore warns once the manifest would carry
+  more than **eight** screenshots in total (mobile + desktop together) and says
+  so. The plugin's own storage/validation limits are unchanged and not
+  contradicted by web.dev: **5 mobile** and **8 desktop** entries
+  (`config.MobileLimit` / `config.DesktopLimit`) bound one ordered group, so a
+  site can publish up to 13 screenshots while the browser shows at most 8. Before
+  this correction the warning used a five-per-form-factor reading taken from the
+  detailed manifest guide; that number was never the display rule.
 * **Batch add uploads first:** “Add all to draft screenshots” exports and uploads
   every selected design before it posts one ordered request. If an export or an
   upload fails, nothing is added (the downloaded files remain available) and the

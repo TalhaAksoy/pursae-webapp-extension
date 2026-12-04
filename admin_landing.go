@@ -239,7 +239,7 @@ func (u *adminUI) landing(st studio.State, l studio.Landing, issues []studio.Fie
 		if template != l.Template {
 			hidden = " hidden"
 		}
-		u.w(`<div class="pwa-landing-preview" data-pwa-landing-preview="` + template + `"` + hidden + `>`)
+		u.w(`<div class="pwa-landing-preview" data-pwa-public-preview data-pwa-landing-preview="` + template + `"` + hidden + `>`)
 		u.w(landing.Render(previewData))
 		u.w(`</div>`)
 	}

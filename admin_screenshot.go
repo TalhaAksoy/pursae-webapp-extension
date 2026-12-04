@@ -134,6 +134,16 @@ func appendDraftScreenshot(c config.Config, group, src, mime, label string, widt
 // that so a malformed request is refused before any validation work.
 const MaxShotItems = 16
 
+// shotDisplayLimit is how many screenshots a user agent shows from the whole
+// manifest, both form factors together: web.dev states "Only eight screenshots
+// will be shown. If more are added, the user agent simply ignores them"
+// (https://web.dev/articles/web-apps/richer-install-ui). It is deliberately not
+// the same number as the per-group limits (config.MobileLimit = 5,
+// config.DesktopLimit = 8): those bound validation and storage, while this is a
+// display rule the browser applies to the combined list. A site that fills both
+// groups (up to 13 entries) therefore exceeds it, and the designer warns.
+const shotDisplayLimit = 8
+
 // shotItemsField carries the ordered batch list. It is a JSON array of
 // shotItem values, validated one by one in the order the browser exported them.
 const shotItemsField = "pwa_shot_items"
@@ -221,17 +231,17 @@ type shotSource struct {
 }
 
 type shotLimits struct {
-	Designs         int     `json:"designs"`
-	DesignBytes     int     `json:"design_bytes"`
-	Mobile          int     `json:"mobile"`
-	Desktop         int     `json:"desktop"`
-	MinSide         int     `json:"min_side"`
-	MaxSide         int     `json:"max_side"`
-	MaxRatio        float64 `json:"max_ratio"`
-	DisplayPerGroup int     `json:"display_per_group"`
-	MaxInputMB      int     `json:"max_input_mb"`
-	MaxInputPixels  int     `json:"max_input_pixels"`
-	TextRunes       int     `json:"text_runes"`
+	Designs        int     `json:"designs"`
+	DesignBytes    int     `json:"design_bytes"`
+	Mobile         int     `json:"mobile"`
+	Desktop        int     `json:"desktop"`
+	MinSide        int     `json:"min_side"`
+	MaxSide        int     `json:"max_side"`
+	MaxRatio       float64 `json:"max_ratio"`
+	DisplayTotal   int     `json:"display_total"`
+	MaxInputMB     int     `json:"max_input_mb"`
+	MaxInputPixels int     `json:"max_input_pixels"`
+	TextRunes      int     `json:"text_runes"`
 }
 
 // shotDesignerPayload is everything the browser designer needs, embedded in one
@@ -370,7 +380,7 @@ func shotStrings(l translator) map[string]string {
 		"add_group_full":    l("This group is full. Remove a screenshot in the Screenshots tab first.", "Bu grup dolu. Önce Ekran görüntüleri sekmesinden bir görüntü kaldırın."),
 		"add_done":          l("Added to the draft screenshots. Publish to include it in the manifest.", "Taslak ekran görüntülerine eklendi. Manifeste dahil etmek için yayımlayın."),
 		"add_failed":        l("The screenshot could not be added. Nothing was changed.", "Ekran görüntüsü eklenemedi. Hiçbir şey değişmedi."),
-		"display_warning":   l("Chrome usually shows up to 5 screenshots per form factor in the richer install dialog; extra images stay in the manifest but may not be displayed.", "Chrome, zengin yükleme penceresinde form faktörü başına genellikle en fazla 5 ekran görüntüsü gösterir; fazlası manifestte kalır ama görüntülenmeyebilir."),
+		"display_warning":   l("Browsers show at most eight screenshots from the manifest in total (web.dev); any further image is stored but ignored. This app accepts up to 5 mobile and 8 desktop screenshots.", "Tarayıcılar manifestteki en fazla sekiz ekran görüntüsünü toplamda gösterir (web.dev); fazlası saklanır ama yok sayılır. Bu uygulama en fazla 5 mobil ve 8 masaüstü ekran görüntüsü kabul eder."),
 		"saved_draft":       l("Screenshot designs draft saved. Nothing is public until you publish.", "Ekran görüntüsü tasarımları taslağı kaydedildi. Yayımlayana kadar hiçbir şey herkese açık olmaz."),
 		"batch_progress":    l("Exporting item {n} of {total}…", "{total} öğeden {n}. dışa aktarılıyor…"),
 		"batch_done":        l("Batch finished: {ok} exported, {failed} failed.", "Toplu işlem bitti: {ok} dışa aktarıldı, {failed} başarısız."),
@@ -420,7 +430,7 @@ func shotDesignerPayloadFor(st studio.State, c config.Config, site string, l tra
 			Designs: studio.MaxScreenshotDesigns, DesignBytes: studio.MaxDesignBytes,
 			Mobile: config.MobileLimit, Desktop: config.DesktopLimit,
 			MinSide: studio.MinScreenshotSide, MaxSide: studio.MaxScreenshotSide,
-			MaxRatio: studio.MaxScreenshotRatio, DisplayPerGroup: 5,
+			MaxRatio: studio.MaxScreenshotRatio, DisplayTotal: shotDisplayLimit,
 			MaxInputMB: 25, MaxInputPixels: 40_000_000, TextRunes: studio.MaxDesignTextRunes,
 		},
 		Strings:  shotStrings(l),

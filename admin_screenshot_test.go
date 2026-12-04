@@ -124,6 +124,19 @@ func TestScreenshotDesignerTabRendersShellAndPayload(t *testing.T) {
 	if payload.Limits.Designs != studio.MaxScreenshotDesigns || payload.Limits.MaxInputMB != 25 || payload.Limits.MaxInputPixels != 40_000_000 {
 		t.Fatalf("limits = %#v", payload.Limits)
 	}
+	// F1 (phase 8b): the display limit is the web.dev "only eight screenshots
+	// will be shown" rule, applied to the whole manifest, not the per-group
+	// storage limits (config.MobileLimit = 5, config.DesktopLimit = 8).
+	if payload.Limits.DisplayTotal != 8 {
+		t.Fatalf("display_total = %d, want 8", payload.Limits.DisplayTotal)
+	}
+	if payload.Limits.Mobile != config.MobileLimit || payload.Limits.Desktop != config.DesktopLimit {
+		t.Fatalf("group limits = %d/%d, want %d/%d", payload.Limits.Mobile, payload.Limits.Desktop, config.MobileLimit, config.DesktopLimit)
+	}
+	warning := payload.Strings["display_warning"]
+	if !strings.Contains(warning, "eight") || !strings.Contains(warning, "total") || strings.Contains(warning, "five") {
+		t.Fatalf("display_warning does not state the eight-screenshot total rule: %q", warning)
+	}
 	if len(payload.Sources) != 1 || payload.Sources[0].Group != "mobile" || payload.Sources[0].Width != 720 {
 		t.Fatalf("sources = %#v", payload.Sources)
 	}

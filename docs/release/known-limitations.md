@@ -21,11 +21,17 @@ items it changes are marked.
    own session after a successful publish and reports the outcome; a failure
    keeps the manual Pursae Cache → Toolbox → Purge All instructions.
 4. **Studio data is a separate option that rc.2 ignores.** Rolling back to rc.2
-   preserves the stored Studio data but stops rendering the designed interface,
-   landing page, QR and promotion. Pages that use a shortcode rc.2 does not know
-   are expected to show the shortcode as raw text; **this rollback rendering is
-   pending verification in the candidate phase (8b)** and is marked pending in
+   preserves the stored Studio data byte for byte but stops rendering the designed
+   interface, landing page, QR and promotion. Measured after a forced rollback
+   (`docs/release/rc3/evidence/upgrade-rollback-studio.log`): the core option, the
+   manifest and the locked identity are unchanged; pages that use an rc.3
+   shortcode (`/app/`, `/qr/`, `/promo/`) render the **raw shortcode text**
+   (`[pursae_web_app_landing]`, `[pursae_web_app_qr]`, `[pursae_web_app_banner]`)
+   because rc.2 does not register the tags. Mitigation: remove or unpublish those
+   placements before rolling back. A later rc.3 re-upgrade restores every surface
+   identically (normalised page hashes match). See
    [upgrade-and-rollback](upgrade-and-rollback.md).
+
 5. **Promotion suppression is per browser.** `localStorage`/`sessionStorage`
    markers only; there is no server-side frequency capping across devices, and
    clearing site data resets the cooldown. This is deliberate (no cookies, no
@@ -49,14 +55,22 @@ items it changes are marked.
 10. **Distribution.** The rc.2 distribution item below still applies: rc.3 is
     signed with the same disposable test key as rc.2 and is not submitted to
     Pursae Hub. It is not a distribution build.
-11. **Cold-cache landing-page layout shift.** The landing page's stylesheet is
-    inserted lazily by `install.js` after the server-rendered markup has painted
-    (Pursae cannot enqueue conditionally per request). On a cold first visit this
-    re-lays out the landing block: measured CLS 0.088 median / 0.185 max on `/`
-    with every module on, and 0 / 0.240 on `/app/`; blocking `landing.css`
-    removes it. The Phase 4 harness reports 0.0000 because it measures after
-    `networkidle` with the stylesheet already cached. All-off pages keep rc.2's
-    0.005. Raw data and attribution: `docs/studio/perf/README.md`.
+11. **Cold-cache layout shift on the install page (partly fixed in rc.3).** The
+    landing page's stylesheet used to be inserted lazily by `install.js` after the
+    server-rendered markup had painted, which re-laid out the landing block on a
+    cold first visit (CLS 0.088 median / 0.185 max on an all-on `/`; 0 / 0.240 on
+    `/app/`). rc.3 now emits `landing.css` (and `qr.css` for the QR shortcode)
+    immediately before the markup it styles, once per page, so the landing page
+    (`/app/`) and any page whose Studio output is not preceded by the rc.2 install
+    shortcode measure **0 / 0**. One case remains: on the fixture's all-on `/`,
+    which also carries the rc.2 `[pursae_web_app_install]` shortcode *above* the
+    landing section, the measured maximum is 0.016. The same page without that
+    shortcode measures 0, and aborting `install.js` makes it 0, so the residual
+    shift is rc.2's install button being unhidden after first paint (45 px above
+    the landing block), not a Studio stylesheet. It cannot be removed without
+    changing rc.2's frozen install markup (`button()` is pinned by the golden
+    fixture) or reserving invisible space for no-JavaScript visitors. Raw data,
+    method and the before/after table: `docs/studio/perf/README.md`.
 
 ## rc.2 fundamentals
 

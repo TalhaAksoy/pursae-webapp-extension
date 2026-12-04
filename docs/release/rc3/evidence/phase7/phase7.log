@@ -1,0 +1,21 @@
+phase7: installing the signed package /home/alha/Projects/denemelik/pursae-extension/dist/pursae-web-app-0.1.0-rc.3.zip
+phase7: trusting /home/alha/.config/pursae-web-app/test-signing/rc2-test-signing.pub (no unsigned switch)
+phase7: starting a disposable fixture
+waiting for server to start.... done
+server started
+Success: Key c509f3e2b5b4f867518b2e775aa23fdf is now trusted.
+Warning: running servers read the trusted keys at start-up: restart the server to apply
+Success: Installed pursae-web-app 0.1.0-rc.3.
+Running servers pick up a new version of an active plugin within about 20 seconds.
+Success: Plugin 'pursae-web-app' activated.
+Running servers load it within about 20 seconds.
+Importing into /tmp/pursae-beta-1MEXqa/uploads.
+Imported icon192.png as attachment ID 4.
+Imported icon512.png as attachment ID 5.
+Imported mobile.png as attachment ID 6.
+Imported desktop.png as attachment ID 7.
+Success: Imported 4 item(s).
+Success: Updated post 1.
+Success: Updated 'csp_mode' option.
+phase7: publishing a clean app with the standard fixture script
+run-evidence: studio-visual-browser exit=0 log=docs/release/rc3/evidence/phase7/studio-visual-browser.log

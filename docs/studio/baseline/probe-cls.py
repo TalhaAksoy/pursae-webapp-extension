@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Phase 0 probe: is the RC.2 layout shift on `/` caused by the plugin's install button?
 
-Twelve cold-context runs of `/` with `install.js` served normally and twelve with the request
+Twelve cold-context runs of a path with `install.js` served normally and twelve with the request
 aborted; CLS comes from a PerformanceObserver installed before the first paint.
 
-Usage: probe-cls.py <base-url> <out.json> [iterations]
+Usage: probe-cls.py <base-url> <out.json> [iterations] [path]
+
+`path` defaults to "/" so every earlier invocation behaves exactly as before
+(Phase 8b added it to measure `/app/` with the same script).
 """
 import json
 import statistics
@@ -16,7 +19,7 @@ INIT = """window.__cls=0;try{new PerformanceObserver(l=>{for(const e of l.getEnt
 .observe({type:'layout-shift',buffered:true});}catch(e){}"""
 
 
-def run(base, block, n):
+def run(base, path, block, n):
     out = []
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
@@ -26,7 +29,7 @@ def run(base, block, n):
             page.add_init_script(INIT)
             if block:
                 page.route('**/install.js*', lambda r: r.abort())
-            page.goto(base + '/', wait_until='load')
+            page.goto(base + path, wait_until='load')
             page.wait_for_timeout(1200)
             out.append(page.evaluate('window.__cls'))
             ctx.close()
@@ -38,10 +41,12 @@ def main():
     base = sys.argv[1].rstrip('/')
     out = sys.argv[2]
     n = int(sys.argv[3]) if len(sys.argv) > 3 else 12
-    withjs = run(base, False, n)
-    withoutjs = run(base, True, n)
+    path = sys.argv[4] if len(sys.argv) > 4 else '/'
+    withjs = run(base, path, False, n)
+    withoutjs = run(base, path, True, n)
     result = {
-        'note': 'CLS on / with install.js served vs. request aborted (cold context each run).',
+        'path': path,
+        'note': 'CLS on %s with install.js served vs. request aborted (cold context each run).' % path,
         'with_install_js': {'median': statistics.median(withjs), 'max': max(withjs), 'samples': withjs},
         'install_js_aborted': {'median': statistics.median(withoutjs), 'max': max(withoutjs), 'samples': withoutjs},
     }

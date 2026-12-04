@@ -9,7 +9,7 @@
 | Client | Intended behavior | Evidence |
 | --- | --- | --- |
 | Chromium Desktop / Edge | If this session receives the install event, request the native dialog on click; otherwise browser menu guidance | Chromium 158 manifest and installability diagnostics passed; desktop native install dialog and Edge pending |
-| Chrome on Android | Browser controls richer mobile dialog from description + narrow screenshot; 1–5 screenshots | Metadata verified; physical-device dialog pending |
+| Chrome on Android | Browser controls richer mobile dialog from description + narrow screenshot; web.dev: at most 8 screenshots shown across the whole manifest | Metadata verified; physical-device dialog pending |
 | Samsung Internet | Use captured event if offered; Android menu guidance otherwise | Not tested |
 | iOS / iPadOS Safari | Manual Share → Add to Home Screen on supported versions; no forced prompt | Not tested |
 | macOS Safari | Manual File → Add to Dock on supported versions | Not tested |

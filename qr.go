@@ -174,12 +174,18 @@ func publishedQRHTML(q studio.QR) string {
 }
 
 // qrHTML renders the published QR for the shortcode, block and builder widget.
+// The QR stylesheet is emitted immediately before the figure and at most once
+// per page render, so the code is styled on its first paint (public_assets.go).
 func qrHTML() string {
 	st, err := loadStudio()
 	if err != nil || st.Live == nil {
 		return ""
 	}
-	return publishedQRHTML(st.Live.QR)
+	figure := publishedQRHTML(st.Live.QR)
+	if figure == "" {
+		return ""
+	}
+	return publicStyleTag("qr.css", "data-pwa-qr-css") + figure
 }
 
 // qrShortcode is the shortcode callback. Attributes are deliberately ignored:

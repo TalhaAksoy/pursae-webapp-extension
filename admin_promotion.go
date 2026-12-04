@@ -189,7 +189,7 @@ func (u *adminUI) promotion(st studio.State, p studio.Promotion, issues []studio
 	}
 	u.w(`<div class="pwa-promo-previews" id="pwa-promotion-previews">`)
 	for _, placement := range studio.PromotionPlacements {
-		u.w(`<section class="pwa-promo-preview" data-pwa-promo-preview="` + placement + `" aria-label="` + esc(u.l(placement+" placement preview", placement+" yerleşim önizlemesi")) + `"><h4>` + esc(u.l(placementNameEN(placement), placementNameTR(placement))) + `</h4><div class="pwa-promo-preview-stage" data-pwa-promo-stage="` + placement + `"><p class="pwa-muted">` + u.say("The preview needs JavaScript. Your settings still save with the button below.", "Önizleme JavaScript gerektirir. Ayarlarınız aşağıdaki düğmeyle yine de kaydedilir.") + `</p></div></section>`)
+		u.w(`<section class="pwa-promo-preview" data-pwa-promo-preview="` + placement + `" aria-label="` + esc(u.l(placement+" placement preview", placement+" yerleşim önizlemesi")) + `"><h4>` + esc(u.l(placementNameEN(placement), placementNameTR(placement))) + `</h4><div class="pwa-promo-preview-stage" data-pwa-public-preview data-pwa-promo-stage="` + placement + `"><p class="pwa-muted">` + u.say("The preview needs JavaScript. Your settings still save with the button below.", "Önizleme JavaScript gerektirir. Ayarlarınız aşağıdaki düğmeyle yine de kaydedilir.") + `</p></div></section>`)
 	}
 	u.w(`</div>`)
 	u.w(`</div>`)

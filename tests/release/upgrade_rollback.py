@@ -327,6 +327,141 @@ def replaced_media_publish(replacement):
     return 0
 
 
+# ---------------------------------------------------------------- rc.3 Studio --
+# The rc.3 Studio lives in its own option and renders through shortcodes rc.2 does
+# not know. capture-studio records both options byte for byte plus every public
+# page that carries a Studio surface, so a rollback and a re-upgrade can be
+# compared instead of described.
+
+STUDIO_OPTION = 'wasm:pursae-web-app:plugin_pursae_web_app_studio'
+STUDIO_PAGES = ['/', '/app/', '/qr/', '/promo/']
+# Per-request values and package cache-busters only (the same exhaustive list as
+# tests/release/studio_scenario_b.py). Everything else is compared byte for byte.
+STUDIO_NORMALISERS = [
+    (re.compile(r'name="_wpnonce" value="[A-Za-z0-9_-]+"'), 'name="_wpnonce" value="[nonce]"'),
+    (re.compile(r'name="pwa_revision" value="[A-Za-z0-9]+"'), 'name="pwa_revision" value="[rev]"'),
+    (re.compile(r'name="pwa_studio_revision" value="[A-Za-z0-9]+"'), 'name="pwa_studio_revision" value="[rev]"'),
+    (re.compile(r'nonce="[A-Za-z0-9_-]+"'), 'nonce="[nonce]"'),
+    (re.compile(r'name="wpgo_ct" value="[^"]*"'), 'name="wpgo_ct" value="[token]"'),
+    (re.compile(r'(/wp-content/plugins/[^"\']+)\?ver=[^"\'&]+'), r'\1?ver=[ver]'),
+    (re.compile(r'(/wp-(?:admin|includes)/[^"\']+)\?ver=[^"\'&]+'), r'\1?ver=[ver]'),
+]
+
+
+def studio_normalise(page_text):
+    for pattern, replacement in STUDIO_NORMALISERS:
+        page_text = pattern.sub(replacement, page_text)
+    return page_text
+STUDIO_MARKERS = {
+    'landing_markup': 'class="pwa-landing',
+    'raw_landing_shortcode': '[pursae_web_app_landing]',
+    'qr_markup': 'class="pwa-qr"',
+    'raw_qr_shortcode': '[pursae_web_app_qr]',
+    'banner_markup': 'data-pwa-promo-inline',
+    'raw_banner_shortcode': '[pursae_web_app_banner]',
+    'studio_island': 'id="pwa-studio-data"',
+    'landing_stylesheet': 'css/landing.css',
+    'qr_stylesheet': 'css/qr.css',
+}
+
+
+def studio_option():
+    try:
+        raw = cli('option', 'get', STUDIO_OPTION).strip()
+    except SystemExit:
+        return {'present': False, 'sha256': None, 'bytes': 0}
+    if not raw:
+        return {'present': False, 'sha256': None, 'bytes': 0}
+    return {'present': True, 'sha256': sha256(raw.encode()), 'bytes': len(raw)}
+
+
+def studio_capture(path):
+    assert_local()
+    anon = opener()
+    core_raw = cli('option', 'get', OPTION).strip()
+    status, headers, body = get(anon, MANIFEST)
+    pages = {}
+    for page in STUDIO_PAGES:
+        page_status, _, page_body = get(anon, page)
+        page_text = page_body.decode(errors='replace')
+        pages[page] = {
+            'status': page_status,
+            'sha256': sha256(page_text.encode()),
+            'normalised_sha256': sha256(studio_normalise(page_text).encode()),
+            'markers': {name: (needle in page_text) for name, needle in STUDIO_MARKERS.items()},
+        }
+    core_state = json.loads(core_raw) if core_raw else {}
+    snapshot = {
+        'site_url': BASE,
+        'core_option': {'sha256': sha256(core_raw.encode()), 'bytes': len(core_raw)},
+        'studio_option': studio_option(),
+        'manifest': {'status': status, 'sha256': sha256(body),
+                     'identity': (json.loads(body).get('id'), json.loads(body).get('start_url'))
+                     if status == 200 else None},
+        'core_state': {'identity': core_state.get('identity'), 'draft_name': (core_state.get('draft') or {}).get('name'),
+                       'live_name': (core_state.get('live') or {}).get('name'), 'updated': core_state.get('updated')},
+        'pages': pages,
+    }
+    with open(path, 'w') as handle:
+        json.dump(snapshot, handle, indent=1)
+        handle.write('\n')
+    print(json.dumps({'captured': path, 'core_option_sha256': snapshot['core_option']['sha256'],
+                      'studio_option': snapshot['studio_option'],
+                      'manifest_status': status, 'manifest_sha256': snapshot['manifest']['sha256'],
+                      'pages': {page: {'status': data['status'],
+                                       'markers': [name for name, on in data['markers'].items() if on]}
+                                for page, data in pages.items()}}, indent=1))
+    return 0
+
+
+def studio_compare(left_path, right_path, mode):
+    left = json.load(open(left_path))
+    right = json.load(open(right_path))
+    differences = 0
+
+    def report(label, same, detail=''):
+        nonlocal differences
+        if not same:
+            differences += 1
+        print('%s %s%s' % ('SAME' if same else 'DIFF', label, (' — ' + detail) if detail else ''))
+
+    report('core option bytes (state round-trip)', left['core_option']['sha256'] == right['core_option']['sha256'])
+    report('Studio option bytes (preserved untouched)', left['studio_option'] == right['studio_option'],
+           '%s -> %s' % (left['studio_option'], right['studio_option']))
+    report('public manifest bytes', left['manifest']['sha256'] == right['manifest']['sha256'])
+    report('locked identity', left['core_state']['identity'] == right['core_state']['identity'])
+
+    for page in STUDIO_PAGES:
+        before, after = left['pages'][page], right['pages'][page]
+        print('page %s: status %s -> %s' % (page, before['status'], after['status']))
+        print('  markers before: %s' % [n for n, on in before['markers'].items() if on])
+        print('  markers after : %s' % [n for n, on in after['markers'].items() if on])
+        if mode == 'rollback':
+            # rc.2 must not render the rc.3 shortcodes, and it does not read the
+            # Studio option at all: the page must not carry Studio markup, an
+            # island or a Studio stylesheet.
+            leaked = [n for n in ('landing_markup', 'qr_markup', 'banner_markup', 'studio_island',
+                                  'landing_stylesheet', 'qr_stylesheet') if after['markers'][n]]
+            report('%s: no rc.3 public surface after rollback' % page, not leaked, ','.join(leaked))
+            expected_raw = [n for n in ('raw_landing_shortcode', 'raw_qr_shortcode', 'raw_banner_shortcode')
+                            if before['markers'][n]]
+            for name in expected_raw:
+                print('  %s: rendered as raw text after rollback: %s' % (name, after['markers'][name]))
+        else:
+            report('%s: the rc.3 surface is back' % page,
+                   before['markers'] == after['markers'],
+                   'before=%s after=%s' % ([n for n, on in before['markers'].items() if on],
+                                           [n for n, on in after['markers'].items() if on]))
+            report('%s: page bytes identical after nonce/asset-version normalisation' % page,
+                   before['normalised_sha256'] == after['normalised_sha256'])
+            print('  raw sha before/after: %s / %s (per-request nonces differ)'
+                  % (before['sha256'][:16], after['sha256'][:16]))
+
+    print(json.dumps({'mode': mode, 'comparison': 'identical' if differences == 0 else 'different',
+                      'differences': differences}))
+    return 0 if differences == 0 else 1
+
+
 def main():
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest='command', required=True)
@@ -338,6 +473,12 @@ def main():
     p_media = sub.add_parser('replaced-media-publish')
     p_media.add_argument('replacement')
     sub.add_parser('strip-version-publish')
+    p_studio_capture = sub.add_parser('capture-studio')
+    p_studio_capture.add_argument('path')
+    p_studio_compare = sub.add_parser('compare-studio')
+    p_studio_compare.add_argument('left')
+    p_studio_compare.add_argument('right')
+    p_studio_compare.add_argument('--mode', default='rollback', choices=['rollback', 'reupgrade'])
     args = parser.parse_args()
     if args.command == 'capture':
         return capture(args.path)
@@ -345,6 +486,10 @@ def main():
         return compare(args.left, args.right)
     if args.command == 'strip-version-publish':
         return strip_version_publish()
+    if args.command == 'capture-studio':
+        return studio_capture(args.path)
+    if args.command == 'compare-studio':
+        return studio_compare(args.left, args.right, args.mode)
     return replaced_media_publish(args.replacement)
 
 

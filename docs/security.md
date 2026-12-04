@@ -27,6 +27,46 @@ documented as such and are never granted by `--grant=all`. No posts, users, mail
 cron, commerce, telemetry or `pwa:offline` permission. No new Go module
 dependency (the QR encoder is vendored).
 
+## Per-permission justification (rc.2 table, rc.3 wording)
+
+This is the rc.2 justification table (`git show 45fdead:docs/SECURITY.md`), kept
+verbatim in substance and updated only where rc.3 adds a surface. Nothing was
+relaxed: no permission, hook, route or network grant was added.
+
+| Permission | Why it is requested |
+| --- | --- |
+| `admin:pages` | Dedicated setup/dashboard screen; core verifies the CSRF nonce and `manage_options`, and the callback checks the capability again. rc.3 adds the eight Studio sections inside the same page — still one admin page. |
+| `admin:scripts` | The scoped admin assets power inline media uploads, the interactions of each tab, previews and, since rc.3, the lazily loaded Studio scripts/styles of a section. Pursae enqueues admin assets globally and they load on the plugin's own settings page only (`plugins_host.go` `pluginStyleTags`); the code also checks the Web App page before running. This permission is equivalent to site control; grant only to trusted packages. |
+| `options:read`, `options:write` | Public defaults, plugin-scoped versioned configuration and, since rc.3, the separate Studio option. The plugin reads and writes only its own `wasm:pursae-web-app:*` options plus the fixed core allow-list. |
+| `rest:routes` | One read-only public manifest endpoint, no write route. rc.3 adds no route; every Studio save/publish is the existing admin POST. |
+| `content:filter` | Head filter, packaged front assets, shortcodes and editor blocks. rc.3 adds the landing, QR and banner shortcodes and the three block/widget registrations behind the same filter. |
+| `content:html` | Required to preserve the literal manifest link in the head and enqueue the packaged frontend script; since rc.3 also to emit the Studio JSON island and the server-rendered landing/QR/banner markup together with their stylesheet links. **Equivalent to site control** for a logged-in administrator. |
+| `blocks:register`, `builder:widgets` | Shared install control for supported editor surfaces; rc.3 registers the landing, QR and banner block/widget on the same two grants. |
+
+No outbound HTTP host permission, access to users, posts, commerce data or
+telemetry. The Web App admin UI uploads through Pursae's built-in same-origin
+Media REST endpoint using a fresh session nonce and the administrator's existing
+capability; the plugin adds no upload route. The production ZIP does not declare
+`pwa:offline`. rc.3 still registers no service worker and performs no fetch
+interception or client Cache Storage use, so website, login, admin, account,
+order and checkout responses are not cached by this plugin.
+
+rc.2 control notes that still hold verbatim: admin strings are HTML-escaped,
+manifest data is encoded with Go JSON, and browser guidance uses `textContent`;
+the server never performs a request to an input URL; local path, upload prefix,
+same-origin media, file extension, dimensions, per-group bounds and aspect ratio
+are checked; protocol-relative URLs, private query tokens, dot segments, unsafe
+schemes and encoded path confusion are rejected; shortcut/app scope URLs are
+explicit local paths only; the inline upload UI checks PNG/JPEG headers and
+dimensions and then verifies the metadata returned by Pursae Media REST; the
+Wasm save callback validates configuration, not attachment bytes, so imported or
+migrated media is not independently reverified; sandbox/CSRF/CSP restrictions are
+unchanged.
+
+Release ZIP signatures authenticate the publisher, not the safety of code. Use a
+trusted signing key, verify it out of band, and grant the permissions only to
+packages you trust.
+
 ## Storage
 
 | Data | Where | Limit | Notes |

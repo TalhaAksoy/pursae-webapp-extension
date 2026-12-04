@@ -1,0 +1,20 @@
+ok 1 - unpublished manifest is 404
+ok 2 - anonymous admin access denied
+ok 3 - signed-in admin sees setup
+ok 4 - missing CSRF nonce rejected
+ok 5 - missing icons prevent publishing
+ok 6 - branding tab retains selected attachments
+ok 7 - wizard draft persists
+ok 8 - screenshot metadata persists
+ok 9 - optional application shortcuts and categories persist
+ok 10 - publish accepts valid draft
+ok 11 - public manifest has JSON and revalidation headers
+ok 12 - manifest identity
+ok 13 - manifest icon variants
+ok 14 - manifest has both richer install screenshot groups
+ok 15 - manifest exposes validated shortcuts and categories
+ok 16 - media route serves 192x192
+ok 17 - media route serves 512x512
+ok 18 - media route serves 720x1280
+ok 19 - media route serves 1280x720
+cache observation before explicit purge: hit manifest linked: False

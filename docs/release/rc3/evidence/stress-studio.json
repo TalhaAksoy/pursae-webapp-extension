@@ -1,0 +1,34 @@
+{
+  "counts": {
+    "saves": 50,
+    "publishes": 20,
+    "exports": 20,
+    "template_changes": 10,
+    "qr_regenerations": 50,
+    "landing_visits": 200,
+    "banner_cycles": 100
+  },
+  "before": {
+    "heap_used_bytes": 2937412,
+    "heap_total_bytes": 3284992,
+    "dom_nodes": 494,
+    "document_listeners": 39,
+    "window_listeners": 18
+  },
+  "after": {
+    "heap_used_bytes": 3146892,
+    "heap_total_bytes": 3809280,
+    "dom_nodes": 495,
+    "document_listeners": 39,
+    "window_listeners": 18
+  },
+  "delta": {
+    "heap_used_bytes": 209480,
+    "heap_total_bytes": 524288,
+    "dom_nodes": 1,
+    "document_listeners": 0,
+    "window_listeners": 0,
+    "media_items": 0
+  },
+  "console_errors": 0
+}

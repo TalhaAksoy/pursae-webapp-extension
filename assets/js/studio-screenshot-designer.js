@@ -1633,8 +1633,11 @@
 
   function checkGroup(group, meta) {
     const existing = (payload.sources || []).filter(entry => entry.group === group);
+    // The display limit counts the whole manifest, so it is the total number of
+    // accepted screenshots plus this one, not the number in this group.
+    const total = (payload.sources || []).length + 1;
     const limit = group === 'mobile' ? limits.mobile : limits.desktop;
-    const warning = L.displayWarning(existing.length + 1, limits.displayPerGroup || 5);
+    const warning = L.displayWarning(total, limits.displayTotal || 8);
     if (existing.length >= limit) { setAddStatus(S('add_group_full'), true); return false; }
     if (existing.length && !L.sameRatio(existing[0], meta)) { setAddStatus(S('add_group_ratio'), true); return false; }
     setAddStatus(warning ? S('display_warning') : '');

@@ -1,0 +1,18 @@
+ok 1 - admin signed in on a clean, unpublished fixture
+ok 2 - identity saved through the Identity section
+ok 3 - one source image generated and uploaded the 192/512/180 icon set
+ok 4 - screenshot designer exported, uploaded to the Media Library and added it to the draft
+ok 5 - install design, landing page, QR and banner saved as a draft
+ok 6 - nothing Studio-related is public before Publish
+ok 7 - Create landing page created a draft page and publishing that page made /app/ public
+ok 8 - two normal pages now carry the QR and the inline banner shortcode
+ok 9 - published once from Publish after every module was configured
+ok 10 - manifest is valid JSON with the published identity, icons and the designer screenshot
+ok 11 - public / carries the island and requests no landing/QR stylesheet without that markup
+ok 12 - clicking the install control opens the designed interface with the published name and benefits
+ok 13 - the created /app/ page renders the landing section and QR slot with exactly one server-emitted landing.css before the markup
+ok 14 - zbarimg decodes the published QR to http://localhost:18922/app/
+ok 15 - the inline banner renders once, with the published message, on the page that carries its shortcode
+ok 16 - the inline banner does not appear on a page without its shortcode
+ok 17 - no page or console errors in the admin session
+{"scenario":"A","checks":17,"passed":17,"failed":0}

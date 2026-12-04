@@ -1,0 +1,14 @@
+{
+  "name": "axe",
+  "command": "node /home/alha/Projects/denemelik/pursae-extension/tests/release/axe.mjs",
+  "started_utc": "2026-12-04T15:59:32Z",
+  "finished_utc": "2026-12-04T15:59:35Z",
+  "exit": 0,
+  "log": "axe.log",
+  "note": "signed package pursae-web-app-0.1.0-rc.3.zip",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

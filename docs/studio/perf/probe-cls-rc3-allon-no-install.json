@@ -1,0 +1,40 @@
+{
+ "install_js_aborted": {
+  "max": 0,
+  "median": 0.0,
+  "samples": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "note": "CLS on / with install.js served vs. request aborted (cold context each run).",
+ "path": "/",
+ "with_install_js": {
+  "max": 0,
+  "median": 0.0,
+  "samples": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ }
+}

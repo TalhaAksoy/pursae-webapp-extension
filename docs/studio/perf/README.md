@@ -104,10 +104,11 @@ working-tree dry run of the rc.3 evidence wrapper):
 | 1080x2160 / 1920x1080 PNG export | 55 ms / 55 ms |
 | PNG header claiming 8000x6000 (48 MP) refused before decode | **5 ms** from selecting the file to the visible status (includes the harness's own `setInputFiles` round trip) |
 
-## CLS attribution (an honest finding, not a clean zero)
+## CLS attribution (fixed in Phase 8b, kept as the historical finding)
 
-The all-on `/` page has a real cold-cache layout shift. To attribute it, 10
-cold-context runs were made per blocked resource on the same fixture:
+The all-on `/` page had a real cold-cache layout shift when this was first
+measured. To attribute it, 10 cold-context runs were made per blocked resource
+on the same fixture:
 
 | Blocked request | CLS median | CLS max |
 | --- | --- | --- |
@@ -117,20 +118,68 @@ cold-context runs were made per blocked resource on the same fixture:
 | `studio-public.js` | 0 | 0.1852 |
 | `promotion.js` | 0 | 0.1852 |
 
-The shift is the **lazily inserted `landing.css`**: the server-rendered landing
-markup paints with no styles, then `install.js` sees `.pwa-landing` and inserts
-the stylesheet, which re-lays out the landing block. Blocking `landing.css`
-removes the shift; blocking the install UI does not. On `/app/` (landing and QR
-only) it is intermittent: median 0, max 0.2405, and again 0/0 when
-`landing.css` is blocked.
+The shift was the **lazily inserted `landing.css`**: the server-rendered landing
+markup painted with no styles, then `install.js` noticed `.pwa-landing` and
+inserted the stylesheet, which re-laid out the landing block. Blocking
+`landing.css` removed the shift; blocking the install UI did not. On `/app/`
+(landing and QR only) it was intermittent: median 0, max 0.2405, and again 0/0
+when `landing.css` was blocked.
 
 Why the Phase 4 harness reported `CLS 0.0000`: it measures after
 `waitUntil: 'networkidle'` in a reused browser context, where `landing.css` is
-already cached and applied before first paint. A cold first visit is the case
-above. This trade-off (no per-request conditional enqueue in Pursae; a lazy
-stylesheet to keep an all-off site at two assets) is recorded in
-`docs/studio/phase4.md`. It is listed as a known limitation for rc.3; the plain
-all-off `/` page keeps rc.2's 0.005 CLS.
+already cached and applied before first paint. A cold first visit was the case
+above. Phase 8b fixes it (below) and the Phase 4 harness keeps reporting 0.
+
+## Phase 8b: the Studio stylesheet travels with the markup (F2)
+
+The landing shortcode/block/widget now emits its own stylesheet **immediately
+before the markup it styles**:
+
+```html
+<link rel="stylesheet" href="/wp-content/plugins/pursae-web-app/assets/css/landing.css?ver=0.1.0-rc.3" data-pwa-landing-css>
+<section class="pwa-landing pwa-landing--minimal">…
+```
+
+* The URL is built exactly as Pursae serves the package asset
+  (`/wp-content/plugins/<slug>/assets/<file>?ver=<plugin version>`; the version
+  comes from the packaged `plugin.json`, embedded at build time). The fixture's
+  own `<link>` for `install.css` carries the same `?ver=`.
+* The tag is emitted **at most once per page**: the guard is reset by the
+  `wp_head` filter, which the host runs once per front-end page before any
+  content. Two landing placements (or a landing plus the QR shortcode) still
+  produce one link each.
+* `install.js` keeps its lazy insertion as a **no-duplicate fallback**: it looks
+  for the same `data-pwa-landing-css` marker and returns early when the server
+  already emitted the tag (a builder/editor render without `wp_head`).
+* The landing page's own QR slot is styled by `landing.css`
+  (`.pwa-landing__qr`); `qr.css` belongs to the `[pursae_web_app_qr]` shortcode
+  and is emitted just before that figure. A page without either markup requests
+  neither sheet (all-off output stays rc.2's two assets).
+
+### Measured after the fix (cold context, `docs/studio/baseline/probe-cls.py`, N=12)
+
+| Page / variant | Before (lazy `landing.css`) | After (server-emitted) | File |
+| --- | --- | --- | --- |
+| `/` all-on (install + landing + QR + inline banner shortcodes) | 0.1759 / **0.1852** | 0.01596 / **0.01596** | `probe-cls-rc3-allon.json` |
+| `/app/` (created landing page: landing + QR slot) | 0 / 0.2405 | **0 / 0** | `probe-cls-rc3-allon-app.json` |
+| `/` all-on **without** the install shortcode (landing + QR + banner only) | n/a | **0 / 0** | `probe-cls-rc3-allon-no-install.json` |
+
+`install.js` aborted: 0 / 0 in every variant, as before.
+
+**Target verdict, stated precisely.** The landing/QR stylesheet shift is gone:
+the landing page (`/app/`) and every page whose Studio output is not preceded by
+the rc.2 install shortcode measure **0 / 0**. The all-on `/` keeps a
+`0.01596` maximum, and the three rows above attribute it exactly: removing the
+install shortcode from the same page drops it to 0, so what remains is **rc.2's
+own install button being unhidden by `install.js` after first paint** (a 45 px
+change above the landing block, which the theme's flexible layout turns into a
+45 px shrink of the block), not a Studio stylesheet. That behaviour is frozen:
+`button()`'s exact bytes are pinned by the rc.2 golden fixture and
+`install.css` is pinned at rc.2's 985 B, so the missing `< 0.01` target on this
+one page cannot be reached without changing rc.2's contract. The page measured
+here is the fixture's own layout; a real site without the install shortcode
+above the landing section sees 0.
+
 
 ## Notes on what these numbers do and do not show
 
@@ -149,9 +198,10 @@ all-off `/` page keeps rc.2's 0.005 CLS.
   writing it with `pursae option update wasm:pursae-web-app:plugin_pursae_web_app_studio`.
   That is a public-rendering measurement, not an admin-save test; the save and
   publish paths are covered by the Go tests and the Phase 2–7 browser harnesses.
-* **Dry-run counts.** The rc.3 evidence wrapper was dry-run once against an
-  unsigned working-tree package: 234 countable harness checks passed (Studio
-  phase 2–7: 47/39/18/10/40/17; rc.2: live-standard 19, live-stale 5,
-  live-withdraw 5, live-subscriber 2, admin-browser 17, axe 7 pages, browser 8),
-  8 exit-code-only runs passed, 0 failed. That dry-run output was deleted; the
-  signed rc.3 evidence is produced in Phase 8b.
+* **Evidence counts (signed candidate).** `docs/release/rc3/test-results.json`
+  records the signed rc.3 run: **874 countable checks passed / 0 failed** and 8
+  exit-code-only runs ok / 0 failed. Studio phase 2–7: 47/39/18/10/40/17; rc.2:
+  live-standard 19, live-stale 5, live-withdraw 5, live-subscriber 2,
+  admin-browser 17, axe 7 pages, browser 8; Phase 8b scenarios A–H:
+  17/19/5/5/6/3/6/9, Studio stress 10, upgrade/rollback 17. Counts are parsed
+  from the sidecars and logs by `scripts/report_tests.py`, never typed by hand.

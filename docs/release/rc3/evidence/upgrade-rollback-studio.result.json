@@ -1,0 +1,14 @@
+{
+  "name": "upgrade-rollback-studio",
+  "command": "bash tests/release/studio-rollback.sh",
+  "started_utc": "2026-12-04T16:10:08Z",
+  "finished_utc": "2026-12-04T16:10:40Z",
+  "exit": 0,
+  "log": "upgrade-rollback-studio.log",
+  "note": "Studio rollback rc.3 -> rc.2 -> rc.3 on signed package pursae-web-app-0.1.0-rc.3.zip",
+  "scrubbed": [
+    "password/secret values",
+    "Cookie and Set-Cookie headers",
+    "password/pwd/_wpnonce form fields"
+  ]
+}

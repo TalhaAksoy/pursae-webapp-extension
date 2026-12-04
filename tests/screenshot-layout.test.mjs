@@ -237,10 +237,14 @@ test('batch style is applied only to selected designs and keeps per-item parts',
   assert.equal(next[2].font_size, 80);
 });
 
-test('display warning uses the documented 5-per-form-factor display limit', () => {
-  assert.equal(L.LIMITS.displayPerGroup, 5);
-  assert.equal(L.displayWarning(5), false);
-  assert.equal(L.displayWarning(6), true);
+test('display warning uses the documented eight-screenshot total display limit', () => {
+  // web.dev/articles/web-apps/richer-install-ui: "Only eight screenshots will be
+  // shown. If more are added, the user agent simply ignores them" — a total
+  // across the manifest, not a per-form-factor number.
+  assert.equal(L.LIMITS.displayTotal, 8);
+  assert.equal(L.displayWarning(8), false);
+  assert.equal(L.displayWarning(9), true);
+  assert.equal(L.displayWarning(13), true, 'both groups full (5 mobile + 8 desktop) exceeds the total');
   assert.equal(L.displayWarning(0), false);
 });
 

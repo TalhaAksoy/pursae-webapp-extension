@@ -67,8 +67,13 @@ func TestLandingRendersPublishedContent(t *testing.T) {
 	if got := strings.Count(out, "<h2"); got != 1 {
 		t.Fatalf("%d h2 elements, want one", got)
 	}
-	if strings.Contains(out, `rel="manifest"`) || strings.Contains(out, "<link") || strings.Contains(out, "</head>") {
+	if strings.Contains(out, `rel="manifest"`) || strings.Contains(out, "</head>") {
 		t.Fatalf("landing markup must not emit head metadata: %s", out)
+	}
+	// F2: the only <link> the landing placement emits is its own stylesheet, in
+	// front of the markup (public_assets_test.go covers the URL and the dedupe).
+	if got := strings.Count(out, "<link"); got != 1 || !strings.Contains(out, landingStyleMarker) {
+		t.Fatalf("%d <link> tags in the landing output, want exactly its stylesheet: %s", got, out[:min(len(out), 200)])
 	}
 }
 

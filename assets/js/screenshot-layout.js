@@ -23,7 +23,12 @@
     textRunes: 140,
     maxInputBytes: 25 * 1024 * 1024,
     maxInputPixels: 40 * 1000 * 1000,
-    displayPerGroup: 5,
+    // A user agent shows at most eight screenshots from the whole manifest, both
+    // form factors together (web.dev/articles/web-apps/richer-install-ui: "Only
+    // eight screenshots will be shown. If more are added, the user agent simply
+    // ignores them"). This mirrors shotDisplayLimit in admin_screenshot.go and is
+    // not a per-group storage limit (mobile 5 / desktop 8).
+    displayTotal: 8,
     minScale: 10,
     maxScale: 400,
     maxOffset: 4096,
@@ -329,7 +334,7 @@
   }
 
   function displayWarning(count, limit) {
-    return number(count, 0) > number(limit, LIMITS.displayPerGroup);
+    return number(count, 0) > number(limit, LIMITS.displayTotal);
   }
 
   const api = {

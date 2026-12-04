@@ -42,6 +42,11 @@ For Chromium's richer install rules, phone screenshots are 720x1280 (or the
 * Output sides 320–3,840 px, ratio ≤ 2.3:1, formats PNG/JPEG, quality 0.5–1.
 * Batch: up to 16 items, 64 KiB of design JSON, concurrency 1 with progress and a
   cancel between items.
+* Display limit: a browser shows at most **eight** screenshots from the whole
+  manifest, both form factors together (web.dev, "Only eight screenshots will be
+  shown. If more are added, the user agent simply ignores them"). The designer
+  warns when adding a screenshot would exceed that total. The published store
+  limits are separate: up to 5 mobile and 8 desktop entries.
 * Exports are local; nothing is uploaded until the explicit save action.
 
 ## Assets

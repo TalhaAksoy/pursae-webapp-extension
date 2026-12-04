@@ -59,5 +59,22 @@ stop)
  kill "$(<"$d/pursae.pid")" 2>/dev/null || true
  "$PG_BIN/pg_ctl" -D "$d/db" stop -m fast
  ;;
-*) echo 'Usage: fixture.sh start|stop [fixture-directory]' >&2; exit 2;;
+restart)
+ # Restart only the Pursae server of an existing fixture (the database keeps
+ # running). Used by the Studio scenarios to prove that a process restart in the
+ # middle of a session changes nothing on the public site. The caller's
+ # environment is inherited, so a development fixture keeps its unsigned
+ # switches.
+ : "${PURSAE:?}"; d=${2:?provide fixture path}; [[ $(basename "$d") = pursae-beta-* && -f "$d/env" && -f "$d/pursae.pid" ]]
+ d=$(realpath "$d"); PURSAE=$(realpath "$PURSAE")
+ kill "$(<"$d/pursae.pid")" 2>/dev/null || true
+ for _ in {1..40}; do kill -0 "$(<"$d/pursae.pid")" 2>/dev/null || break; sleep .1; done
+ ( cd "$d" || exit 1; nohup "$PURSAE" serve >serve-restart.log 2>&1 </dev/null & echo $! >pursae.pid )
+ site=$(grep -o 'PURSAE_SITE_URL=[^ ]*' "$d/env" | tail -1 | cut -d= -f2-)
+ site=${site:-${PURSAE_SITE_URL:-}}
+ for _ in {1..60}; do curl -fsS "$site/healthz" >/dev/null 2>&1 && printf '%s\n' "$d" && exit 0; sleep .25; done
+ echo 'fixture restart: the server did not become healthy' >&2
+ exit 1
+ ;;
+*) echo 'Usage: fixture.sh start|stop|restart [fixture-directory]' >&2; exit 2;;
 esac

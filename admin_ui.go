@@ -442,8 +442,11 @@ func (u *adminUI) dashboard(s config.State, st studio.State, c config.Config, ch
 
 	// One compact status row per optional module. Off is a neutral state, never
 	// an error: nothing here blocks publishing the core app.
+	// F5 (phase 8b): one compact row per module instead of a stacked card:
+	// name, status chip, one-line summary and the actions on one line at wide
+	// widths (two lines on phones). Content and actions are unchanged.
 	module := func(name, state, detail, action string) {
-		u.w(`<li class="pwa-module"><div class="pwa-module-head"><strong>` + esc(name) + `</strong>` + state + `</div><p class="pwa-muted">` + detail + `</p>` + action + `</li>`)
+		u.w(`<li class="pwa-module"><span class="pwa-module-name">` + esc(name) + `</span>` + state + `<span class="pwa-module-summary">` + detail + `</span><span class="pwa-module-actions">` + action + `</span></li>`)
 	}
 	button := func(step int, label string) string {
 		return controlButton("pwa_tab", strconv.Itoa(step), label, "button", "")
@@ -512,7 +515,7 @@ func (u *adminUI) dashboard(s config.State, st studio.State, c config.Config, ch
 	module(l("Install promotion", "Yükleme tanıtımı"), pill(published && live.Promotion.Enabled), promoDetail,
 		button(promotionStep, l("Configure promotion", "Tanıtımı yapılandır")))
 	verification := `<span class="pwa-pill pwa-quiet">` + u.say("Not run", "Çalıştırılmadı") + `</span>`
-	u.w(`<li class="pwa-module"><div class="pwa-module-head"><strong>` + u.say("Live verification", "Canlı doğrulama") + `</strong>` + verification + `</div><p class="pwa-muted" data-pwa-live-result>` + u.say("No live check result is recorded in this browser.", "Bu tarayıcıda kayıtlı canlı kontrol sonucu yok.") + `</p>` + button(5, l("Open live check", "Canlı kontrolü aç")) + `</li>`)
+	u.w(`<li class="pwa-module"><span class="pwa-module-name">` + u.say("Live verification", "Canlı doğrulama") + `</span>` + verification + `<span class="pwa-module-summary" data-pwa-live-result>` + u.say("No live check result is recorded in this browser.", "Bu tarayıcıda kayıtlı canlı kontrol sonucu yok.") + `</span><span class="pwa-module-actions">` + button(5, l("Open live check", "Canlı kontrolü aç")) + `</span></li>`)
 	u.w(`</ul>`)
 	// QR drift warnings (ARCHITECTURE §10.6): the published code encodes the
 	// absolute address and the target chosen at publish time, so a changed site

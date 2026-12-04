@@ -56,25 +56,62 @@ therefore read unchanged by rc.3 and written in a shape rc.2 can read. Studio da
 is stored in a **separate** option, so it cannot be dropped by rc.2's core-state
 re-marshalling.
 
-**Rollback rc.3 → rc.2.** The target is an older version and must be forced
-(`--force`, with the same test key still trusted; `--force` does not skip
-signature verification). Consequences, to be measured in the candidate phase
-(8b) and currently **pending**:
+**Rollback rc.3 → rc.2 (measured, Phase 8b).** The target is an older version
+and must be forced (`--force`, with the same test key still trusted; `--force`
+does not skip signature verification). Measured on one disposable fixture with
+`tests/release/studio-rollback.sh` (signed rc.3 candidate → rc.2 → rc.3, the
+candidate published through the real admin UI with every Studio module on). The
+whole transcript is `docs/release/rc3/evidence/upgrade-rollback-studio.log`.
 
-* The published core configuration is unchanged and rc.2 continues to serve the
-  same manifest/identity (state shape unchanged, above).
-* The Studio option is preserved byte for byte but rc.2 does not read it: the
-  designed install interface, landing page server output, inline QR and
-  promotion stop rendering. Nothing is deleted, and a later rc.3 re-upgrade sees
-  the same Studio data.
-* A page containing a shortcode rc.2 does not know
-  (`[pursae_web_app_landing]`, `[pursae_web_app_qr]`, `[pursae_web_app_banner]`)
-  is expected to render the shortcode as raw text, because rc.2 does not register
-  it. **PENDING 8b verification** — do not rely on the exact rendering until the
-  rollback run is recorded.
+| Step | Core option | Studio option | Public manifest | Public surfaces |
+| --- | --- | --- | --- | --- |
+| rc.3 (all-on, published) | `8ab578c0…` | present, `2fa0c0da…`, 4,888 B | `17959e4d…` | island, landing, QR, banner |
+| rc.3 → rc.2 (`--force`) | `8ab578c0…` **unchanged** | `2fa0c0da…` **byte-identical** | `17959e4d…` **unchanged**, 200 | no Studio markup at all |
+| rc.2 → rc.3 (plain install) | `8ab578c0…` **unchanged** | `2fa0c0da…` **byte-identical** | `17959e4d…` **unchanged**, 200 | island, landing, QR, banner **identical** after nonce/asset-version normalisation |
+
+`--force` is required in that direction (older version). The re-upgrade is a plain
+install (newer version, same signer) and leaves the plugin active.
+
+* **Shortcodes rc.2 does not know render as raw text.** Measured HTML after the
+  rollback: `/app/` contains the literal `[pursae_web_app_landing]`, `/qr/`
+  contains `[pursae_web_app_qr]`, `/promo/` contains
+  `[pursae_web_app_banner]`. On `/` (only the rc.2 install shortcode) no Studio
+  marker remains. rc.2 does not register these tags, so it leaves them as page
+  text.
+  **Mitigation:** before rolling back, remove the landing/QR/banner placements or
+  unpublish (or draft) the pages that carry them; rc.2 then serves the core app
+  and the visitor never sees the raw tag. Nothing is deleted by the plugin, and a
+  later re-upgrade restores the surfaces because the Studio option was preserved.
+* **The Studio option is preserved untouched by rc.2** (same sha256 before and
+  after), and the re-upgrade renders exactly the same island and pages (normalised
+  page hashes identical; only the per-request nonces and the `?ver=` cache-buster
+  differ between two runs, and the asset version is the same because both runs are
+  the same rc.3 build).
+* **Core state round-trips.** The core option hash is identical at all three
+  steps, the locked identity (`/`) is unchanged and the manifest bytes are
+  unchanged; this is the same byte-level claim as the rc.1/rc.2 runs above.
 * The rc.2 Publish screen still offers its own purge/recovery steps; the rc.3
   Studio warnings (for example the QR home-change warning) disappear with the
   Studio UI.
+
+## Same-site upgrade (rc.2 → rc.3, measured)
+
+`tests/release/studio-scenario-b.sh` (evidence
+`docs/release/rc3/evidence/scenario-B.log`) installs the frozen rc.2 package,
+publishes the core app through the admin forms, leaves a **differing draft**
+(`Draft saved on rc.2`), then installs the rc.3 candidate:
+
+* A **plain `pursae plugin install` replaced rc.2 without `--force`** (exit 0,
+  `Success: Updated pursae-web-app to 0.1.0-rc.3.`), as expected for a newer
+  version from the same signer.
+* Core option bytes, identity (`/`, `start_url`, `scope`), icons, screenshots,
+  shortcuts, the published manifest bytes and the saved draft name are
+  **identical**; the Studio option is still absent (`present: False`), i.e. an
+  upgraded rc.2 site starts with every Studio module off.
+* The public HTML of `/` (a page without rc.3 shortcodes) is **byte-identical
+  after normalisation**, where normalisation masks exactly: the admin CSRF nonce,
+  the CSP script nonce, `pwa_revision`/`pwa_studio_revision`, the core comment
+  form's `wpgo_ct` token, and `?ver=` on plugin/core asset URLs.
 
 ## Same-site upgrade (rc.1 baseline)
 

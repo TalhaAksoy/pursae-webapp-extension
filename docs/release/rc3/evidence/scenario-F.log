@@ -1,0 +1,6 @@
+ok 1 - a published app with the designed interface exists
+ok 2 - with a beforeinstallprompt event the install click uses the native prompt exactly once
+ok 3 - without an install event the interface shows manual instructions and never calls prompt()
+firefox: not installed locally (Error: browserType.launch: Executable doesn't exist at /home/alha/.cache/ms-playwright/firefox-1572/firefox/firefox); not downloaded, reported as not run.
+firefox: SKIPPED (not cached locally; the harness does not download browsers).
+{"scenario":"F","checks":3,"passed":3,"failed":0}

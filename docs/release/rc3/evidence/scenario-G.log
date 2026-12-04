@@ -1,0 +1,7 @@
+ok 1 - every module published once as the baseline
+ok 2 - disabling design keeps the core app, its manifest and the install button working
+ok 3 - disabling landing keeps the core app, its manifest and the install button working
+ok 4 - disabling qr keeps the core app, its manifest and the install button working
+ok 5 - disabling promotion keeps the core app, its manifest and the install button working
+ok 6 - changing the screenshot designs leaves the public manifest and island byte-identical
+{"scenario":"G","checks":6,"passed":6,"failed":0}

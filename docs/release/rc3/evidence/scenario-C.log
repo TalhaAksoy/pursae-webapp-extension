@@ -1,0 +1,6 @@
+ok 1 - configuration A published across every module
+ok 2 - configuration B (design, landing, QR, banner, screenshot designs) saved as a draft only
+ok 3 - cache on: anonymous visitors still receive configuration A everywhere
+ok 4 - cold cache: anonymous visitors still receive configuration A everywhere
+ok 5 - after Publish and a purge, every public surface serves configuration B
+{"scenario":"C","checks":5,"passed":5,"failed":0}

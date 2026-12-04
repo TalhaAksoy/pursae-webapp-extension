@@ -124,6 +124,9 @@ func selectField(key, label string, choices ...string) wpgo.SettingsField {
 // before; the Studio JSON island is appended only when a public Studio module is
 // published, so an all-off site stays byte-identical (golden test).
 func head(_ wpgo.Context, old string, _ []any) string {
+	// One guard reset per front-end page: the Studio stylesheets emitted by the
+	// shortcodes below are written at most once each (public_assets.go).
+	resetPublicStyles()
 	return coreHead(old) + studioHead()
 }
 

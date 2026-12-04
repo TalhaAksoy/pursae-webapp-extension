@@ -45,7 +45,12 @@ func landingHTML() string {
 	}
 	live := st.Live
 
-	return landing.Render(buildLandingData(app, *live, live.Landing))
+	data := buildLandingData(app, *live, live.Landing)
+	// F2: the stylesheet travels with the markup, before it paints, at most once
+	// per page (public_assets.go). The landing page's own QR slot is styled by
+	// landing.css (.pwa-landing__qr), not by qr.css, which belongs to the
+	// [pursae_web_app_qr] shortcode.
+	return publicStyleTag("landing.css", "data-pwa-landing-css") + landing.Render(data)
 }
 
 // buildLandingData projects one app configuration and one Studio section set

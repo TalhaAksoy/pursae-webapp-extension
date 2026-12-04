@@ -341,7 +341,9 @@ try {
   assert.equal(await page.locator('link[rel~="manifest"]').count(), 1, 'the landing page must carry exactly one manifest link');
   assert.equal(await page.locator('.pwa-landing h2').count(), 1, 'landing content must have exactly one h2');
   const landingCss = await page.evaluate(() => [...document.querySelectorAll('link[data-pwa-landing-css]')].map(link => link.getAttribute('href')));
-  assert.equal(landingCss.length, 1, 'landing.css was not lazy-loaded on the landing page');
+  // rc.3 Phase 8b: the server emits the tag before the markup; install.js keeps
+  // its lazy insertion only as a no-duplicate fallback, so exactly one tag exists.
+  assert.equal(landingCss.length, 1, 'landing.css was not emitted exactly once on the landing page');
   const shots = await page.evaluate(() => [...document.querySelectorAll('.pwa-landing__gallery img')].map(image => ({
     lazy: image.getAttribute('loading'), async: image.getAttribute('decoding'),
     width: image.getAttribute('width'), height: image.getAttribute('height'), complete: image.complete,

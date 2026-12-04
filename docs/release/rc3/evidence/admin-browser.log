@@ -1,0 +1,17 @@
+ok 1 - three group destinations, the Manage secondary nav (Dashboard · Publish) and the shared preview
+ok 2 - first-time setup, language select and collapsed advanced fields
+ok 3 - identity preview, count and unsaved status update live
+ok 4 - editable hex updates color and live preview
+ok 5 - one source generates and uploads all three PNG icon sizes
+ok 6 - empty groups use one shared uploader each
+ok 7 - keyboard-accessible reorder updates the gallery preview
+ok 8 - removing a card clears only the draft slot
+ok 9 - larger screenshot preview opens
+ok 10 - desktop preview shows landscape screenshot
+ok 11 - install button preview follows its label
+ok 12 - review groups checks and offers first publication
+ok 13 - publication retains stable ID and reflects screenshot order
+ok 14 - unchanged publication offers no republish action
+ok 15 - published sites use management mode and lock app identity
+ok 16 - editing saves draft without replacing public manifest
+ok 17 - confirmation, unpublish and republish preserve the app identity

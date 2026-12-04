@@ -1,0 +1,63 @@
+ok 1 - designer assets are not requested on the WordPress dashboard
+ok 2 - Install experience tab renders the designer and a live preview
+ok 3 - template minimal renders as a dialog in the preview
+ok 4 - template appstore renders as a dialog in the preview
+ok 5 - template sheet renders as a region in the preview
+ok 6 - template dialog renders as a dialog in the preview
+ok 7 - template banner renders as a region in the preview
+ok 8 - template auto renders as a region in the preview
+ok 9 - close control cannot be disabled for modal templates and is explained inline
+ok 10 - colour changes reach the preview without a save
+ok 11 - unsaved preview edits are not persisted by the reload
+ok 12 - preview widths (390/768/1280), automatic resolution and the light/dark toggle work
+ok 13 - designer has no horizontal overflow at 320px
+ok 14 - reset to template defaults restores the shipped radius and colours
+ok 15 - benefit reorder and remove buttons work without dragging
+axe admin designer: 21 passes, 1 incomplete, violations []
+ok 16 - axe scan of admin designer has no serious or critical violations
+ok 17 - the server rejects a low-contrast design and renders the field message inline
+ok 18 - designer draft saves through the existing nonce form
+ok 19 - before publish the public page still uses the rc.2 install link and help dialog
+ok 20 - one publish action publishes the app and the install experience
+ok 21 - published island carries only public design/app/string fields
+ok 22 - the published dialog opens only on the install link and renders the chosen template
+ok 23 - Tab is trapped in the dialog, Escape closes it and focus returns to the trigger
+ok 24 - available state calls prompt() exactly once synchronously and handles dismissal
+ok 25 - a double click never prompts twice
+ok 26 - without an install event the manual steps appear inside the same interface
+axe public appstore dialog: 17 passes, 0 incomplete, violations []
+ok 27 - axe scan of public appstore dialog has no serious or critical violations
+ok 28 - standalone mode renders no interface and keeps the install link hidden
+axe public minimal-390: 17 passes, 1 incomplete, violations []
+ok 29 - axe scan of public minimal-390 has no serious or critical violations
+ok 30 - screenshots of minimal at 390px, 768px and 1280px saved and checked
+axe public appstore-390: 17 passes, 1 incomplete, violations []
+ok 31 - axe scan of public appstore-390 has no serious or critical violations
+ok 32 - screenshots of appstore at 390px, 768px and 1280px saved and checked
+axe public sheet-390: 15 passes, 1 incomplete, violations []
+ok 33 - axe scan of public sheet-390 has no serious or critical violations
+ok 34 - screenshots of sheet at 390px, 768px and 1280px saved and checked
+axe public dialog-390: 17 passes, 1 incomplete, violations []
+ok 35 - axe scan of public dialog-390 has no serious or critical violations
+ok 36 - screenshots of dialog at 390px, 768px and 1280px saved and checked
+banner-390: 74px tall, dismiss 44x44
+axe public banner-390: 14 passes, 0 incomplete, violations []
+ok 37 - axe scan of public banner-390 has no serious or critical violations
+banner-768: 79px tall, dismiss 44x44
+banner-1280: 79px tall, dismiss 44x44
+ok 38 - screenshots of banner at 390px, 768px and 1280px saved and checked
+ok 39 - 200% text scaling clips no text and keeps a 44px install target
+ok 40 - admin designer captured at 1440px, 1024px and 768px
+ok 41 - center alignment centres the block and keeps the benefits list readable
+banner-390-tr: 74px tall, dismiss 44x44
+ok 42 - Turkish (site language tr) screenshots of minimal and banner at 390px clip no text
+ok 43 - a dark palette with theme=dark is saved in the designer and published
+axe public minimal-390-dark: 17 passes, 1 incomplete, violations []
+ok 44 - axe scan of public minimal-390-dark has no serious or critical violations
+ok 45 - dark-theme screenshots of minimal at 390px and 1280px saved
+axe public appstore-390-dark: 17 passes, 1 incomplete, violations []
+ok 46 - axe scan of public appstore-390-dark has no serious or critical violations
+ok 47 - dark-theme screenshots of appstore at 390px and 1280px saved
+
+Passed 47 browser checks for the Phase 2 install-experience designer.
+Screenshots: docs/release/rc3/evidence/phase2/screens/

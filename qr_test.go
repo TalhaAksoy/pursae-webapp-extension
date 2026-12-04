@@ -256,9 +256,17 @@ func TestQRShortcodeRendersOnlyPublishedCode(t *testing.T) {
 	if !strings.Contains(out, generated.SVG) {
 		t.Fatal("the published QR code is not rendered by the shortcode")
 	}
-	// The block and the builder widget use the same renderer.
-	if block := qrBlock(wpgo.Context{}, nil, ""); block != out {
+	// The block and the builder widget use the same renderer. The stylesheet tag
+	// is written once per page (F2), so the same page's second placement renders
+	// the same figure without a second tag.
+	figure := strings.TrimPrefix(out, wantStyleTag("qr.css", qrStyleMarker)+"\n")
+	if block := qrBlock(wpgo.Context{}, nil, ""); block != figure {
 		t.Fatal("the block renderer differs from the shortcode")
+	}
+	// A new page render (the wp_head filter) emits the tag again.
+	resetPublicStyles()
+	if block := qrBlock(wpgo.Context{}, nil, ""); !strings.HasPrefix(block, wantStyleTag("qr.css", qrStyleMarker)+"\n") {
+		t.Fatal("the block renderer did not emit the stylesheet on a fresh page")
 	}
 }
 
