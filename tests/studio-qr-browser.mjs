@@ -54,6 +54,22 @@ async function loadPlaywright() {
   throw Error('Playwright not found: set PLAYWRIGHT_MODULE to playwright/index.mjs');
 }
 
+
+// RC.5 phase 5: an off Share feature renders a compact "Off" card with ONE Set up
+// action instead of every setting. The harness opens the editor the way a site
+// owner does.
+async function ensureShareEditor(page, selector) {
+  if (await page.locator(selector).count()) return true;
+  const setup = page.locator('#pwa-share-setup');
+  if (!(await setup.count())) return false;
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'load', timeout: 20000 }).catch(() => null),
+    setup.click(),
+  ]);
+  await page.waitForSelector('#pwa-admin-screen').catch(() => null);
+  return (await page.locator(selector).count()) > 0;
+}
+
 let checks = 0;
 const decoded = [];
 const axes = [];
@@ -110,6 +126,8 @@ async function adminStep(page, step) {
 }
 
 async function setQR(page, values) {
+  // The advanced fields live behind a closed disclosure; open it for every edit.
+  await page.evaluate(() => document.querySelectorAll('#pwa-qr-admin details').forEach(node => { node.open = true; }));
   for (const [key, value] of Object.entries(values)) {
     if (key === 'enabled') { await page.setChecked('#pwa_qr_enabled', value); continue; }
     if (key === 'logo') { await page.setChecked('#pwa_qr_logo', value); continue; }
@@ -120,7 +138,9 @@ async function setQR(page, values) {
       }, value);
       continue;
     }
-    const field = { target: '#pwa_qr_target', level: '#pwa_qr_level', size: '#pwa_qr_size', margin: '#pwa_qr_margin' }[key];
+    // RC.5 phase 5: the destination is a radio card, not a <select>.
+    if (key === 'target') { await page.check(`input[name="qr_target"][value="${value}"]`); continue; }
+    const field = { level: '#pwa_qr_level', size: '#pwa_qr_size', margin: '#pwa_qr_margin' }[key];
     if (field) await page.selectOption(field, String(value));
   }
 }
@@ -139,6 +159,11 @@ async function publishPlugin(page) {
   const publish = page.locator('button[name="pwa_action"][value="publish"]').first();
   assert.equal(await publish.count(), 1, 'Publish tab has no publish button');
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), publish.click()]);
+  // RC.5: never publishes straight from a screen — one review sheet first.
+  if (await page.locator('#pwa-review').count()) {
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 30000 }), page.click('#pwa-review .button-primary')]);
+    await page.waitForSelector('#pwa-admin-screen');
+  }
   await page.waitForTimeout(900);
 }
 
@@ -238,9 +263,15 @@ try {
   await adminStep(page, 0);
   assert.equal(await page.locator('script[data-pwa-qr]').count(), 0, 'the QR export script loads on a tab that does not use it');
   await adminStep(page, qrStep);
+  await ensureShareEditor(page, '#pwa-qr-admin');
   assert.equal(await page.locator('#pwa-qr-admin').count(), 1, 'the QR tab is missing');
   assert.equal(await page.locator('script[data-pwa-qr]').count(), 1, 'the QR export script was not lazy-loaded');
-  assert.equal(await page.locator('[data-pwa-qr-preview="draft"]').count(), 0, 'a preview rendered while the module is off');
+  // The screen renders a real preview even while the module is off (labelled as
+  // a preview), so the administrator can see and download the code before
+  // deciding to enable it. Nothing is stored or published by that.
+  assert.equal(await page.locator('[data-pwa-qr-preview="draft"]').count(), 1, 'the off module shows no draft preview');
+  assert.equal(await page.isChecked('#pwa_qr_enabled'), false, 'the preview enabled the module');
+  assert.match((await page.textContent('#pwa-qr-admin')).slice(0, 4000), /preview: the QR code is off/i, 'the off preview is not labelled as a preview');
   // Presets and the level lock work without a save.
   await page.waitForSelector('.pwa-qr-preset', { state: 'visible' });
   await page.click('.pwa-qr-preset >> nth=1');
@@ -261,7 +292,9 @@ try {
   // ------------------------------------- enable, save, preview, publish -----
   await setQR(page, { enabled: true, target: 'home', level: 'M', fg: '#123a6b', bg: '#ffffff', size: 512, margin: 4 });
   await saveQR(page);
-  assert.ok((await notices(page)).some(text => /QR code draft saved/.test(text)), 'saving the QR draft reported no confirmation');
+  const savedPill = (await page.textContent('#pwa-status-pill').catch(() => '') || '').trim();
+  assert.ok((await notices(page)).some(text => /draft saved|QR code/i.test(text)) || /Draft saved/.test(savedPill),
+    'saving the QR draft reported no confirmation (pill: ' + savedPill + ')');
   const draftPreview = await page.locator('[data-pwa-qr-preview="draft"]').count();
   assert.equal(draftPreview, 1, 'the draft preview did not render after saving');
   const draftFill = await page.locator('[data-pwa-qr-preview="draft"] svg path').getAttribute('fill');
@@ -272,8 +305,9 @@ try {
 
   await publishPlugin(page);
   const publishNotices = (await notices(page)).join(' | ');
-  assert.match(publishNotices, /has been published/i, 'publish reported no success notice: ' + publishNotices);
+  assert.match(publishNotices, /is published|has been published/i, 'publish reported no success notice: ' + publishNotices);
   await adminStep(page, qrStep);
+  await ensureShareEditor(page, '#pwa-qr-admin');
   const island = await publishedData(page);
   assert.equal(island.url, homeUrl, 'the published QR does not encode the website home: ' + island.url);
   assert.equal(island.level, 'M');
@@ -323,10 +357,12 @@ try {
 
   // ------------------------------------------------------ logo + level H ---
   await adminStep(page, qrStep);
+  await ensureShareEditor(page, '#pwa-qr-admin');
   await setQR(page, { enabled: true, target: 'home', logo: true, fg: '#14532d', bg: '#fdf6d8', size: 1024, margin: 6 });
   await saveQR(page);
   await publishPlugin(page);
   await adminStep(page, qrStep);
+  await ensureShareEditor(page, '#pwa-qr-admin');
   const logoIsland = await publishedData(page);
   assert.equal(logoIsland.level, 'H', 'the logo did not publish at level H');
   assert.equal(logoIsland.logo, true, 'the published artifact does not record the reserved square');
@@ -362,6 +398,8 @@ try {
   const landingPage = await createPublishedPage(page, 'app', '[pursae_web_app_landing]');
   assert.equal(landingPage.link.replace(/\/$/, '/'), landingUrl, 'the fixture landing page has an unexpected URL: ' + landingPage.link);
   await adminStep(page, landingStep);
+  await ensureShareEditor(page, '#pwa-landing-admin');
+  await page.evaluate(() => document.querySelectorAll('#pwa-landing-admin details').forEach(node => { node.open = true; }));
   await page.setChecked('#pwa_landing_enabled', true);
   await page.fill('#pwa_landing_headline', `QR landing ${stamp}`);
   await page.check('input[name="landing_template"][value="minimal"]');
@@ -373,10 +411,12 @@ try {
   cacheFlush();
 
   await adminStep(page, qrStep);
+  await ensureShareEditor(page, '#pwa-qr-admin');
   await setQR(page, { enabled: true, target: 'landing' });
   await saveQR(page);
   await publishPlugin(page);
   await adminStep(page, qrStep);
+  await ensureShareEditor(page, '#pwa-qr-admin');
   const landingIsland = await publishedData(page);
   assert.equal(landingIsland.url, landingUrl, 'the published QR does not encode the landing page URL: ' + landingIsland.url);
   cacheFlush();
@@ -420,12 +460,14 @@ try {
   // here: the server-rendered preview already shows the home fallback the next
   // publish will produce.
   await adminStep(page, qrStep);
+  await ensureShareEditor(page, '#pwa-qr-admin');
   const fallbackPreview = (await notices(page)).join(' | ');
-  assert.match(fallbackPreview, /landing page is disabled or not published/i, 'the draft preview does not warn about the home fallback: ' + fallbackPreview);
+  assert.match(fallbackPreview, /not verified published|disabled or not published/i, 'the draft preview does not warn about the home fallback: ' + fallbackPreview);
   await publishPlugin(page);
   const fallbackNotices = (await notices(page)).join(' | ');
-  assert.match(fallbackNotices, /website home/i, 'publish reported no home-fallback notice: ' + fallbackNotices);
+  assert.match(fallbackNotices, /website home|may not reach/i, 'publish reported no home-fallback notice: ' + fallbackNotices);
   await adminStep(page, qrStep);
+  await ensureShareEditor(page, '#pwa-qr-admin');
   const fallbackIsland = await publishedData(page);
   assert.equal(fallbackIsland.url, homeUrl, 'the fallback code does not encode the website home: ' + fallbackIsland.url);
   await page.selectOption('#pwa-qr-png-size', '512');

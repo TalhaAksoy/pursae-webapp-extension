@@ -68,6 +68,12 @@
       typeof value === 'string' && (SHORTCODE.test(value) || BLOCK.test(value) || RENDERED.test(value)));
   }
 
+  // containsLanding is the raw-content test used by "Connect existing page":
+  // the shortcode, the block or the rendered component class.
+  function containsLanding(raw) {
+    return typeof raw === 'string' && (SHORTCODE.test(raw) || BLOCK.test(raw) || RENDERED.test(raw));
+  }
+
   // parsePages explains a GET /wp/v2/pages?slug= response. It never throws:
   // anything unexpected is reported as not found with the raw status.
   function parsePages(json) {
@@ -93,7 +99,7 @@
     return { state: 'ok', key: 'found' };
   }
 
-  const api = { slug, slugFromPath, pathPrefix, pathForSlug, pagesEndpoint, containsShortcode, parsePages, pageMessage };
+  const api = { slug, slugFromPath, pathPrefix, pathForSlug, pagesEndpoint, containsShortcode, containsLanding, parsePages, pageMessage };
   root.PursaeLandingLib = api;
   if (typeof module === 'object' && module && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -72,6 +72,11 @@
         addScript('shot-capture.js', 'data-pwa-capture-js');
         addScript('studio-screenshot-designer.js', 'data-pwa-shot-designer');
       }
+      // Share & Promote helpers: the pure lifecycle/timing table must exist
+      // before the three feature scripts run.
+      if (landingSection || qrSection || promotionSection) {
+        addScript('share-lib.js', 'data-pwa-share-lib');
+      }
       if (qrSection) {
         // The QR tab needs no stylesheet of its own (its rules are in admin.css,
         // which every admin screen already loads); only the export script is
@@ -94,10 +99,11 @@
       if (sitePreview || installationSection) {
         // One public stylesheet and the real renderer are already guaranteed by
         // studio-designer.js (studio.css + renderer.js); the preview only needs
-        // its rules and DOM scripts.
+        // its rules and DOM scripts. The Share feature screens use the same
+        // preview but not the Installation controls.
         addScript('preview-lib.js', 'data-pwa-preview-lib');
         addScript('site-preview.js', 'data-pwa-site-preview-js');
-        addScript('admin-installation.js', 'data-pwa-installation-js');
+        if (installationSection) addScript('admin-installation.js', 'data-pwa-installation-js');
       }
     }
   }

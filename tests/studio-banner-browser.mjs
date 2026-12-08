@@ -52,6 +52,22 @@ async function loadPlaywright() {
   throw Error('Playwright not found: set PLAYWRIGHT_MODULE to playwright/index.mjs');
 }
 
+
+// RC.5 phase 5: an off Share feature renders a compact "Off" card with ONE Set up
+// action instead of every setting. The harness opens the editor the way a site
+// owner does.
+async function ensureShareEditor(page, selector) {
+  if (await page.locator(selector).count()) return true;
+  const setup = page.locator('#pwa-share-setup');
+  if (!(await setup.count())) return false;
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'load', timeout: 20000 }).catch(() => null),
+    setup.click(),
+  ]);
+  await page.waitForSelector('#pwa-admin-screen').catch(() => null);
+  return (await page.locator(selector).count()) > 0;
+}
+
 let checks = 0;
 const ok = label => { checks += 1; console.log(`ok ${checks} - ${label}`); };
 const admin = '/wp-admin/admin?page=pursae-web-app';
@@ -113,7 +129,7 @@ async function saveTab(page) {
 async function publish(page) {
   await adminStep(page, 5);
   const button = page.locator('button[name="pwa_action"][value="publish"]').first();
-  if (!(await button.count())) {
+  if (!(await button.count()) || await button.isDisabled()) {
     // Nothing pending (a repeated configuration); the published site is already
     // what the harness wants. Only make sure the page cache is fresh.
     await purge(page);
@@ -122,6 +138,10 @@ async function publish(page) {
   }
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), button.click()]);
   await page.waitForSelector(ADMIN_HTML);
+  if (await page.locator('#pwa-review').count()) {
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 30000 }), page.click('#pwa-review .button-primary')]);
+    await page.waitForSelector(ADMIN_HTML);
+  }
   await page.waitForTimeout(500);
   await purge(page);
   await page.waitForTimeout(150);
@@ -146,6 +166,7 @@ const config = {
 async function configure(page, overrides = {}) {
   const value = Object.assign({}, config, overrides);
   await adminStep(page, 10);
+  await ensureShareEditor(page, '#pwa-promotion-admin');
   // Phase 7 moved the timing/path rules behind the Advanced disclosure.
   await page.evaluate(() => document.querySelectorAll('#pwa-promotion-admin details').forEach(node => { node.open = true; }));
   await page.setChecked('#pwa_promotion_enabled', value.enabled);
@@ -168,8 +189,13 @@ async function configure(page, overrides = {}) {
 
 async function configureDesign(page, design) {
   await adminStep(page, 6);
-  await page.setChecked('#pwa_design_enabled', !!design.enabled);
-  await page.selectOption('#pwa_design_theme', design.theme || 'auto');
+  // RC.5 phase 3: the two mode cards are the checkbox (design.enabled), and the
+  // individual colours live in the screen's Advanced disclosure.
+  // The theme and colour controls are part of the custom window, so set them in
+  // custom mode and switch to the requested mode afterwards.
+  await page.check('#pwa-install-mode input[name="design_enabled"][value="1"]');
+  await page.evaluate(() => document.querySelectorAll('#pwa-design-designer details').forEach(node => { node.open = true; }));
+  await page.check(`input[name="design_theme"][value="${design.theme || 'auto'}"]`);
   await page.evaluate(({ background, text }) => {
     const paint = (id, value) => {
       const field = document.querySelector('#pwa_' + id);
@@ -180,6 +206,7 @@ async function configureDesign(page, design) {
     paint('design_background', background);
     paint('design_text', text);
   }, { background: design.background || '#ffffff', text: design.text || '#181818' });
+  await page.check(`#pwa-install-mode input[name="design_enabled"][value="${design.enabled ? 1 : 0}"]`);
   await saveTab(page);
 }
 
@@ -270,22 +297,33 @@ try {
     await page.waitForTimeout(600);
     assert.equal(adminRequests.some(url => /admin-promotion\.js|promotion\.js|renderer\.js/.test(url)), false, 'the promotion preview assets leaked onto the dashboard');
     await adminStep(page, 10);
+  await ensureShareEditor(page, '#pwa-promotion-admin');
     await page.waitForSelector('#pwa-promotion-admin');
-    await page.waitForFunction(() => document.querySelectorAll('#pwa-promotion-previews .pwa-promo-preview-instance').length === 5, null, { timeout: 15000 });
-    const previews = await page.evaluate(() => [...document.querySelectorAll('[data-pwa-promo-stage]')].map(stage => {
-      const surface = stage.querySelector('.pwa-promo-preview-instance');
-      return { stage: stage.getAttribute('data-pwa-promo-stage'), placement: surface ? surface.getAttribute('data-pwa-promo') : null, role: surface ? surface.getAttribute('role') : null };
-    }));
-    for (const preview of previews) {
-      assert.equal(preview.placement, preview.stage, 'preview ' + preview.stage + ' rendered the wrong placement');
-      assert.equal(preview.role, null, 'an admin preview must not announce itself as a live region');
-    }
+    // RC.5 phase 5: the five per-placement stages became one shared Site Preview
+    // plus five placement cards; the framed page shows the real banner.
+    const cards = await page.evaluate(() => [...document.querySelectorAll('[data-pwa-placement]')].map(card => card.dataset.pwaPlacement));
+    assert.deepEqual(cards, ['top', 'bottom', 'floating', 'inline', 'sheet'], 'the placement picker does not show five placements');
+    assert.equal(new Set(await page.evaluate(() => [...document.querySelectorAll('[data-pwa-placement] .pwa-placement-thumb')].map(node => node.className))).size, 5, 'two placement wireframes are identical');
+    await page.waitForFunction(() => {
+      const frame = document.querySelector('[data-pwa-preview-frame]');
+      return frame && frame.contentDocument && frame.contentDocument.querySelector('[data-pwa-promo]');
+    }, null, { timeout: 15000 });
     await page.fill('#pwa_promotion_message', 'Draft preview copy');
     await page.waitForFunction(() => {
-      const message = document.querySelector('[data-pwa-promo-stage="bottom"] .pwa-studio-message');
+      const frame = document.querySelector('[data-pwa-preview-frame]');
+      const message = frame.contentDocument.querySelector('[data-pwa-promo] .pwa-studio-message');
       return message && message.textContent === 'Draft preview copy';
-    });
-    ok('the admin promotion tab previews every placement with the shared renderer and the draft copy, and loads no promotion asset on other admin screens');
+    }, null, { timeout: 15000 });
+    // Choosing another placement re-renders the framed banner at its new position.
+    for (const placement of ['top', 'floating', 'bottom']) {
+      await page.check(`input[name="promotion_placement"][value="${placement}"]`);
+      await page.waitForFunction(expected => {
+        const frame = document.querySelector('[data-pwa-preview-frame]');
+        const banner = frame.contentDocument.querySelector('[data-pwa-promo]');
+        return banner && banner.getAttribute('data-pwa-promo') === expected;
+      }, placement, { timeout: 10000 });
+    }
+    ok('the admin promotion tab previews the real banner in the Site Preview with five distinct placement wireframes and the draft copy, and loads no promotion asset on other admin screens');
   }
 
   // ------------------------------------------------------ default: off ------
@@ -429,7 +467,16 @@ try {
     await configure(page, { placement });
     for (const [label, width, height] of [['390', 390, 844], ['1280', 1280, 900]]) {
       const entry = await publicPage({ viewport: { width, height } });
-      await waitPromo(entry.page);
+      try {
+        await waitPromo(entry.page);
+      } catch (error) {
+        console.log('# dark banner debug', JSON.stringify(await entry.page.evaluate(() => ({
+          island: !!document.getElementById('pwa-studio-data'),
+          promo: (() => { try { return JSON.parse(document.getElementById('pwa-studio-data').textContent).promotion; } catch { return null; } })(),
+          post: document.querySelector('main')?.innerHTML?.includes('pursae_web_app_install') ?? null,
+        }))));
+        throw error;
+      }
       await entry.page.waitForTimeout(200);
       await shot(entry.page, `${placement}-${label}-dark`);
       const theme = await entry.page.evaluate(() => {

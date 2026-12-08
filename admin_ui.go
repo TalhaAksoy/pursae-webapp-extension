@@ -210,6 +210,10 @@ type adminRender struct {
 	Promotion        studio.Promotion
 	PromotionIssues  []studio.FieldError
 	PromotionSaved   bool
+	// SetupFeature is the Share feature whose editor the request asked to open
+	// (the "Set up" action of an off feature). It renders the editor without
+	// writing anything.
+	SetupFeature string
 	// PublicationStale is true when the Studio live copy does not belong to the
 	// stored core publication (RC.5 §18 A/B). The screen then offers the
 	// idempotent Studio retry instead of pretending everything is published.
@@ -258,7 +262,7 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 	if v.JustPublished {
 		justPublished = ` data-pwa-just-published="1"`
 	}
-	u.w(`<div id="pwa-admin-screen" data-lang="` + l("en", "tr") + `" data-pwa-home="` + esc(layout.Home) + `" data-pwa-uploads="` + esc(layout.Uploads) + `" data-pwa-rest="` + esc(layout.Rest) + `" data-pwa-dest="` + esc(destinations[dest].Key) + `" data-pwa-focus="` + esc(panelAnchor(step)) + justPublished + `">`)
+	u.w(`<div id="pwa-admin-screen" data-lang="` + l("en", "tr") + `" data-pwa-home="` + esc(layout.Home) + `" data-pwa-uploads="` + esc(layout.Uploads) + `" data-pwa-rest="` + esc(layout.Rest) + `" data-pwa-dest="` + esc(destinations[dest].Key) + `" data-pwa-focus="` + esc(panelAnchor(step)) + `"` + justPublished + `>`)
 	// The review sheet renders no editable panel, so it must not claim to be the
 	// destination it came from: otherwise confirming would apply empty fields for
 	// a screen that is not on the page (the "never reset a field the screen did
@@ -336,21 +340,9 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		// anchor lives inside it, so every historical deep link still lands here.
 		u.installation(c, st, v.Design, v.FieldIssues, v.Warnings)
 	case dest == 4:
-		u.shareSummary(s, st, feature)
-		switch featureStep(feature) {
-		case landingStep:
-			u.panelOpen(landingStep, "", "")
-			u.landing(st, v.Landing, v.LandingIssues, v.LandingSaved)
-		case qrStep:
-			u.panelOpen(qrStep, "", "")
-			u.qr(st, v.QR, v.QRIssues, v.QRSaved)
-		case promotionStep:
-			u.panelOpen(promotionStep, "", "")
-			u.promotion(st, v.Promotion, v.PromotionIssues, v.PromotionSaved)
-		}
-		if featureStep(feature) != 0 {
-			u.panelClose()
-		}
+		u.w(`<div id="` + panelAnchor(featureStep(feature)) + `" tabindex="-1">`)
+		u.shareScreen(s, st, v, feature)
+		u.w(`</div>`)
 	}
 	u.w(`</div></div>`)
 	return u.String()

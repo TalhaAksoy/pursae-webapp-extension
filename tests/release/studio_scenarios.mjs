@@ -46,6 +46,22 @@ const promoPagePath = '/promo/';
 const scratch = fs.mkdtempSync(path.join(root, '.build', 'scenario-'));
 process.on('exit', () => fs.rmSync(scratch, { recursive: true, force: true }));
 
+
+// RC.5 phase 5: an off Share feature renders a compact "Off" card with ONE Set up
+// action instead of every setting. The harness opens the editor the way a site
+// owner does.
+async function ensureShareEditor(page, selector) {
+  if (await page.locator(selector).count()) return true;
+  const setup = page.locator('#pwa-share-setup');
+  if (!(await setup.count())) return false;
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'load', timeout: 20000 }).catch(() => null),
+    setup.click(),
+  ]);
+  await page.waitForSelector('#pwa-admin-screen').catch(() => null);
+  return (await page.locator(selector).count()) > 0;
+}
+
 let checks = 0;
 const ok = (label) => { checks += 1; console.log(`ok ${checks} - ${label}`); };
 const log = (...parts) => console.log(...parts);
@@ -170,6 +186,7 @@ async function setDesign(page, values) {
 
 async function setLanding(page, values) {
   await adminStep(page, 8);
+  await ensureShareEditor(page, '#pwa-landing-admin');
   for (const [key, value] of Object.entries(values)) {
     if (key === 'enabled') { await page.setChecked('#pwa_landing_enabled', value); continue; }
     if (key === 'show_qr') { await page.setChecked('#pwa_landing_show_qr', value); continue; }
@@ -188,6 +205,7 @@ async function setLanding(page, values) {
 
 async function setQR(page, values) {
   await adminStep(page, 9);
+  await ensureShareEditor(page, '#pwa-qr-admin');
   await page.evaluate(() => document.querySelectorAll('#pwa-qr-admin details').forEach(node => { node.open = true; }));
   if ('enabled' in values) await page.setChecked('#pwa_qr_enabled', values.enabled);
   if ('target' in values) await page.selectOption('#pwa_qr_target', values.target);
@@ -206,6 +224,7 @@ async function setQR(page, values) {
 
 async function setPromotion(page, values) {
   await adminStep(page, 10);
+  await ensureShareEditor(page, '#pwa-promotion-admin');
   await page.evaluate(() => document.querySelectorAll('#pwa-promotion-admin details').forEach(node => { node.open = true; }));
   if ('enabled' in values) await page.setChecked('#pwa_promotion_enabled', values.enabled);
   if ('placement' in values) await page.check(`input[name="promotion_placement"][value="${values.placement}"]`);
@@ -293,6 +312,7 @@ async function createPage(page, slug, content, title) {
 
 async function landingPageId(page) {
   await adminStep(page, 8);
+  await ensureShareEditor(page, '#pwa-landing-admin');
   const value = await page.inputValue('#pwa-landing-owned-page-id').catch(() => '');
   return Number(value) || 0;
 }
@@ -318,6 +338,7 @@ async function publishPage(page, id) {
 // administrator's own core REST session.
 async function createLandingPage(page, slug, headline) {
   await adminStep(page, 8);
+  await ensureShareEditor(page, '#pwa-landing-admin');
   await page.fill('#pwa-landing-slug', slug);
   // The create action stores the page id and path through the shared draft
   // form, so the form must carry a real change (this is exactly the

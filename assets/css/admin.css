@@ -90,6 +90,10 @@
 #pwa-admin-screen .pwa-content{display:grid;gap:var(--space-4)}
 #pwa-admin-screen .pwa-panel{padding:var(--space-5);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);min-width:0;scroll-margin-top:calc(var(--sticky-top) + var(--space-2))}
 #pwa-admin-screen [id^="panel-"]{scroll-margin-top:calc(var(--sticky-top) + var(--space-2))}
+/* The panel receives programmatic focus for deep links. Show the ring only for
+   keyboard focus, so a link does not paint a blue border around the whole
+   panel. */
+#pwa-admin-screen [id^="panel-"]:focus:not(:focus-visible){outline:none}
 #pwa-admin-screen .pwa-panel-head{margin:0 0 var(--space-4);padding-bottom:var(--space-3);border-bottom:1px solid var(--border)}
 #pwa-admin-screen .pwa-panel-head p{margin:var(--space-1) 0 0;color:var(--muted);font-size:var(--font-secondary)}
 #pwa-admin-screen .pwa-block-title{margin:var(--space-5) 0 var(--space-2)}
@@ -710,3 +714,87 @@ html.pwa-preview-large{overflow:hidden}
   #pwa-admin-screen .pwa-template-thumb { inline-size: 48px; block-size: 38px; }
   #pwa-promotion-admin .pwa-template-thumb { inline-size: 56px; block-size: 40px; }
 }
+
+/* ============================================== RC.5 phase 5 — Share & Promote
+   The three feature screens reuse the shared two-column editor: controls on the
+   left, the Site Preview sticky on the right. Everything here is scoped. */
+#pwa-admin-screen .pwa-share-rows{margin:0 0 var(--space-3)}
+#pwa-admin-screen .pwa-share-rows .pwa-feature[aria-current="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 4%,var(--surface))}
+#pwa-admin-screen .pwa-share-reason{color:var(--warn-ink)!important;font-weight:600;max-inline-size:60ch}
+#pwa-admin-screen .pwa-fact-row{list-style:none;display:flex;flex-wrap:wrap;gap:var(--space-1);margin:var(--space-2) 0 var(--space-4);padding:0}
+#pwa-admin-screen .pwa-fact-row li{padding:2px var(--space-2);border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font-size:12px}
+#pwa-admin-screen .pwa-toggle-row{display:flex;align-items:center;gap:var(--space-2);min-height:44px;font-weight:600;cursor:pointer}
+#pwa-admin-screen .pwa-toggle-row input{inline-size:20px;block-size:20px;margin:0}
+#pwa-admin-screen .pwa-share-editor .pwa-editor-controls{display:grid;gap:0;align-content:start}
+#pwa-admin-screen .pwa-preview-open-mobile{display:none;justify-self:start;margin:var(--space-3) 0}
+@media(max-width:1023px){#pwa-admin-screen .pwa-preview-open-mobile{display:inline-flex}}
+
+/* State line: one box, coloured by kind, never colour alone (it has text). */
+#pwa-admin-screen .pwa-lifecycle{display:grid;gap:2px;margin:var(--space-2) 0 var(--space-3);padding:var(--space-3);border:1px solid var(--border);border-inline-start:4px solid var(--quiet-border);border-radius:var(--radius-sm);background:var(--wash);font-size:var(--font-secondary)}
+#pwa-admin-screen .pwa-lifecycle strong{font-size:13px}
+#pwa-admin-screen .pwa-lifecycle.pwa-ok{border-inline-start-color:var(--ok-ink);background:var(--ok-bg);color:var(--ok-ink)}
+#pwa-admin-screen .pwa-lifecycle.pwa-warn{border-inline-start-color:var(--warn-ink);background:var(--warn-bg);color:var(--warn-ink)}
+#pwa-admin-screen .pwa-lifecycle.pwa-quiet{border-inline-start-color:var(--quiet-border);background:var(--quiet-bg);color:var(--quiet-ink)}
+#pwa-admin-screen .pwa-lifecycle .pwa-lifecycle-attention{font-weight:600}
+
+/* Compact "Off" summary: one card, one action, no settings. */
+#pwa-admin-screen .pwa-share-off{max-width:60rem;padding:var(--space-4);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+
+/* Destination / timing / placement choices. */
+#pwa-admin-screen .pwa-destination-cards,
+#pwa-admin-screen .pwa-timing-cards{display:grid;gap:var(--space-2);margin:var(--space-2) 0 var(--space-4);padding:0;border:0}
+#pwa-admin-screen .pwa-destination-cards .pwa-choice-card,
+#pwa-admin-screen .pwa-timing-cards .pwa-choice-card{grid-template-columns:auto minmax(0,1fr)}
+#pwa-admin-screen .pwa-destination-cards .pwa-choice-card input,
+#pwa-admin-screen .pwa-timing-cards .pwa-choice-card input{margin-block-start:2px}
+#pwa-admin-screen .pwa-timing-mapping{margin:calc(-1 * var(--space-2)) 0 var(--space-3);font-variant-numeric:tabular-nums}
+
+/* Placement cards: each thumbnail is a mini website wireframe that shows WHERE
+   the banner sits. They must be distinguishable at a glance (owner-7). */
+#pwa-admin-screen .pwa-placement-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--space-2);margin:var(--space-2) 0 var(--space-4);padding:0;border:0}
+#pwa-admin-screen .pwa-placement-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"thumb" "text";gap:var(--space-1);padding:var(--space-2);border:2px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);cursor:pointer;min-width:0}
+#pwa-admin-screen .pwa-placement-card:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+#pwa-admin-screen .pwa-placement-card:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+#pwa-admin-screen .pwa-placement-card>input{position:absolute;opacity:0;inline-size:1px;block-size:1px}
+#pwa-admin-screen .pwa-placement-thumb{grid-area:thumb;position:relative;display:block;block-size:86px;border:1px solid var(--border);border-radius:6px;background:var(--surface);overflow:hidden}
+#pwa-admin-screen .pwa-placement-card:has(input:checked) .pwa-placement-thumb{border-color:var(--accent)}
+#pwa-admin-screen .pwa-placement-text{grid-area:text;display:grid;gap:1px;min-width:0}
+#pwa-admin-screen .pwa-placement-text strong{font-size:13px}
+#pwa-admin-screen .pwa-placement-text span{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+/* A page: a header line, content lines and a footer line. */
+#pwa-admin-screen .pwa-placement-thumb .pwa-thumb-page{position:absolute;inset:6px 8px;display:block;border-radius:3px;background:
+  linear-gradient(var(--border),var(--border)) 0 0/100% 6% no-repeat,
+  linear-gradient(var(--quiet-bg),var(--quiet-bg)) 0 12%/64% 5% no-repeat,
+  linear-gradient(var(--quiet-bg),var(--quiet-bg)) 0 22%/86% 4% no-repeat,
+  linear-gradient(var(--quiet-bg),var(--quiet-bg)) 0 30%/74% 4% no-repeat,
+  linear-gradient(var(--quiet-bg),var(--quiet-bg)) 0 38%/82% 4% no-repeat,
+  linear-gradient(var(--quiet-bg),var(--quiet-bg)) 0 46%/58% 4% no-repeat,
+  linear-gradient(var(--quiet-bg),var(--quiet-bg)) 0 54%/78% 4% no-repeat}
+#pwa-admin-screen .pwa-placement-thumb .pwa-thumb-banner{position:absolute;display:block;background:var(--accent);border-radius:2px}
+#pwa-admin-screen .pwa-thumb-top .pwa-thumb-banner{inset:6px 8px auto 8px;block-size:11px}
+#pwa-admin-screen .pwa-thumb-bottom .pwa-thumb-banner{inset:auto 8px 6px 8px;block-size:11px}
+#pwa-admin-screen .pwa-thumb-floating .pwa-thumb-banner{inset:auto 10px 8px auto;inline-size:20px;block-size:20px;border-radius:50%}
+#pwa-admin-screen .pwa-thumb-inline .pwa-thumb-banner{inset:38px 16px auto 16px;block-size:22px;border-radius:3px}
+#pwa-admin-screen .pwa-thumb-sheet .pwa-thumb-banner{inset:auto 10px 0 10px;block-size:30px;border-radius:6px 6px 0 0}
+
+/* The draft QR block: large, real, labelled. */
+#pwa-admin-screen .pwa-qr-draft{margin:var(--space-2) 0;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);display:grid;gap:var(--space-2);justify-items:center}
+#pwa-admin-screen .pwa-qr-draft__image{inline-size:min(100%,260px)}
+#pwa-admin-screen .pwa-qr-draft__image svg{display:block;inline-size:100%;block-size:auto}
+#pwa-admin-screen .pwa-qr-draft figcaption{display:grid;gap:2px;font-size:var(--font-secondary);justify-items:center;text-align:center}
+#pwa-admin-screen .pwa-qr-url{overflow-wrap:anywhere;font-size:12px}
+#pwa-admin-screen .pwa-qr-draft-actions{justify-content:center}
+
+/* "Inside a page" picker. */
+#pwa-admin-screen .pwa-placement-list{list-style:none;margin:var(--space-2) 0;padding:0;display:grid;gap:var(--space-2)}
+#pwa-admin-screen .pwa-placement-list>li{padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);display:grid;gap:var(--space-1)}
+#pwa-admin-screen .pwa-page-insert{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
+#pwa-admin-screen .pwa-page-insert select{flex:1 1 12rem;min-width:0}
+#pwa-admin-screen .pwa-page-insert .pwa-muted{flex:1 1 100%;margin:0}
+#pwa-admin-screen .pwa-benefit-list{display:grid;gap:var(--space-2);margin:var(--space-2) 0}
+#pwa-admin-screen .pwa-benefit-list .pwa-benefit-row{grid-template-columns:minmax(0,1fr) auto;margin:0}
+#pwa-admin-screen .pwa-benefit-list .pwa-benefit-row label{display:none}
+
+/* Simulation feedback inside the framed banner. */
+#pwa-admin-screen .pwa-promo-preview-details [data-pwa-promo-open]{outline:3px solid #8a4b00;outline-offset:2px}
+#pwa-admin-screen .pwa-promo-preview-install [data-pwa-promo-install]{outline:3px solid #146c43;outline-offset:2px}

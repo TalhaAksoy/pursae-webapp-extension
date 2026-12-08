@@ -566,7 +566,8 @@ func TestAdminQRTabRendersPreviewAndPublishedPanel(t *testing.T) {
 		`id="pwa-qr-admin"`, `name="qr_enabled"`, `name="qr_target"`, `name="qr_level"`,
 		`name="qr_fg"`, `name="qr_bg"`, `name="qr_size"`, `name="qr_margin"`, `name="qr_logo"`,
 		`id="pwa-qr-contrast"`, `data-pwa-qr-preview="draft"`,
-		"Draft preview — publish to update the public QR",
+		"Draft — not on your site yet", `id="pwa-qr-draft-data"`,
+		`id="pwa-qr-draft-download-png"`, `id="pwa-qr-draft-download-svg"`,
 		`id="pwa-qr-data"`, `id="pwa-qr-download-svg"`, `id="pwa-qr-download-png"`,
 		`id="pwa-qr-png-size"`, `id="pwa-qr-copy-url"`, `id="pwa-qr-copy-image"`,
 		`id="pwa-qr-shortcode"`, "[pursae_web_app_qr]",
@@ -576,8 +577,26 @@ func TestAdminQRTabRendersPreviewAndPublishedPanel(t *testing.T) {
 		}
 	}
 	// The draft preview is a real generated code for the draft settings.
-	if !strings.Contains(markup, `class="pwa-qr-preview"`) {
+	if !strings.Contains(markup, `class="pwa-qr-draft"`) {
 		t.Fatal("the draft preview did not render a code")
+	}
+	// The draft island is a real, verified code with the same gates as the
+	// published artifact.
+	draftStart := strings.Index(markup, `<script type="application/json" id="pwa-qr-draft-data">`)
+	if draftStart < 0 {
+		t.Fatal("the draft export island is missing")
+	}
+	draftRest := markup[draftStart:]
+	draftRest = draftRest[strings.Index(draftRest, ">")+1:]
+	var draftData qrDraftData
+	if err := json.Unmarshal([]byte(draftRest[:strings.Index(draftRest, "</script>")]), &draftData); err != nil {
+		t.Fatalf("the draft island is not JSON: %v", err)
+	}
+	if !qr.Verified(draftData.SVG, draftData.URL, draftData.Level) {
+		t.Fatal("the draft island carries a code that does not pass qr.Verified")
+	}
+	if draftData.URL != "https://example.test/app/" {
+		t.Fatalf("the draft code encodes %q", draftData.URL)
 	}
 	// The export data island carries the published artifact only.
 	start := strings.Index(markup, `<script type="application/json" id="pwa-qr-data">`)
@@ -640,9 +659,10 @@ func TestQROffKeepsThePublicOutputUnchanged(t *testing.T) {
 	}
 }
 
-// A <select><option> needs "selected"; the checkbox attribute "checked" is
-// silently ignored, which would leave the first option selected and let a save
-// switch the stored target without the administrator touching it.
+// The destination is a radio card. The stored target must be the checked one:
+// "checked" on the wrong input would let a save switch the target without the
+// administrator touching it (the rc.4 <select> had the same failure mode with
+// "selected").
 func TestAdminQRSelectsTheStoredTarget(t *testing.T) {
 	h := wpgotest.New(t)
 	h.SetOption("home", "https://example.test")
@@ -655,31 +675,26 @@ func TestAdminQRSelectsTheStoredTarget(t *testing.T) {
 		st.Draft.QR.Target = target
 		seedStudio(t, h, st)
 		markup := admin(wpgo.Context{}, wpgo.AdminRequest{User: &wpgo.User{Caps: []string{"manage_options"}}, Query: map[string]string{"step": strconvItoa(qrStep)}}).HTML
-		selectStart := strings.Index(markup, `<select id="pwa_qr_target"`)
-		if selectStart < 0 {
-			t.Fatal("the target select is missing")
-		}
-		selectMarkup := markup[selectStart:]
-		selectMarkup = selectMarkup[:strings.Index(selectMarkup, "</select>")]
-		if !strings.Contains(selectMarkup, `value="`+target+`" selected`) {
-			t.Fatalf("target %q is not the selected option: %s", target, selectMarkup)
-		}
-		other := "home"
-		if target == "home" {
-			other = "landing"
-		}
-		if strings.Contains(selectMarkup, `value="`+other+`" selected`) {
-			t.Fatalf("target %q is also selected: %s", other, selectMarkup)
-		}
-		if strings.Contains(selectMarkup, "checked") {
-			t.Fatalf("the target select uses the checkbox attribute: %s", selectMarkup)
+		for _, value := range []string{"home", "landing"} {
+			want := `name="qr_target" value="` + value + `"`
+			index := strings.Index(markup, want)
+			if index < 0 {
+				t.Fatalf("the %q destination radio is missing", value)
+			}
+			checked := strings.Contains(markup[index:index+len(want)+len(` checked>`)], ` checked>`)
+			if value == target && !checked {
+				t.Fatalf("target %q is not checked: %s", target, markup[index:index+len(want)+16])
+			}
+			if value != target && checked {
+				t.Fatalf("target %q is also checked", value)
+			}
 		}
 	}
 }
 
-// RC.5 §18 D: the QR tab states the destination precisely and says where it can
-// be verified. The server has no page lookup (no `posts:read`), so it never
-// claims to know that the page exists.
+// RC.5 §10: the QR destination is stated precisely, the app download page is
+// recommended only when it is verified published, and a missing destination is
+// explained BEFORE anything is downloaded.
 func TestQRTabExplainsTheLandingDestinationCheck(t *testing.T) {
 	render := func(t *testing.T, st studio.State) string {
 		t.Helper()
@@ -691,31 +706,40 @@ func TestQRTabExplainsTheLandingDestinationCheck(t *testing.T) {
 		return admin(wpgo.Context{}, wpgo.AdminRequest{User: &wpgo.User{Caps: []string{"manage_options"}}, Query: map[string]string{"step": strconvItoa(qrStep)}}).HTML
 	}
 
+	// A published landing page: the destination is recommended and the draft
+	// code encodes it.
 	st := studio.Defaults()
 	st.Draft.Landing = studio.Landing{Enabled: true, Template: "minimal", Path: "/app/"}
 	st.Draft.QR = studio.QR{Enabled: true, Target: "landing", Level: "M", FG: "#000000", BG: "#ffffff", Size: 256, Margin: 4}
+	generated, err := generateQR(st.Draft, "https://example.test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	live := st.Draft
+	live.QR.Generated = generated
+	st.Live = &live
 	markup := render(t, st)
-	note := markup[strings.Index(markup, `id="pwa-qr-landing-note"`):]
-	if !strings.Contains(note, "https://example.test/app/") {
-		t.Fatalf("the landing destination is not stated: %q", note[:200])
+	for _, want := range []string{"Recommended", "Opens your published app download page.", "Draft — not on your site yet", "https://example.test/app/"} {
+		if !strings.Contains(markup, want) {
+			t.Fatalf("the published landing destination is not stated: missing %q", want)
+		}
 	}
-	if !strings.Contains(note, "only be checked in your browser") || !strings.Contains(note, "blocks publishing") {
-		t.Fatal("the QR tab does not say where the destination is verified")
-	}
-	if !strings.Contains(note, `value="5"`) {
-		t.Fatal("the QR tab offers no way to reach the live check")
+	if strings.Contains(markup, `id="pwa-qr-draft-fallback"`) {
+		t.Fatal("a published destination was reported as a fallback")
 	}
 
-	// Without a landing page the note states the home fallback instead of a
-	// destination the server cannot confirm.
+	// No published landing page: the fallback is explained before the downloads.
 	off := studio.Defaults()
 	off.Draft.QR = st.Draft.QR
-	note = render(t, off)
-	note = note[strings.Index(note, `id="pwa-qr-landing-note"`):]
-	if !strings.Contains(note, "encode the website home") {
-		t.Fatalf("the fallback state is not stated: %q", note[:200])
+	markup = render(t, off)
+	if !strings.Contains(markup, "Publish the page first") {
+		t.Fatal("the unpublished destination is presented as recommended")
 	}
-	if strings.Contains(note, "https://example.test/app/") {
+	note := markup[strings.Index(markup, `id="pwa-qr-draft-fallback"`):]
+	if !strings.Contains(note, "not verified published") || !strings.Contains(note, "not a placeholder") {
+		t.Fatalf("the fallback state is not explained before download: %q", note[:240])
+	}
+	if strings.Contains(markup, "https://example.test/app/") {
 		t.Fatal("a disabled landing page was presented as a destination")
 	}
 }

@@ -25,10 +25,20 @@
     home: screen.dataset.pwaHome, uploads: screen.dataset.pwaUploads, rest: screen.dataset.pwaRest,
   });
 
-  var designer = document.getElementById('pwa-design-designer');
+  // The payload comes from the host itself on the Share feature screens and from
+  // the Installation payload island otherwise. feature tells renderDraft which
+  // draft component to put into the framed page.
+  var feature = host.dataset.pwaPreviewFeature || 'install';
   var payload = {};
-  try { payload = JSON.parse((designer && designer.dataset.pwaDesigner) || '{}'); } catch { payload = {}; }
-  if (!payload.app || !payload.studio_css) return;
+  try {
+    payload = JSON.parse(host.dataset.pwaPreviewPayload || '{}');
+  } catch { payload = {}; }
+  if (!payload.feature && !payload.app) {
+    // The Installation screen keeps its payload on the designer island.
+    var designer = document.getElementById('pwa-design-designer');
+    try { payload = JSON.parse((designer && designer.dataset.pwaDesigner) || '{}'); } catch { payload = {}; }
+  }
+  if (feature === 'install' && (!payload.app || !payload.studio_css)) return;
 
   var frame = host.querySelector('[data-pwa-preview-frame]');
   var frameBox = host.querySelector('[data-pwa-preview-frame-box]');
@@ -60,7 +70,9 @@
 
   var state = {
     url: (lib.sameOriginURL(host.dataset.pwaHome, host.dataset.pwaHome).url) || host.dataset.pwaHome || '/',
-    viewport: 'mobile',
+    viewport: (host.querySelector('[data-pwa-preview-viewport][aria-pressed="true"]') || {}).dataset
+      ? host.querySelector('[data-pwa-preview-viewport][aria-pressed="true"]').dataset.pwaPreviewViewport
+      : 'mobile',
     scheme: 'light',
     draft: true,
     mode: 'custom',
@@ -76,6 +88,9 @@
   if (hint && hint.parentNode) hint.parentNode.insertBefore(message, hint.nextSibling);
 
   function mode() {
+    // Every Share feature renders a draft component inside the real page; there
+    // is no native-window simulation on those screens.
+    if (feature !== 'install') return 'custom';
     var checked = document.querySelector('#pwa-install-mode input[name="design_enabled"]:checked');
     return checked && checked.value === '1' ? 'custom' : 'browser';
   }
@@ -276,44 +291,161 @@
     wrap.scrollIntoView({ block: 'center' });
   }
 
+  // injectCSS puts one of the plugin's own public stylesheets into the frame,
+  // once. It is the same file the visitor page loads, so the draft component
+  // cannot drift from the published one.
+  function injectCSS(doc) {
+    // The Installation payload calls it studio_css; the Share payloads call the
+    // feature's own sheet css.
+    var href = payload.css || payload.studio_css;
+    if (!href || doc.querySelector('link[data-pwa-preview-css]')) return;
+    var link = doc.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.setAttribute('data-pwa-preview-css', '');
+    (doc.head || doc.documentElement).append(link);
+  }
+
+  // promotionDraft reads the submitted field names, so the preview can never
+  // show something the save would not produce.
+  function promotionDraft() {
+    var host = document.getElementById('pwa-promotion-admin');
+    if (!host) return payload.promotion || {};
+    var value = function (name) {
+      // A radio group has many inputs: read the checked one, never the first.
+      var node = host.querySelector('[name="' + name + '"]:checked') || host.querySelector('[name="' + name + '"]');
+      return node ? node.value : '';
+    };
+    var checked = function (name) {
+      var node = host.querySelector('[name="' + name + '"]');
+      return !!(node && node.checked);
+    };
+    var numbers = function () {
+      var out = {};
+      ['delay_s', 'pageviews', 'visits'].forEach(function () {});
+      out.delay_s = Number(value('promotion_delay')) || 0;
+      out.min_pageviews = Number(value('promotion_min_pageviews')) || 0;
+      out.min_visits = Number(value('promotion_min_visits')) || 0;
+      return out;
+    };
+    var timing = value('promotion_timing');
+    var preset = (root.PursaeShareLib && root.PursaeShareLib.timingPreset(timing)) || null;
+    var rules = preset || numbers();
+    var lines = function (name) {
+      return value(name).split('\n').map(function (line) { return line.trim(); }).filter(Boolean).slice(0, 16);
+    };
+    return {
+      enabled: checked('promotion_enabled'),
+      placement: value('promotion_placement') || 'bottom',
+      opens_template: value('promotion_opens_template') || 'minimal',
+      message: value('promotion_message').slice(0, 140),
+      delay_s: rules.delay_s,
+      min_pageviews: rules.min_pageviews,
+      min_visits: rules.min_visits,
+      only_native: preset ? !!preset.only_native : checked('promotion_only_native'),
+      devices: value('promotion_devices') || 'all',
+      cooldown_days: Number(value('promotion_cooldown')) || 0,
+      max_impressions: Number(value('promotion_max_impressions')) || 0,
+      dismiss_action: value('promotion_dismiss_action') || 'cooldown',
+      include_paths: lines('promotion_include_paths'),
+      exclude_paths: lines('promotion_exclude_paths'),
+    };
+  }
+
+  function installDraft(doc, renderer) {
+    neutralisePublished(doc);
+    injectCSS(doc);
+    if (!doc.getElementById('pwa-preview-inject')) {
+      var style = doc.createElement('style');
+      style.id = 'pwa-preview-inject';
+      style.textContent = INJECT_CSS;
+      (doc.head || doc.documentElement).append(style);
+    }
+    removeDraft(doc);
+    var built = renderer.render({ app: payload.app, design: liveDesign(), strings: payload.strings }, {
+      width: preset().width, platform: 'other',
+    });
+    var node = doc.adoptNode(built.element);
+    node.setAttribute('data-pwa-site-draft', '');
+    if (built.modal) node.setAttribute('open', '');
+    var backdrop = doc.createElement('div');
+    backdrop.className = 'pwa-site-preview-backdrop';
+    backdrop.setAttribute('data-pwa-site-draft', '');
+    doc.body.append(backdrop, node);
+    doc.body.setAttribute('data-pwa-preview-open', '1');
+  }
+
+  // frameScrollTo scrolls only the framed document, never the admin page.
+  function frameScrollTo(doc, node) {
+    try {
+      var win = doc.defaultView;
+      if (!win || !node) return;
+      var top = node.getBoundingClientRect().top + win.scrollY - 12;
+      win.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+    } catch { /* the frame may be gone */ }
+  }
+
+  // The Share draft components are server-rendered by the real public renderer
+  // (landing/QR) or built by the real renderer (banner) and put into the framed
+  // page exactly where the published one sits. Nothing leaves this page.
+  function shareDraft(doc) {
+    removeDraft(doc);
+    injectCSS(doc);
+    var main = doc.querySelector('main') || doc.body;
+    if (feature === 'landing') {
+      var source = document.querySelector('#pwa-landing-drafts [data-pwa-landing-preview]:not([hidden])');
+      if (!source) return;
+      var landing = doc.adoptNode(source.cloneNode(true));
+      landing.removeAttribute('hidden');
+      landing.setAttribute('data-pwa-site-draft', '');
+      // If the page already has a landing component, the draft replaces it in
+      // place. Otherwise the draft is the page content, so it goes first.
+      var existing = main.querySelector('.pwa-landing');
+      if (existing) existing.replaceWith(landing);
+      else main.prepend(landing);
+      // Scroll the FRAME only. scrollIntoView() would also scroll the ancestor
+      // document and pull the admin page down to the preview.
+      frameScrollTo(doc, landing);
+      return;
+    }
+    if (feature === 'qr') {
+      var template = document.getElementById('pwa-qr-draft-node');
+      if (!template) return;
+      var figure = doc.adoptNode(template.content.firstElementChild.cloneNode(true));
+      figure.setAttribute('data-pwa-site-draft', '');
+      var published = main.querySelector('.pwa-qr');
+      if (published) published.replaceWith(figure);
+      else main.prepend(figure);
+      frameScrollTo(doc, figure);
+      return;
+    }
+    if (feature === 'promotion') {
+      ensureRenderer().then(function (renderer) {
+        if (!renderer || !state.draft) return;
+        doc.querySelectorAll('[data-pwa-promo]:not([data-pwa-site-draft])').forEach(function (node) { node.remove(); });
+        var surface = renderer.renderPromotion({
+          app: payload.app, design: payload.design, promotion: promotionDraft(), strings: payload.strings,
+        }, { placement: promotionDraft().placement, platform: preset().width < 768 ? 'mobile' : 'other' });
+        var node = doc.adoptNode(surface);
+        node.setAttribute('data-pwa-site-draft', '');
+        doc.body.append(node);
+        doc.body.setAttribute('data-pwa-preview-open', '1');
+      });
+    }
+  }
+
   function renderDraft() {
-    // With an "Add to a page" target the preview is about where the BUTTON sits,
-    // so the install window is not opened over it.
-    if (state.insertButton || state.mode !== 'custom' || !state.draft) { removeDraft(); return; }
+    if (state.mode !== 'custom' || !state.draft || state.insertButton) { removeDraft(); return; }
     var doc = frameDoc();
     if (!doc || !doc.body) return;
+    if (feature !== 'install') { shareDraft(doc); return; }
     ensureRenderer().then(function (renderer) {
       if (!renderer) {
         showFallback(t('The draft preview could not be rendered in this browser.', 'Taslak önizleme bu tarayıcıda oluşturulamadı.'));
         return;
       }
       if (state.mode !== 'custom' || !state.draft) return;
-      neutralisePublished(doc);
-      if (!doc.querySelector('link[data-pwa-preview-css]')) {
-        var link = doc.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = payload.studio_css;
-        link.setAttribute('data-pwa-preview-css', '');
-        (doc.head || doc.documentElement).append(link);
-      }
-      if (!doc.getElementById('pwa-preview-inject')) {
-        var style = doc.createElement('style');
-        style.id = 'pwa-preview-inject';
-        style.textContent = INJECT_CSS;
-        (doc.head || doc.documentElement).append(style);
-      }
-      removeDraft(doc);
-      var built = renderer.render({ app: payload.app, design: liveDesign(), strings: payload.strings }, {
-        width: preset().width, platform: 'other',
-      });
-      var node = doc.adoptNode(built.element);
-      node.setAttribute('data-pwa-site-draft', '');
-      if (built.modal) node.setAttribute('open', '');
-      var backdrop = doc.createElement('div');
-      backdrop.className = 'pwa-site-preview-backdrop';
-      backdrop.setAttribute('data-pwa-site-draft', '');
-      doc.body.append(backdrop, node);
-      doc.body.setAttribute('data-pwa-preview-open', '1');
+      installDraft(doc, renderer);
     });
   }
 
@@ -617,6 +749,44 @@
     },
     label: function () { return label ? label.dataset.previewLabel : ''; },
     fit: fit,
+    // simulate drives the banner inside the framed page from the admin. It
+    // never calls the real browser prompt: the frame carries no install
+    // handler, so "Install" here can only be an honest simulation.
+    simulate: function (kind) {
+      if (feature !== 'promotion') return '';
+      var doc = frameDoc();
+      if (!doc || !doc.body) return '';
+      var surface = doc.querySelector('[data-pwa-promo]');
+      if (kind === 'show') {
+        state.draft = true;
+        shareDraft(doc);
+        return 'shown';
+      }
+      if (!surface) return '';
+      if (kind === 'dismiss') {
+        surface.style.display = 'none';
+        return 'dismissed';
+      }
+      if (kind === 'details') {
+        surface.classList.add('pwa-promo-preview-details');
+        var open = surface.querySelector('[data-pwa-promo-open]');
+        if (open) open.focus();
+        return 'details';
+      }
+      if (kind === 'install') {
+        surface.classList.add('pwa-promo-preview-install');
+        return 'install';
+      }
+      if (kind === 'manual') {
+        var manual = surface.querySelector('[data-pwa-promo-manual]');
+        if (manual) {
+          manual.removeAttribute('hidden');
+          manual.scrollIntoView({ block: 'nearest' });
+        }
+        return 'manual';
+      }
+      return '';
+    },
   };
 
   paintMode();

@@ -65,8 +65,10 @@ func TestLandingAdminTabRendersControlsAndDraftPreview(t *testing.T) {
 		`name="landing_full_description"`, `name="landing_support_url"`, `name="landing_path"`,
 		`name="landing_show_qr"`, `id="pwa-landing-create"`, `id="pwa-landing-copy"`,
 		`id="pwa-landing-check"`, `id="pwa-landing-faq-add"`, `id="pwa-landing-page-status"`,
+		`id="pwa-landing-connect"`, `id="pwa-landing-lifecycle"`, `id="pwa-landing-benefit-add"`,
 		`data-pwa-landing-preview="minimal"`, `data-pwa-landing-preview="showcase"`,
-		`data-pwa-landing-preview="editorial"`, "Draft preview", "Draft headline",
+		`data-pwa-landing-preview="editorial"`, "Add highlight", "Add question", "Draft headline",
+		`data-pwa-preview-feature="landing"`, "Your site · draft preview",
 		`name="landing_owned_page_id"`,
 	} {
 		if !strings.Contains(markup, want) {

@@ -123,7 +123,9 @@ section.pwa-studio-interface .pwa-studio-head { padding-block-start: 0.75rem; }
   margin: 0;
   font-size: 0.85rem;
   line-height: 1.4;
-  opacity: 0.85;
+  /* No opacity: it blends the text into the surface and drops small text below
+     the 4.5:1 contrast floor. Hierarchy comes from size and weight. */
+  color: inherit;
 }
 
 .pwa-studio-origin { word-break: break-all; }
@@ -300,7 +302,7 @@ section.pwa-studio-interface .pwa-studio-head { padding-block-start: 0.75rem; }
   margin: 0.5rem 0 0;
   font-size: 0.78rem;
   line-height: 1.35;
-  opacity: 0.85;
+  color: inherit;
   text-align: start;
 }
 
@@ -392,8 +394,8 @@ section.pwa-studio-interface .pwa-studio-head { padding-block-start: 0.75rem; }
   margin: 0;
   font-size: 0.68rem;
   line-height: 1.2;
+  color: inherit;
   text-align: start;
-  opacity: 0.85;
   /* A wrapped caption is fine (longer locales); an ellipsized caption would hide
      the one line that distinguishes this interface from the browser dialog. */
   display: -webkit-box;
@@ -619,7 +621,7 @@ dialog.pwa-studio-interface.pwa-studio-dialog { width: min(calc(100% - 1.5rem), 
 .pwa-promo .pwa-studio-via {
   font-size: 0.7rem;
   line-height: 1.25;
-  opacity: 0.85;
+  color: inherit;
   text-align: start;
 }
 
@@ -674,7 +676,7 @@ dialog.pwa-studio-interface.pwa-studio-dialog { width: min(calc(100% - 1.5rem), 
   text-align: end;
   text-decoration: underline;
   text-underline-offset: 0.12em;
-  opacity: 0.72;
+  color: inherit;
   cursor: pointer;
   order: 0;
 }

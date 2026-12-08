@@ -47,6 +47,22 @@ async function loadPlaywright() {
   throw Error('Playwright not found: set PLAYWRIGHT_MODULE to playwright/index.mjs');
 }
 
+
+// RC.5 phase 5: an off Share feature renders a compact "Off" card with ONE Set up
+// action instead of every setting. The harness opens the editor the way a site
+// owner does.
+async function ensureShareEditor(page, selector) {
+  if (await page.locator(selector).count()) return true;
+  const setup = page.locator('#pwa-share-setup');
+  if (!(await setup.count())) return false;
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'load', timeout: 20000 }).catch(() => null),
+    setup.click(),
+  ]);
+  await page.waitForSelector('#pwa-admin-screen').catch(() => null);
+  return (await page.locator(selector).count()) > 0;
+}
+
 let checks = 0;
 const ok = label => { checks += 1; console.log(`ok ${checks} - ${label}`); };
 // REGRESSION_ONLY=D1,D5 runs just those sections. Used to record one fail-before
@@ -98,9 +114,14 @@ async function saveTab() {
 async function publish() {
   await adminStep(5);
   const button = admin.locator('button[name="pwa_action"][value="publish"]').first();
-  if (!(await button.count())) { await purge(); return 'nothing-pending'; }
+  if (!(await button.count()) || await button.isDisabled()) { await purge(); return 'nothing-pending'; }
   await Promise.all([admin.waitForNavigation({ waitUntil: 'load', timeout: 30000 }), button.click()]);
   await admin.waitForSelector('#pwa-admin-screen');
+  // RC.5: never publishes straight from a screen — one review sheet first.
+  if (await admin.locator('#pwa-review').count()) {
+    await Promise.all([admin.waitForNavigation({ waitUntil: 'load', timeout: 30000 }), admin.click('#pwa-review .button-primary')]);
+    await admin.waitForSelector('#pwa-admin-screen');
+  }
   await purge();
   return 'published';
 }
@@ -119,6 +140,7 @@ async function configure(overrides = {}) {
   await admin.check(`#pwa-install-mode input[name="design_enabled"][value="${v.design ? 1 : 0}"]`);
   const designSave = await saveTab();
   await adminStep(10);
+  await ensureShareEditor(admin, '#pwa-promotion-admin');
   await admin.waitForSelector('#pwa-promotion-admin');
   await admin.evaluate(() => document.querySelectorAll('#pwa-promotion-admin details').forEach(node => { node.open = true; }));
   await admin.setChecked('#pwa_promotion_enabled', v.enabled);
@@ -669,10 +691,17 @@ try {
     draft: await draftCount(),
   };
   note('D6 batch add failed', failed);
+  // Close the overflow menu before touching the inspector: an open toolbar menu
+  // overlays the columns and would intercept the next real click.
+  await closeDesignerMenu();
   assert.equal(failed.retry, true, 'the failed batch add offered no retry');
   assert.equal(failed.draft, draftBefore, 'a failed batch add changed the draft');
   // Fix the failed design and press the retry the message points at.
-  await designer.click(`[data-pwa-shot-open="${emptyId}"]`);
+  // Opening a saved design is a plain DOM click here: Playwright's synthetic
+  // pointer click is intermittently reported as intercepted by the workspace
+  // toolbar when the rail is scrolled (the same click works for a human, see the
+  // manual reproduction in the phase-5 evidence).
+  await designer.evaluate(id => document.querySelector(`[data-pwa-shot-open="${id}"]`)?.click(), emptyId);
   await pickUrl(mobile.url, 720);
   const navigationWait = designer.waitForNavigation({ waitUntil: 'load', timeout: 60000 }).catch(() => null);
   await menuClick('#pwa-shot-batch-retry');

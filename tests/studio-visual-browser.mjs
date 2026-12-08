@@ -55,6 +55,22 @@ async function loadPlaywright() {
   throw Error('Playwright not found: set PLAYWRIGHT_MODULE to playwright/index.mjs');
 }
 
+
+// RC.5 phase 5: an off Share feature renders a compact "Off" card with ONE Set up
+// action instead of every setting. The harness opens the editor the way a site
+// owner does.
+async function ensureShareEditor(page, selector) {
+  if (await page.locator(selector).count()) return true;
+  const setup = page.locator('#pwa-share-setup');
+  if (!(await setup.count())) return false;
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'load', timeout: 20000 }).catch(() => null),
+    setup.click(),
+  ]);
+  await page.waitForSelector('#pwa-admin-screen').catch(() => null);
+  return (await page.locator(selector).count()) > 0;
+}
+
 let checks = 0;
 const ok = label => { checks += 1; console.log(`ok ${checks} - ${label}`); };
 const failures = [];
@@ -223,6 +239,7 @@ try {
   }));
   assert.deepEqual(await markers(), { designer: false, screenshots: false, landing: false, qr: false, promotion: false }, 'the Dashboard loaded a section asset');
   await adminStep(page, 10);
+  await ensureShareEditor(page, '#pwa-promotion-admin');
   await page.waitForSelector('#pwa-promotion-admin');
   await page.waitForFunction(() => !!document.querySelector('script[data-pwa-promotion-admin]'), null, { timeout: 10000 });
   const promotionMarkers = await markers();
@@ -264,6 +281,7 @@ try {
   await adminStep(page, 7);
   await capture(page, 'empty-screenshot-designer-1440');
   await adminStep(page, 10);
+  await ensureShareEditor(page, '#pwa-promotion-admin');
   await capture(page, 'empty-promotion-off-1440');
   ok('empty states captured (module-off dashboard, empty screenshot designer, promotion off)');
 
@@ -299,6 +317,7 @@ try {
   await page.waitForTimeout(200);
 
   await adminStep(page, 10);
+  await ensureShareEditor(page, '#pwa-promotion-admin');
   await page.evaluate(() => document.querySelectorAll('#pwa-promotion-admin details').forEach(node => { node.open = true; }));
   await page.setChecked('#pwa_promotion_enabled', true);
   await page.check('input[name="promotion_placement"][value="bottom"]');
@@ -313,6 +332,7 @@ try {
   await page.waitForTimeout(200);
 
   await adminStep(page, 8);
+  await ensureShareEditor(page, '#pwa-landing-admin');
   await page.setChecked('#pwa_landing_enabled', true);
   await page.fill('#pwa_landing_path', '/app/');
   await page.setChecked('#pwa_landing_show_qr', true);

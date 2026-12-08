@@ -310,11 +310,26 @@
     tabs.setAttribute('role', 'group');
     tabs.setAttribute('aria-label', S('editor_objects'));
     ui.objectTabs = {};
+    const ICONS = {
+      screenshot: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/>',
+      headline: '<path d="M4 6h16M8 6v12M4 18h8"/>',
+      background: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 12h18M12 3v18"/>',
+      frame: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 6h6M9 18h6"/>',
+      export: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+    };
     for (const [name, key] of objectOrder) {
-      const button = actionButton('pwa-object-' + name, S(key), false);
-      button.classList.add('pwa-chip');
+      // E2: five icon tabs on ONE row. The label is the accessible name and the
+      // tooltip, so the inspector never grows a second tab row.
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.id = 'pwa-object-' + name;
+      button.className = 'button pwa-chip pwa-icon-tab';
       button.dataset.pwaObjectTab = name;
       button.setAttribute('aria-pressed', String(name === selectedObject));
+      button.setAttribute('aria-label', S(key));
+      button.title = S(key);
+      button.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (ICONS[name] || ICONS.screenshot) + '</svg><span class="pwa-sr-only"></span>';
+      button.querySelector('span').textContent = S(key);
       button.addEventListener('click', () => selectObject(name));
       tabs.append(button);
       ui.objectTabs[name] = button;
@@ -1015,10 +1030,18 @@
       button.textContent = `${design.template} · ${design.output.w} × ${design.output.h} · ${design.format.toUpperCase()}`;
       button.addEventListener('click', () => openDesign(design.id));
       const meta = document.createElement('span');
-      meta.className = 'pwa-muted';
-      meta.textContent = design.source === 'local'
-        ? S('local_reselect')
-        : design.source || S('no_source');
+      meta.className = 'pwa-muted pwa-shot-item-source';
+      // E1: the rail shows a short name, never the whole upload path (which
+      // wrapped out of the card). The full path stays available on hover and to
+      // assistive technology.
+      let sourceName = S('no_source');
+      if (design.source === 'local') sourceName = S('local_reselect');
+      else if (design.source) {
+        const file = String(design.source).split('/').pop() || String(design.source);
+        try { sourceName = decodeURIComponent(file); } catch { sourceName = file; }
+      }
+      meta.textContent = sourceName;
+      meta.title = design.source || '';
       item.append(label, button, meta);
       list.append(item);
     });

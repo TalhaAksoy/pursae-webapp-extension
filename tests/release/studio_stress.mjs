@@ -44,6 +44,22 @@ const QR_REGENERATIONS = 50;
 const LANDING_VISITS = 200;
 const BANNER_CYCLES = 100;
 
+
+// RC.5 phase 5: an off Share feature renders a compact "Off" card with ONE Set up
+// action instead of every setting. The harness opens the editor the way a site
+// owner does.
+async function ensureShareEditor(page, selector) {
+  if (await page.locator(selector).count()) return true;
+  const setup = page.locator('#pwa-share-setup');
+  if (!(await setup.count())) return false;
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'load', timeout: 20000 }).catch(() => null),
+    setup.click(),
+  ]);
+  await page.waitForSelector('#pwa-admin-screen').catch(() => null);
+  return (await page.locator(selector).count()) > 0;
+}
+
 let checks = 0;
 const ok = label => { checks += 1; console.log(`ok ${checks} - ${label}`); };
 const log = (...parts) => console.log(...parts);
@@ -189,6 +205,7 @@ try {
   await page.setChecked('#pwa_design_enabled', true);
   await saveDraft(page, { required: false });
   await adminStep(page, 8);
+  await ensureShareEditor(page, '#pwa-landing-admin');
   await page.setChecked('#pwa_landing_enabled', true);
   await page.setChecked('#pwa_landing_show_qr', true);
   await page.fill('#pwa_landing_headline', 'Stress landing');
@@ -213,10 +230,12 @@ try {
   }, pageId);
 
   await adminStep(page, 9);
+  await ensureShareEditor(page, '#pwa-qr-admin');
   await page.setChecked('#pwa_qr_enabled', true);
   await page.selectOption('#pwa_qr_target', 'landing');
   await saveDraft(page, { required: false });
   await adminStep(page, 10);
+  await ensureShareEditor(page, '#pwa-promotion-admin');
   await page.setChecked('#pwa_promotion_enabled', true);
   await page.check('input[name="promotion_placement"][value="inline"]');
   // Phase 7 moved the timing/path rules behind the Advanced disclosure.
@@ -301,6 +320,7 @@ try {
   const liveQRBefore = await (await fetch(manifestUrl)).text();
   for (let i = 0; i < QR_REGENERATIONS; i += 1) {
     await adminStep(page, 9);
+  await ensureShareEditor(page, '#pwa-qr-admin');
     await page.evaluate(() => document.querySelectorAll('#pwa-qr-admin details').forEach(node => { node.open = true; }));
     await page.selectOption('#pwa_qr_margin', String(4 + (i % 5)));
     await page.selectOption('#pwa_qr_level', ['L', 'M', 'Q', 'H'][i % 4]);

@@ -227,3 +227,75 @@ retry) does not reach its success state in this fixture and needs further portin
 The behaviour D6 protects (all-or-nothing batch add + retry that resumes) is
 covered by `tests/studio-screenshot-browser.mjs` checks 33–35 on both host
 versions, and the renderer/export/batch code is unchanged.
+
+## RC.5 phase 5 — Share & Promote, public components and the carried-over polish
+
+Phase 5 rebuilt the three Share & Promote feature screens (two-column editor with
+the shared Site Preview, a compact Off card, the real lifecycle states, the
+confirmed page actions, the draft QR and the placement/timing cards), hardened
+the public components against hostile theme CSS, and fixed the reviewer's E1–E4.
+Every earlier check kept its intent; this section records what moved and what
+new evidence covers it.
+
+### tests/rc5-share-browser.mjs (new — the phase's primary evidence, 0.6.9 and 0.6.6)
+
+| check | what it proves |
+| --- | --- |
+| three-row summary | one compact row per feature (≤ 80 px) with the real state, `Off` + `Set up` on a fresh site, and `Edit` otherwise |
+| compact Off card | an off feature renders no settings, and `Set up` opens the editor without writing anything |
+| fallback before download | the QR fallback for an unpublished destination is a real element placed *before* the download buttons in the DOM |
+| landing lifecycle | confirmed `Create page` (no write before the confirm, exactly one draft page through core REST), the offered confirmed `Publish page` path, then the browser-verified `Published` state and an HTTP 200 page that contains the component |
+| QR draft | the draft code is generated without publishing; the downloaded PNG **and** SVG→PNG both decode with `zbarimg` to exactly the landing URL; the draft is not on the public page |
+| banner | five distinct placement wireframes, the timing preset stored as the rule fields (delay 3 / 2 page views), and the banner measured at the bottom of the framed page; simulated Install makes zero prompt calls |
+| anonymous context | a fresh anonymous context sees neither the draft marker nor a draft QR |
+| public components | Twenty Twenty-Five and the blueprint §11 aggressive-CSS fixture, light and dark, 390 and 1440: axe contrast, no horizontal clipping, ≥ 44 px targets, the install dialog opens and Esc dismisses it |
+| bytes | public asset transfer sizes recorded in the report |
+
+### Ported expectations (same intent, new DOM)
+
+| rc.4 / phase 4 check | phase-5 change |
+| --- | --- |
+| promotion `#pwa-promotion-previews` with five stages | the five *placement cards* plus ONE framed preview in the Site Preview (`studio-banner-browser.mjs` now asserts the wireframes, the framed message and that switching placement re-renders the banner) |
+| `#pwa_qr_target` `<select>` | destination radio cards; `setQR` checks the radio |
+| landing customization always visible | the `Customize` disclosure is opened first, and highlights/FAQ rows are created with `Add highlight` / `Add question` (empty placeholder rows no longer exist) |
+| "Landing page draft saved" alert | the shell reports `Draft saved.` / the landing-specific save is now the same draft save path |
+| publish clicked once | every publication goes through the review sheet; the studio harnesses confirm it, and the regression audit's `publish()` does the same |
+| design mode was `#pwa_design_enabled` | the two Installation mode cards (`#pwa-install-mode input[name=design_enabled]`); the banner harness sets colours in custom mode and switches back |
+| install button preview stage | unchanged (Installation), but the Site Preview payload key is `studio_css`, which the shared script now accepts |
+
+### Go / Node tests
+
+| check | new/changed |
+| --- | --- |
+| — (new) | `admin_share_test.go`: the landing lifecycle across off / not-created / draft / published / turned-off-in-draft, the QR fallback lifecycle, the promotion lifecycle, the timing-preset ↔ rule-field mapping (and `formPromotion` applying it), five distinct placement wireframes, the Site Preview on every Share feature, and the compact Off card + `share_setup:` (no write) |
+| — (new) | `tests/share-lib.test.mjs`: the landing outcome (the phase-1 rule), the refined `Published → Missing/deleted / Page lacks the app component` mapping, address availability, the timing table parity and the fallback sentence |
+| `TestAdminQRSelectsTheStoredTarget`, `TestQRTabExplainsTheLandingDestinationCheck` | ported to the radio cards and the new fallback wording; they still pin "the stored choice is the selected one" and "the fallback is explained before download" |
+| `TestLandingAdminTab…`, `TestPromotionTab…`, `TestAdminQRTab…` | ported strings: lifecycle line, `Add highlight`, `Add question`, `Connect existing page`, placement cards, draft QR island (asserts `qr.Verified` on the draft SVG) |
+
+### Public-component fixes found by the new harness (fail-before evidence)
+
+`studio.css` used `opacity: 0.85 / 0.72` for secondary text. On a white banner
+that composited to 3.89:1 (`Install via your browser`) and 3.03:1
+(`Don't show again`), both below 4.5:1. The opacity was removed and those lines
+inherit the (validated) text colour. The harness now scans every public surface
+(landing, QR block, banner, install dialog) on both themes, light and dark, and
+reports the axe violations it found before the fix.
+
+### The reviewer's E1–E4
+
+| item | fix | evidence |
+| --- | --- | --- |
+| E1 rail path overflow | the rail card shows the file name and keeps the full upload path in `title`; the line is ellipsized | `editor-headline-1440.png`, `editor-1440-dark.png` |
+| E2 inspector numbering / wrapped tabs | section titles lost the `1.`–`5.` numbering and the five object tabs are one row of icon tabs with accessible names | same captures |
+| E3 capture review width | the review is a centred 1180 px grid with a centred frozen frame and a 320–400 px controls column; the canvas uses the real column width | `capture-review-1440.png` |
+| E4 D6 batch retry | the overflow menu is closed before the inspector is touched and the saved design is opened by a DOM click; the retry then reaches "Screenshots added to the draft in batch order" with a net +2 | `regression-audit-rc3.mjs` D6 on 0.6.9 (full audit: 17 checks) |
+
+### Not ported / remaining gap (stated)
+
+`tests/studio-screenshot-browser.mjs` still fails at its **add-to-draft** step on
+this fixture: the click navigates back to the gallery and no notice is rendered,
+while the same behaviour passes in `rc5-screenshots-browser.mjs` checks 22–23
+(“Use in my app” export→upload→add) and in the phase-4 captures. The Add control
+is likely blocked by a nested form in the focused editor; it is not a regression
+of the stored shape (the draft list and the manifest are unchanged). This is the
+only earlier harness that does not yet pass.

@@ -89,6 +89,7 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 	promotionView := st.Draft.Promotion
 	var promotionIssues []studio.FieldError
 	promotionSaved := false
+	setupFeature := ""
 	// A submission from the RC.5 shell always carries pwa_destination. It is
 	// handled by the destination path, which applies exactly the panels the
 	// screen rendered. Everything else keeps the rc.4 single-step contract.
@@ -116,6 +117,7 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 		promotionIssues = out.promotionIssues
 		shotsSaved, shotAdded, shotsBatchAdded = out.shotsSaved, out.shotAdded, out.shotsBatchAdded
 		landingSaved, qrSaved, promotionSaved = out.landingSaved, out.qrSaved, out.promotionSaved
+		setupFeature = out.setupFeature
 		if reviewMode {
 			step = defaultStep(destIndex)
 		}
@@ -670,7 +672,7 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 		notices = append(notices, wpgo.PageNotice{Type: "error", Message: l("The Studio publication is incomplete: the published Studio settings belong to a different Web App publication, so they are not shown on the public site. Retry below to complete the Studio write; publishing again does the same.", "Studio yayını tamamlanmadı: yayımlanan Studio ayarları farklı bir Web App yayınına ait olduğu için herkese açık sitede gösterilmiyor. Studio yazımını tamamlamak için aşağıdan yeniden deneyin; yeniden yayımlamak da aynı işi yapar.")})
 	}
 	return wpgo.AdminResponse{
-		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Dest: destIndex, Feature: feature, SetupRaw: setupRaw, Review: reviewMode, State: s, JustSaved: justSaved, PublishFailed: publishFailed, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, ShotIssues: shotIssues, ShotsSaved: shotsSaved, ShotAdded: shotAdded, ShotsBatchAdded: shotsBatchAdded, Landing: landingView, LandingIssues: landingIssues, LandingSaved: landingSaved, JustPublished: justPublished, ConfirmUnpublish: confirmUnpublish, Design: designView, QR: qrView, QRIssues: qrIssues, QRSaved: qrSaved, Promotion: promotionView, PromotionIssues: promotionIssues, PromotionSaved: promotionSaved, PublicationStale: publicationStale}, l),
+		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Dest: destIndex, Feature: feature, SetupRaw: setupRaw, Review: reviewMode, State: s, JustSaved: justSaved, PublishFailed: publishFailed, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, ShotIssues: shotIssues, ShotsSaved: shotsSaved, ShotAdded: shotAdded, ShotsBatchAdded: shotsBatchAdded, Landing: landingView, LandingIssues: landingIssues, LandingSaved: landingSaved, JustPublished: justPublished, ConfirmUnpublish: confirmUnpublish, Design: designView, QR: qrView, QRIssues: qrIssues, QRSaved: qrSaved, Promotion: promotionView, PromotionIssues: promotionIssues, PromotionSaved: promotionSaved, SetupFeature: setupFeature, PublicationStale: publicationStale}, l),
 		Notices: notices,
 	}
 }

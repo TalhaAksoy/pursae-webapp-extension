@@ -76,11 +76,13 @@ func TestPromotionTabRendersControlsAndPreviews(t *testing.T) {
 		`name="promotion_max_impressions"`,
 		`name="promotion_dismiss_action"`,
 		`id="pwa_promotion_dismiss_action"`,
-		`data-pwa-promo-stage="top"`,
-		`data-pwa-promo-stage="bottom"`,
-		`data-pwa-promo-stage="floating"`,
-		`data-pwa-promo-stage="inline"`,
-		`data-pwa-promo-stage="sheet"`,
+		`data-pwa-placement="top"`,
+		`data-pwa-placement="bottom"`,
+		`data-pwa-placement="floating"`,
+		`data-pwa-placement="inline"`,
+		`data-pwa-placement="sheet"`,
+		`name="promotion_timing"`, `id="pwa-promotion-timing-map"`, `id="pwa-promotion-lifecycle"`,
+		`data-pwa-promo-sim="install"`, `data-pwa-preview-feature="promotion"`,
 		`data-save-draft`,
 	} {
 		if !strings.Contains(markup, want) {
@@ -180,7 +182,7 @@ func TestPromotionInvalidSaveWritesNothing(t *testing.T) {
 	if len(res.Notices) == 0 {
 		// The handler reports field errors through the rendered alert, not only
 		// notices; both are acceptable as long as something is reported.
-		if !strings.Contains(res.HTML, "Install promotion needs attention") {
+		if !strings.Contains(res.HTML, "Install banner needs attention") {
 			t.Fatal("an invalid promotion save was not reported")
 		}
 	}

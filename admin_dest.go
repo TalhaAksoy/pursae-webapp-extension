@@ -35,6 +35,9 @@ type destOutcome struct {
 	review           bool
 	confirmUnpublish bool
 	setupRaw         string
+	// setupFeature is the Share feature whose editor the request asked to open
+	// (the "Set up" action of an off feature). It is a view state only.
+	setupFeature string
 	// dest and feature are the destination to render after the request.
 	dest    int
 	feature string
@@ -392,6 +395,21 @@ func handleDestination(s config.State, st studio.State, r wpgo.AdminRequest, fea
 	}
 
 	switch {
+	case strings.HasPrefix(action, "share_setup:"):
+		// The single "Set up" action of an off Share feature opens its editor.
+		// It writes nothing: the editor renders with the feature still off, so
+		// the administrator sees the settings before enabling anything.
+		o.setupFeature = strings.TrimPrefix(action, "share_setup:")
+		// The action names the feature, so it works from the summary of any
+		// other feature screen without a second form field.
+		o.dest = destinationIndexFor("share")
+		if step := featureStep(o.setupFeature); step != 0 {
+			o.step = step
+			o.feature = o.setupFeature
+		} else {
+			o.step = defaultStep(o.dest)
+		}
+		return o
 	case strings.HasPrefix(action, "setup:"):
 		// Stage navigation always saves what the stage rendered, then moves on.
 		if len(core) > 0 || len(studioPanels) > 0 {

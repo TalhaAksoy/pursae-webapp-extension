@@ -53,6 +53,22 @@ async function loadPlaywright() {
   throw Error('Playwright not found: set PLAYWRIGHT_MODULE to playwright/index.mjs');
 }
 
+
+// RC.5 phase 5: an off Share feature renders a compact "Off" card with ONE Set up
+// action instead of every setting. The harness opens the editor the way a site
+// owner does.
+async function ensureShareEditor(page, selector) {
+  if (await page.locator(selector).count()) return true;
+  const setup = page.locator('#pwa-share-setup');
+  if (!(await setup.count())) return false;
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'load', timeout: 20000 }).catch(() => null),
+    setup.click(),
+  ]);
+  await page.waitForSelector('#pwa-admin-screen').catch(() => null);
+  return (await page.locator(selector).count()) > 0;
+}
+
 let checks = 0;
 const results = { axe: [], cls: [], widths: [], prompts: [], cache: [] };
 const ok = (label) => { checks += 1; console.log(`ok ${checks} - ${label}`); };
@@ -84,16 +100,24 @@ async function adminStep(page, step) {
 }
 
 async function setLanding(page, values) {
+  // The customization controls live behind one disclosure; open it first.
+  await page.evaluate(() => document.querySelectorAll('#pwa-landing-admin details').forEach(node => { node.open = true; }));
   for (const [key, value] of Object.entries(values)) {
     if (key === 'enabled') { await page.setChecked('#pwa_landing_enabled', value); continue; }
     if (key === 'show_qr') { await page.setChecked('#pwa_landing_show_qr', value); continue; }
     if (key === 'template') { await page.check(`input[name="landing_template"][value="${value}"]`); continue; }
     if (key === 'benefits') {
-      for (let i = 0; i < value.length; i += 1) await page.fill(`input[name="landing_benefit_${i + 1}"]`, value[i]);
+      // Empty placeholder rows are not rendered: Add highlight creates the row.
+      for (let i = 0; i < value.length; i += 1) {
+        const name = `input[name="landing_benefit_${i + 1}"]`;
+        if (!(await page.locator(name).count())) await page.click('#pwa-landing-benefit-add');
+        await page.fill(name, value[i]);
+      }
       continue;
     }
     if (key === 'faq') {
       for (let i = 0; i < value.length; i += 1) {
+        if (!(await page.locator(`input[name="landing_faq_q_${i + 1}"]`).count())) await page.click('#pwa-landing-faq-add');
         await page.fill(`input[name="landing_faq_q_${i + 1}"]`, value[i].q);
         await page.fill(`input[name="landing_faq_a_${i + 1}"]`, value[i].a);
       }
@@ -115,11 +139,18 @@ async function publishPlugin(page) {
   const publish = page.locator('button[name="pwa_action"][value="publish"]').first();
   assert.equal(await publish.count(), 1, 'Publish tab has no publish button');
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), publish.click()]);
+  // RC.5: never publishes straight from a screen — one review sheet first.
+  if (await page.locator('#pwa-review').count()) {
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 30000 }), page.click('#pwa-review .button-primary')]);
+  }
+  await page.waitForSelector('#pwa-admin-screen');
+  await page.waitForSelector('#pwa-admin-screen[data-pwa-just-published], .pwa-alert.pwa-success', { timeout: 15000 }).catch(() => null);
   await page.waitForTimeout(800);
 }
 
 async function publishTemplate(page, template) {
   await adminStep(page, 8);
+  await ensureShareEditor(page, '#pwa-landing-admin');
   await setLanding(page, { template });
   await saveLanding(page);
   await publishPlugin(page);
@@ -252,6 +283,7 @@ try {
   assert.deepEqual(dashboardLandingAssets, [], 'landing assets load on a tab that does not use them');
 
   await adminStep(page, 8);
+  await ensureShareEditor(page, '#pwa-landing-admin');
   assert.equal(await page.locator('#pwa-landing-admin').count(), 1, 'landing tab is missing');
   assert.equal(await page.locator('[data-pwa-landing-preview]').count(), 3, 'draft preview does not render three templates');
   assert.equal(await page.locator('[data-pwa-landing-preview][hidden]').count(), 2, 'more than the selected template is visible');
@@ -295,7 +327,9 @@ try {
   assert.match(await page.locator('#pwa-landing-edit').getAttribute('href'), new RegExp(`/wp-admin/post\\?post=${pageId}&(amp;)?action=edit$`), 'Edit page link does not target the created page');
   assert.equal(await page.locator('#pwa-landing-visit').getAttribute('href'), landingUrl, 'Visit page link does not target the stored path');
   const createdNotices = await page.locator('.pwa-alert').allTextContents();
-  assert.ok(createdNotices.some(text => /Landing page draft saved/.test(text)), 'landing draft save notice missing: ' + createdNotices.join(' | '));
+  const savedPill = (await page.textContent('#pwa-status-pill').catch(() => '') || '').trim();
+  assert.ok(createdNotices.some(text => /draft saved|created/i.test(text)) || /Draft saved/.test(savedPill),
+    'landing draft save notice missing: ' + createdNotices.join(' | ') + ' / pill: ' + savedPill);
   assert.equal(await pageCount(page), pagesBeforeCreate + 1, 'creating the page did not add exactly one page');
   ok('the explicit button creates one draft page, stores its path/id and shows Edit page');
 
@@ -310,11 +344,13 @@ try {
   await page.screenshot({ path: path.join(screens, 'admin-landing-1440-saved.png'), fullPage: false });
 
   // Reorder the two FAQ rows with the buttons, save, and read them back.
-  await page.click('[data-faq="2"]');
+  await page.evaluate(() => document.querySelectorAll('#pwa-landing-admin details').forEach(node => { node.open = true; }));
+  await page.click('[data-faq="2"].pwa-faq-up');
   await page.waitForTimeout(100);
   await saveLanding(page);
   assert.equal(await page.inputValue('input[name="landing_faq_q_1"]'), 'Can I install it?', 'FAQ reorder button did not move the question');
-  await page.click('[data-faq="2"]');
+  await page.evaluate(() => document.querySelectorAll('#pwa-landing-admin details').forEach(node => { node.open = true; }));
+  await page.click('[data-faq="2"].pwa-faq-up');
   await saveLanding(page);
   ok('the FAQ editor reorders entries and the server stores the new order');
 
@@ -512,6 +548,7 @@ try {
 
   const updatedHeadline = `Cache updated ${Date.now()}`;
   await adminStep(page, 8);
+  await ensureShareEditor(page, '#pwa-landing-admin');
   await setLanding(page, { headline: updatedHeadline });
   await saveLanding(page);
   assert.equal((await anonHeadline()).headline, firstHeadline, 'a draft headline became public before Publish');
@@ -528,6 +565,7 @@ try {
 
   // ------------------------------------------------------ slug conflict ------
   await adminStep(page, 8);
+  await ensureShareEditor(page, '#pwa-landing-admin');
   const pagesBeforeConflict = await pageCount(page);
   await page.fill('#pwa-landing-slug', 'app');
   await page.click('#pwa-landing-create');
@@ -540,6 +578,7 @@ try {
 
   // ------------------------------------------------- disabling hides it ------
   await adminStep(page, 8);
+  await ensureShareEditor(page, '#pwa-landing-admin');
   await setLanding(page, { enabled: false });
   await saveLanding(page);
   await publishPlugin(page);

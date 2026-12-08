@@ -212,8 +212,10 @@
     // The review column is the stable measurement: the wrap sizes itself to the
     // canvas, so measuring it before the first draw would collapse the picture.
     var column = wrap.parentElement || wrap;
-    var maxW = Math.max(160, (column.clientWidth || 640) - 16);
-    var maxH = Math.max(160, Math.min(window.innerHeight * 0.62, 620));
+    // Use the width the review column actually has (E3): at 1440 the frozen
+    // frame is drawn at a useful size instead of a small picture in a wide card.
+    var maxW = Math.max(160, Math.min((column.clientWidth || 640) - 32, window.innerWidth * 0.55));
+    var maxH = Math.max(160, Math.min(window.innerHeight * 0.7, 720));
     var scale = Math.min(maxW / state.bitmap.width, maxH / state.bitmap.height, 1);
     reviewCanvas.width = Math.max(1, Math.round(state.bitmap.width * scale));
     reviewCanvas.height = Math.max(1, Math.round(state.bitmap.height * scale));
