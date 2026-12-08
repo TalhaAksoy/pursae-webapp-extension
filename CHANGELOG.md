@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **License: Apache License 2.0 with an attribution `NOTICE`.** `LICENSE` and `NOTICE` are in the repository root. The package now carries both, reproduced verbatim at the end of `readme.md`: a Pursae package accepts only `plugin.json`, `plugin.wasm`, `readme.md`, `icon.svg`, `signature` and web-asset types under `assets/`, so a separate `LICENSE`/`NOTICE` file would be rejected. `tests/license.test.mjs` fails if the copies drift from the repository files. Note that Pursae's signature covers `plugin.json` and `plugin.wasm` (and the assets via their manifest hashes), not `readme.md`.
+
 ## 0.1.0-rc.4 — post-tag audit fixes
 
 rc.3 was tagged and then re-audited (`pursae-build-scratch/audit-rc3/designer.md`, plus the rc.2 TLS matrix re-run). This candidate fixes every finding; rc.3's tag, records and packages are untouched. Behaviour and public output with all modules off are otherwise rc.3's.
