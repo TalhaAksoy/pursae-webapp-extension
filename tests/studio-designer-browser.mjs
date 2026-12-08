@@ -203,6 +203,44 @@ const page = await context.newPage();
 const pageErrors = [];
 page.on('pageerror', error => pageErrors.push(String(error)));
 
+// RC.5 phase 3: the Installation destination owns ONE preview: the Site Preview
+// (your page with the draft rendered inside it). The component-only preview is
+// still available behind the "Component preview" button, and this harness drives
+// that documented fallback so every template/colour assertion keeps its meaning.
+// Benefits are only rendered when they have content (blueprint §3: never an
+// empty placeholder row), so a row has to be added before it can be filled.
+async function addBenefitRows(target, count) {
+  await target.waitForSelector('#pwa-benefit-add', { timeout: 15000 });
+  for (let attempt = 0; attempt < count + 2; attempt += 1) {
+    const rows = await target.evaluate(() => document.querySelectorAll('#pwa-benefit-rows .pwa-benefit-row').length);
+    if (rows >= count) return;
+    await target.click('#pwa-benefit-add');
+  }
+}
+
+async function openComponentPreview(target) {
+  // The custom-window controls only exist for the "Custom installation window"
+  // card (blueprint §9), so choose it the way a site owner would.
+  await target.waitForSelector('#pwa-install-mode input[name="design_enabled"][value="1"]', { timeout: 15000 });
+  if (!(await target.evaluate(() => document.querySelector('#pwa-install-mode input[name="design_enabled"][value="1"]').checked))) {
+    await target.check('#pwa-install-mode input[name="design_enabled"][value="1"]');
+  }
+  // Technical controls live in the one Advanced disclosure (blueprint §9), which
+  // is closed by default; open it like a site owner would.
+  await target.evaluate(() => {
+    document.querySelectorAll('#panel-installation details').forEach(details => { details.open = true; });
+  });
+  await target.waitForSelector('#pwa-preview-component', { timeout: 15000, state: 'attached' });
+  // Below 1024px the whole preview column is a sheet, so the toggle is activated
+  // programmatically there; the rendered surface is read with evaluate(), which
+  // does not need it to be visible.
+  await target.evaluate(() => {
+    const button = document.getElementById('pwa-preview-component');
+    if (button && button.getAttribute('aria-pressed') !== 'true') button.click();
+  });
+  await target.waitForSelector('#pwa-design-surface .pwa-studio-interface', { timeout: 15000, state: 'attached' });
+}
+
 try {
   // ---------------------------------------------------------------- admin ----
   // Designer assets must not be requested on any other admin screen.
@@ -218,7 +256,7 @@ try {
 
   await page.goto(base + admin + '&step=6');
   await page.waitForSelector('#pwa-design-designer');
-  await page.waitForSelector('#pwa-design-surface .pwa-studio-interface', { timeout: 15000 });
+  await openComponentPreview(page);
   ok('Install experience tab renders the designer and a live preview');
 
   // Every template can be selected and renders in the preview.
@@ -268,7 +306,7 @@ try {
   ok('colour changes reach the preview without a save');
 
   await page.reload();
-  await page.waitForSelector('#pwa-design-surface .pwa-studio-interface', { timeout: 15000 });
+  await openComponentPreview(page);
   assert.equal(await page.inputValue('#pwa_design_text'), savedText, 'a reload must show the saved draft colour again');
   ok('unsaved preview edits are not persisted by the reload');
 
@@ -289,7 +327,7 @@ try {
   // Narrow layout: the designer must not overflow at 320px.
   await page.setViewportSize({ width: 320, height: 800 });
   await page.reload();
-  await page.waitForSelector('#pwa-design-surface .pwa-studio-interface', { timeout: 15000 });
+  await openComponentPreview(page);
   const overflow = await page.evaluate(() => {
     const designer = document.querySelector('#pwa-design-designer');
     return { designer: designer.scrollWidth - designer.clientWidth, right: Math.round(designer.getBoundingClientRect().right), width: window.innerWidth };
@@ -298,7 +336,7 @@ try {
   await page.screenshot({ path: path.join(shots, 'admin-designer-320.png'), fullPage: false });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.reload();
-  await page.waitForSelector('#pwa-design-surface .pwa-studio-interface', { timeout: 15000 });
+  await openComponentPreview(page);
   ok('designer has no horizontal overflow at 320px');
 
   // "Reset to template defaults" restores the shipped values (and keeps the
@@ -312,6 +350,7 @@ try {
   ok('reset to template defaults restores the shipped radius and colours');
 
   // Benefits reorder/remove use buttons (keyboard accessible), not drag only.
+  await addBenefitRows(page, 2);
   await page.fill('#pwa_design_benefit_1', 'One');
   await page.fill('#pwa_design_benefit_2', 'Two');
   await page.click('[data-pwa-benefit="1"].pwa-benefit-down');
@@ -319,7 +358,8 @@ try {
   assert.equal(await page.inputValue('#pwa_design_benefit_2'), 'One');
   await page.click('[data-pwa-benefit="1"].pwa-benefit-remove');
   assert.equal(await page.inputValue('#pwa_design_benefit_1'), 'One');
-  assert.equal(await page.inputValue('#pwa_design_benefit_2'), '');
+  // No empty row is left behind (the removed row is gone, not blanked).
+  assert.equal(await page.evaluate(() => document.querySelectorAll('#pwa-benefit-rows .pwa-benefit-row').length), 1);
   ok('benefit reorder and remove buttons work without dragging');
 
   // axe on the designer itself (controls + preview), not only on the public UI.
@@ -327,7 +367,8 @@ try {
 
   // Configure and save a draft.
   await page.check('input[name=design_template][value="appstore"]');
-  await page.check('#pwa_design_enabled');
+  await page.check('#pwa-install-mode input[name="design_enabled"][value="1"]');
+  await addBenefitRows(page, 2);
   await paint('design_text', '#101010');
   await paint('design_background', '#FFFFFF');
   await paint('design_button', '#184DAB');
@@ -341,11 +382,14 @@ try {
   await paint('design_text', '#EEEEEE');
   await page.waitForSelector('#pwa-design-contrast [role=alert]');
   await page.click('[data-save-draft]');
-  await page.waitForSelector('text=Some install-interface fields need attention', { timeout: 15000 });
+  // RC.5 phase 3: the merged Installation screen reports the refusal in its own
+  // alert, and the save notice is the shell's "Draft saved." instead of the rc.4
+  // designer notice.
+  await page.waitForSelector('#panel-installation .pwa-alert.pwa-error', { timeout: 15000 });
   const rejected = await page.evaluate(() => ({
-    saved: document.body.textContent.includes('Install experience draft saved'),
-    fieldError: !!document.querySelector('.pwa-field-error'),
-    namesContrast: document.body.textContent.includes('contrast of at least 4.5:1'),
+    saved: document.body.textContent.includes('Install experience draft saved') || document.querySelector('#pwa-status-pill')?.dataset.state === 'saved',
+    fieldError: !!document.querySelector('#panel-installation .pwa-field-error'),
+    namesContrast: (document.querySelector('#panel-installation .pwa-alert.pwa-error')?.textContent || '').includes('contrast of at least 4.5:1'),
   }));
   assert.equal(rejected.saved, false, 'a low-contrast design was saved');
   assert.equal(rejected.fieldError, true, 'no inline field error');
@@ -353,8 +397,20 @@ try {
   ok('the server rejects a low-contrast design and renders the field message inline');
 
   await paint('design_text', '#101010');
+  // A rejected save must not throw the administrator's edits away: the form
+  // still shows what was submitted (the low-contrast value excepted).
+  const keptAfterRejection = await page.evaluate(() => ({
+    enabled: document.querySelector('#pwa-install-mode input[name="design_enabled"]:checked')?.value,
+    template: document.querySelector('input[name=design_template]:checked')?.value,
+    label: document.querySelector('#pwa_design_button_label')?.value,
+    benefits: [...document.querySelectorAll('#pwa-benefit-rows input')].map(input => input.value).filter(Boolean),
+  }));
+  assert.equal(keptAfterRejection.enabled, '1', 'a rejected save reset the mode: ' + JSON.stringify(keptAfterRejection));
+  assert.equal(keptAfterRejection.template, 'appstore', 'a rejected save reset the template: ' + JSON.stringify(keptAfterRejection));
+  assert.equal(keptAfterRejection.label, 'Get the app', 'a rejected save reset the button text');
+  assert.deepEqual(keptAfterRejection.benefits, ['Home-screen access', 'A dedicated window'], 'a rejected save reset the benefits');
   await page.click('[data-save-draft]');
-  await page.waitForSelector('text=Install experience draft saved', { timeout: 15000 });
+  await page.waitForFunction(() => /Taslak kaydedildi|Draft saved/.test(document.body.textContent), null, { timeout: 15000 });
   ok('designer draft saves through the existing nonce form');
 
   // A draft-only design must not change the public page (rc.2 behaviour).
@@ -374,14 +430,34 @@ try {
   await page.waitForSelector('button[value=publish]');
   const pendingNote = await page.textContent('#pwa-admin-screen');
   assert.ok(pendingNote.includes('Install-interface changes are waiting in the draft'), 'publish tab does not mention the Studio draft');
+  // RC.5: the action bar's Publish changes opens the review sheet; only the
+  // confirmation writes (blueprint §4).
   await page.click('button[value=publish]');
-  await page.waitForFunction(() => document.body.textContent.includes('Your Web App configuration has been published.'), null, { timeout: 15000 });
+  await page.waitForSelector('#pwa-review', { timeout: 15000 });
+  await page.click('#pwa-review .button-primary');
+  await page.waitForFunction(() => /Your app is published\./.test(document.body.textContent), null, { timeout: 15000 });
   await purge(page);
   ok('one publish action publishes the app and the install experience');
 
   // ------------------------------------------------------------- public ----
+  // The admin purges the page cache itself after a publish; a couple of explicit
+  // purges with a fetch in between make the check independent of that timing and
+  // still prove the public page really changed.
   await page.goto(base + '/');
-  await page.waitForSelector('#pwa-studio-data', { state: 'attached' });
+  // The observed behaviour: the page cache kept the pre-publish HTML and the
+  // admin purge route answered 200 without making the page fresh, while the CLI
+  // flush did. The CLI is available in this harness, so use it (and keep the
+  // in-page purge as a first attempt) rather than sleep on a stale page.
+  const pursaeCLI = process.env.PURSAE;
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    await purge(page).catch(() => {});
+    if (pursaeCLI) execFileSync(pursaeCLI, ['cache', 'flush'], { env: process.env, stdio: 'ignore' });
+    await page.waitForTimeout(300);
+    const fresh = await page.evaluate(async () => (await fetch('/', { cache: 'no-store' })).text().then(html => html.includes('pwa-studio-data')));
+    if (fresh) break;
+  }
+  await page.goto(base + '/');
+  await page.waitForSelector('#pwa-studio-data', { state: 'attached', timeout: 20000 });
   await publicReady(page);
   const island = await page.evaluate(() => JSON.parse(document.getElementById('pwa-studio-data').textContent));
   assert.equal(island.design.enabled, true);
@@ -571,7 +647,7 @@ try {
   for (const [label, width, height] of [['1440', 1440, 1000], ['1024', 1024, 900], ['768', 768, 900]]) {
     await adminShot.setViewportSize({ width, height });
     await adminShot.goto(base + admin + '&step=6');
-    await adminShot.waitForSelector('#pwa-design-surface .pwa-studio-interface', { timeout: 15000 });
+    await openComponentPreview(adminShot);
     await adminShot.waitForTimeout(250);
     await adminShot.screenshot({ path: path.join(shots, `admin-designer-${label}.png`), fullPage: false });
   }
@@ -581,7 +657,7 @@ try {
   // block is centred as a whole while its list items keep a left reading edge.
   await adminShot.setViewportSize({ width: 1440, height: 1000 });
   await adminShot.goto(base + admin + '&step=6');
-  await adminShot.waitForSelector('#pwa-design-surface .pwa-studio-interface', { timeout: 15000 });
+  await openComponentPreview(adminShot);
   await adminShot.check('input[name=design_template][value="minimal"]');
   await adminShot.selectOption('#pwa_design_align', 'center');
   await adminShot.click('[data-pwa-design-size="desktop"]');
@@ -634,9 +710,10 @@ try {
   // ---- dark theme: publish a dark palette through the designer itself ------
   await adminShot.setViewportSize({ width: 1440, height: 1000 });
   await adminShot.goto(base + admin + '&step=6');
-  await adminShot.waitForSelector('#pwa-design-surface .pwa-studio-interface', { timeout: 15000 });
+  await openComponentPreview(adminShot);
   await adminShot.check('input[name=design_template][value="minimal"]');
-  await adminShot.selectOption('#pwa_design_theme', 'dark');
+  // Appearance is a segmented radio group on the merged screen (blueprint §9).
+  await adminShot.check('input[name=design_theme][value="dark"]');
   const paintAdmin = async (id, value) => {
     await adminShot.evaluate(({ id, value }) => {
       const hex = document.querySelector(`#pwa_${id}`).closest('.pwa-color-row').querySelector('.pwa-hex');
@@ -650,11 +727,13 @@ try {
   await paintAdmin('design_button', '#FFCC00');
   await paintAdmin('design_button_text', '#101010');
   await adminShot.click('[data-save-draft]');
-  await adminShot.waitForSelector('text=Install experience draft saved', { timeout: 15000 });
+  await adminShot.waitForFunction(() => /Taslak kaydedildi|Draft saved/.test(document.body.textContent), null, { timeout: 15000 });
   await adminShot.goto(base + admin + '&step=5');
   await adminShot.waitForSelector('button[value=publish]');
   await adminShot.click('button[value=publish]');
-  await adminShot.waitForFunction(() => document.body.textContent.includes('Your Web App configuration has been published.'), null, { timeout: 15000 });
+  await adminShot.waitForSelector('#pwa-review', { timeout: 15000 });
+  await adminShot.click('#pwa-review .button-primary');
+  await adminShot.waitForFunction(() => /Your app is published\./.test(document.body.textContent), null, { timeout: 15000 });
   await purge(adminShot);
   ok('a dark palette with theme=dark is saved in the designer and published');
 

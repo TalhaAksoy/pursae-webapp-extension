@@ -251,7 +251,14 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 	// panel, so no historical link is swallowed by the wizard.
 	setupMode := setup && dest == 0 && step == 0 && !v.Review
 
-	u.w(`<div id="pwa-admin-screen" data-lang="` + l("en", "tr") + `" data-pwa-home="` + esc(layout.Home) + `" data-pwa-uploads="` + esc(layout.Uploads) + `" data-pwa-rest="` + esc(layout.Rest) + `" data-pwa-dest="` + esc(destinations[dest].Key) + `" data-pwa-focus="` + esc(panelAnchor(step)) + `">`)
+	// data-pwa-just-published drives the one automatic page-cache purge the admin
+	// performs through the administrator's own session (assets/js/admin-experience.js).
+	// Without it the public page kept serving the pre-publish HTML.
+	justPublished := ""
+	if v.JustPublished {
+		justPublished = ` data-pwa-just-published="1"`
+	}
+	u.w(`<div id="pwa-admin-screen" data-lang="` + l("en", "tr") + `" data-pwa-home="` + esc(layout.Home) + `" data-pwa-uploads="` + esc(layout.Uploads) + `" data-pwa-rest="` + esc(layout.Rest) + `" data-pwa-dest="` + esc(destinations[dest].Key) + `" data-pwa-focus="` + esc(panelAnchor(step)) + justPublished + `">`)
 	// The review sheet renders no editable panel, so it must not claim to be the
 	// destination it came from: otherwise confirming would apply empty fields for
 	// a screen that is not on the page (the "never reset a field the screen did
@@ -327,12 +334,10 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		u.shotDesigner(st, v.ShotIssues, v.ShotsSaved, v.ShotAdded, v.ShotsBatchAdded)
 		u.panelClose()
 	case dest == 3:
-		u.panelOpen(4, "", "")
-		u.installation(c)
-		u.panelClose()
-		u.panelOpen(designStep, "", "")
-		u.designer(st, v.Design, v.FieldIssues, v.Warnings)
-		u.panelClose()
+		// One merged Installation screen (blueprint §9). The panel anchor of the
+		// old "Installation options" step is kept, and the install-experience
+		// anchor lives inside it, so every historical deep link still lands here.
+		u.installation(c, st, v.Design, v.FieldIssues, v.Warnings)
 	case dest == 4:
 		u.shareSummary(s, st, feature)
 		switch featureStep(feature) {
@@ -360,44 +365,6 @@ func (u *adminUI) screenshots(c config.Config) {
 	u.w(mediaGroup("mobile", l("Mobile", "Mobil"), "720 × 1280 · 1080 × 1920", config.MobileLimit, c.Mobile, l))
 	u.w(mediaGroup("desktop", l("Desktop", "Masaüstü"), "1280 × 720 · 1920 × 1080", config.DesktopLimit, c.Desktop, l))
 	u.para("Optional. Use a consistent aspect ratio in each group. The order shown here is the order sent to browsers.", "İsteğe bağlı. Her grupta aynı en-boy oranını kullanın. Tarayıcılara bu ekrandaki sıra gönderilir.")
-}
-
-func (u *adminUI) installation(c config.Config) {
-	l := u.l
-	u.w(`<div class="pwa-method"><h3>` + u.say("Browser installation", "Tarayıcıdan yükleme") + `</h3>`)
-	u.para("Compatible browsers may show their own install option. The real dialog and installation requirements are controlled by the browser.", "Uyumlu tarayıcılar kendi yükleme seçeneğini gösterebilir. Gerçek pencereyi ve yükleme koşullarını tarayıcı belirler.")
-	u.w(`</div>`)
-	u.w(`<div class="pwa-method"><h3>` + u.say("Website installation button", "Siteye yükleme düğmesi") + `</h3>`)
-	u.input("install_label", l("Default button label", "Varsayılan düğme metni"), c.InstallLabel, 80, l("Visitors choose when to open the browser dialog. No prompt opens automatically.", "Tarayıcı penceresini ziyaretçi açar. Otomatik pencere gösterilmez."), false)
-	u.w(`<div class="pwa-placement"><strong>` + u.say("Pursae Editor", "Pursae Editör") + `</strong><p>` + u.say("Insert the Web App Install block.", "Web App Install bloğunu ekleyin.") + `</p><strong>` + u.say("Shortcode", "Kısa kod") + `</strong><div class="pwa-toolbar"><code id="pwa-shortcode">[pursae_web_app_install]</code><button type="button" class="button" id="pwa-copy" hidden>` + u.say("Copy", "Kopyala") + `</button><span id="pwa-copy-status" role="status"></span></div></div></div>`)
-	u.details(l("Browser compatibility", "Tarayıcı uyumluluğu"))
-	u.para("In Chromium-based browsers, try the install option in the browser menu when offered. On compatible iOS Safari, use Share → Add to Home Screen; on supported macOS Safari, try File → Add to Dock.", "Chromium tabanlı tarayıcılarda menüde varsa yükleme seçeneğini kullanın. Uyumlu iOS Safari’de Paylaş → Ana Ekrana Ekle; desteklenen macOS Safari’de Dosya → Dock’a Ekle yolunu deneyin.")
-	u.para("Test Android Chrome, Samsung Internet, desktop Chrome or Edge, and Safari on the devices you support. Other browsers may only open your website normally.", "Desteklediğiniz cihazlarda Android Chrome, Samsung Internet, masaüstü Chrome veya Edge ve Safari ile deneyin. Diğer tarayıcılar yalnızca normal siteyi açabilir.")
-	u.closeDetails()
-	u.details(l("Optional categories and app shortcuts", "İsteğe bağlı kategoriler ve uygulama kısayolları"))
-	u.input("categories", l("Categories", "Kategoriler"), c.Categories, 350, l("Separate keywords with commas, e.g. news, entertainment.", "Sözcükleri virgülle ayırın, ör. news, entertainment."), false)
-	u.w(`<div class="pwa-shortcuts">`)
-	for i := 0; i < config.ShortcutLimit; i++ {
-		id := mediaName("shortcut", i+1)
-		var x config.Shortcut
-		if i < len(c.Shortcuts) {
-			x = c.Shortcuts[i]
-		}
-		empty := x == (config.Shortcut{})
-		u.w(`<details class="pwa-shortcut" data-empty="` + strconv.FormatBool(empty) + `"><summary>`)
-		if empty {
-			u.w(u.say("New shortcut", "Yeni kısayol"))
-		} else {
-			u.w(esc(x.Name) + ` <code>` + esc(x.Target) + `</code>`)
-		}
-		u.w(`</summary><div class="pwa-form-grid">`)
-		u.input(id+"_name", l("Name", "Ad"), x.Name, 64, "", false)
-		u.input(id+"_url", l("Destination path", "Hedef yol"), x.Target, 512, "", false)
-		u.input(id+"_desc", l("Description", "Açıklama"), x.Description, 160, "", false)
-		u.w(`<button type="button" class="button pwa-shortcut-clear" hidden>` + u.say("Remove shortcut", "Kısayolu kaldır") + `</button></div></details>`)
-	}
-	u.w(`</div><button type="button" class="button pwa-shortcut-add" hidden>` + u.say("Add shortcut", "Kısayol ekle") + `</button>`)
-	u.closeDetails()
 }
 
 // liveCheckLanding is the landing-page destination the browser verifies
@@ -515,6 +482,7 @@ func (u *adminUI) preview(c config.Config, origin string) {
 	u.w(`</div><div class="pwa-preview-device" data-mode="mobile" style="--preview-theme:` + theme + `;--preview-bg:` + bg + `"><div class="pwa-preview-shell"><div class="pwa-preview-identity">`)
 	u.icon(c, "")
 	u.w(`<div><strong data-preview-name>` + esc(c.Name) + `</strong><small data-preview-short>` + esc(c.ShortName) + `</small></div></div><p data-preview-description>` + esc(c.Description) + `</p><div class="pwa-preview-gallery">`)
+	shots := 0
 	for _, g := range []struct {
 		key  string
 		list []config.Image
@@ -522,8 +490,14 @@ func (u *adminUI) preview(c config.Config, origin string) {
 		for _, i := range g.list {
 			if src := u.mediaURL(i); src != "" {
 				u.w(`<img loading="lazy" alt="` + esc(i.Label) + `" data-shot="` + g.key + `" src="` + esc(src) + `">`)
+				shots++
 			}
 		}
+	}
+	// No screenshots yet: say so inside the device instead of leaving a large
+	// empty white area (owner complaint: no huge empty columns).
+	if shots == 0 {
+		u.w(`<p class="pwa-preview-empty pwa-muted" data-preview-empty>` + u.say("Screenshots appear here.", "Ekran görüntüleri burada görünür.") + ` <a href="#panel-screenshots">` + u.say("Add screenshots", "Ekran görüntüsü ekle") + `</a></p>`)
 	}
 	label := c.InstallLabel
 	if label == "" {

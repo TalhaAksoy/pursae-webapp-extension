@@ -93,7 +93,9 @@ func TestDesignerTabRendersControlsAndPayload(t *testing.T) {
 		`name="design_show_description"`,
 		`name="design_show_origin"`,
 		`name="design_show_close"`,
-		`name="design_benefit_4"`,
+		// Benefits render only the filled rows plus one "Add benefit" action
+		// (blueprint §3: never an empty placeholder row).
+		`id="pwa-benefit-add"`,
 		`id="pwa-design-reset"`,
 		`data-pwa-design-size="mobile"`,
 		`data-pwa-design-size="tablet"`,
@@ -102,10 +104,13 @@ func TestDesignerTabRendersControlsAndPayload(t *testing.T) {
 		`id="pwa-design-contrast"`,
 		`id="pwa-design-live"`,
 		`id="pwa-design-template-status"`,
-		// The three surfaces must be named unambiguously.
-		"Custom install interface (this preview)",
-		"Simulated browser prompt",
-		"Actual browser dialog",
+		// RC.5 phase 3: one preview, and every surface is named unambiguously.
+		`id="pwa-site-preview"`,
+		`data-pwa-preview-frame`,
+		`data-pwa-native-sim`,
+		"Simulation of the browser",
+		"Your site · draft preview",
+		"Component preview — not your live page",
 		`data-save-draft`,
 	} {
 		if !strings.Contains(markup, want) {
@@ -121,7 +126,14 @@ func TestDesignerTabRendersControlsAndPayload(t *testing.T) {
 		t.Fatal("the Installation destination is not marked current")
 	}
 	if !strings.Contains(markup, `id="panel-experience"`) {
-		t.Fatal("the designer panel is missing its anchor")
+		t.Fatal("the install-experience anchor is missing")
+	}
+	// One merged screen: the mode cards and the placement list are here, not in
+	// two separate destinations.
+	for _, want := range []string{`name="design_enabled" value="0"`, `name="design_enabled" value="1"`, "Browser installation", "Custom installation window", `id="pwa-add-to-page"`, `id="pwa-shortcode"`, `id="panel-installation"`} {
+		if !strings.Contains(markup, want) {
+			t.Fatalf("the merged Installation screen is missing %q", want)
+		}
 	}
 	// The shared app preview aside belongs to the other tabs; the designer has
 	// its own preview surface.

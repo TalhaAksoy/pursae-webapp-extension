@@ -20,8 +20,11 @@ pursae=$PURSAE
 export PURSAE
 [ -x "$PURSAE" ] || { echo "rc5-shell: $PURSAE is missing" >&2; exit 1; }
 [ -n "${AXE_SOURCE:-}" ] && [ -f "$AXE_SOURCE" ] || { echo "rc5-shell: set AXE_SOURCE to axe.min.js" >&2; exit 1; }
-version_label=${PWA_VERSION_LABEL:-$("$PURSAE" --version 2>/dev/null | head -1 | tr ' ' '-')}
-[ -n "$version_label" ] || version_label=runtime
+version_label=${PWA_VERSION_LABEL:-}
+if [ -z "$version_label" ]; then
+  # The CLI has no --version flag; name the evidence after the binary under test.
+  version_label=$(basename "$PURSAE" | sed -e 's/^pursae-//' -e 's/^pursae$/runtime/')
+fi
 evidence=${EVIDENCE_DIR:-$root/.build/rc5-p2/screens}
 mkdir -p "$evidence"
 

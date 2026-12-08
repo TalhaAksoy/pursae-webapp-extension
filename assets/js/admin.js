@@ -11,7 +11,12 @@
   const landingSection = root.querySelector('#pwa-landing-admin');
   const qrSection = root.querySelector('#pwa-qr-admin');
   const promotionSection = root.querySelector('#pwa-promotion-admin');
-  if (designSection || screenshotSection || landingSection || qrSection || promotionSection) {
+  // RC.5 phase 3: the shared Site Preview and the merged Installation screen.
+  // Both are admin-only and inserted only when their own markup is on the page,
+  // so no visitor page and no other admin screen ever downloads them.
+  const sitePreview = root.querySelector('#pwa-site-preview');
+  const installationSection = root.querySelector('#pwa-design-designer');
+  if (designSection || screenshotSection || landingSection || qrSection || promotionSection || sitePreview || installationSection) {
     const self = document.currentScript;
     let dir = '', query = '';
     if (self && self.src) {
@@ -40,6 +45,11 @@
         const script = document.createElement('script');
         script.src = dir + file + query;
         script.defer = true;
+        // Dynamically inserted scripts are async by default, so `defer` alone
+        // does not order them. async=false keeps the insertion order: helpers
+        // (media-url, preview-lib, landing-admin-lib, screenshot-layout) always
+        // run before the script that uses them.
+        script.async = false;
         script.setAttribute(marker, '');
         document.head.append(script);
       };
@@ -71,6 +81,14 @@
         // admin preview and the visitor's invitation cannot drift apart.
         addStyle('studio.css', 'data-pwa-studio-css');
         addScript('admin-promotion.js', 'data-pwa-promotion-admin');
+      }
+      if (sitePreview || installationSection) {
+        // One public stylesheet and the real renderer are already guaranteed by
+        // studio-designer.js (studio.css + renderer.js); the preview only needs
+        // its rules and DOM scripts.
+        addScript('preview-lib.js', 'data-pwa-preview-lib');
+        addScript('site-preview.js', 'data-pwa-site-preview-js');
+        addScript('admin-installation.js', 'data-pwa-installation-js');
       }
     }
   }

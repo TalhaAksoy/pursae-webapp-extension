@@ -99,8 +99,11 @@
       if (field && field.value.trim()) benefits.push(field.value.trim());
     }
     const radius = Number(value('design_radius'));
+    const enabledRadio = q('[name="design_enabled"]:checked', host);
     return {
-      enabled: on('design_enabled'),
+      // The two Installation choice cards are radios; the checked value decides
+      // whether the custom window is on (design.enabled === true).
+      enabled: !!(enabledRadio && (enabledRadio.value === '1' || enabledRadio.value === 'on')),
       template: value('design_template'),
       theme: value('design_theme'),
       align: value('design_align'),
@@ -173,10 +176,22 @@
   }
 
   function draw() {
-    if (!renderer || !surface) return;
+    if (!renderer) return;
     const design = readDesign();
     syncClose(design);
     feedback(design);
+    // The automatic choice is spelled out, so "Automatic" is never a mystery.
+    // These three run even when the component preview is not rendered on this
+    // screen (RC.5: the Site Preview owns the visuals; this script still owns the
+    // live validation and the close-control rule).
+    const statusLabel = q('#pwa-design-template-status');
+    if (statusLabel) {
+      const real = renderer.resolveTemplate(design, WIDTHS[size]);
+      statusLabel.textContent = design.template === 'auto'
+        ? t('Automatic at this width: ', 'Bu genişlikte otomatik: ') + real
+        : '';
+    }
+    if (!surface) return;
     // The light/dark toggle only changes how the chosen colours are previewed;
     // it never writes design.theme.
     const view = Object.assign({}, payload, { design: Object.assign({}, design, { theme: mode === 'dark' ? 'dark' : 'light' }) });
@@ -190,14 +205,6 @@
       stage.dataset.pwaDesignMode = mode;
       stage.setAttribute('data-pwa-modal', built.modal ? 'true' : 'false');
       stage.style.setProperty('--pwa-preview-width', WIDTHS[size] + 'px');
-    }
-    // The automatic choice is spelled out, so "Automatic" is never a mystery.
-    const label = q('#pwa-design-template-status');
-    if (label) {
-      const real = renderer.resolveTemplate(design, WIDTHS[size]);
-      label.textContent = design.template === 'auto'
-        ? t('Automatic at this width: ', 'Bu genişlikte otomatik: ') + real
-        : '';
     }
   }
 
@@ -265,12 +272,19 @@
     const defaults = payload.defaults || {};
     const keep = value('design_template');
     const set = (name, next) => {
-      const field = q('[name="' + name + '"]', host);
-      if (!field) return;
-      if (field.type === 'checkbox') field.checked = !!next;
-      else field.value = next;
+      const fields = [...host.querySelectorAll('[name="' + name + '"]')];
+      if (!fields.length) return;
+      const field = fields[0];
+      if (field.type === 'checkbox') { field.checked = !!next; return; }
+      // A radio group (the two Installation choice cards) must select the
+      // matching value; assigning to .value would leave nothing checked.
+      if (field.type === 'radio') {
+        for (const radio of fields) radio.checked = radio.value === String(next);
+        return;
+      }
+      field.value = next;
     };
-    set('design_enabled', true);
+    set('design_enabled', '1');
     set('design_template', keep || defaults.template);
     set('design_theme', defaults.theme);
     set('design_align', defaults.align);

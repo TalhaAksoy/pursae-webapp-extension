@@ -26,6 +26,13 @@
   color-scheme:light;
   max-width:1440px;
   margin:.7rem 0 2rem;
+  /* R1: the whole screen is ONE themed surface. The host admin keeps its own
+     background in both appearances, so text outside the cards (title, purpose,
+     tabs) would otherwise be painted with dark-mode ink on a light page. */
+  padding:var(--space-4) var(--space-5) var(--space-5);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  background:var(--wash);
   color:var(--ink);
   font-size:14px;
   line-height:1.5;
@@ -50,6 +57,12 @@
 #pwa-admin-screen .pwa-destination{position:relative;min-height:44px;padding:var(--space-2) var(--space-3);border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
 #pwa-admin-screen .pwa-destination:hover{color:var(--ink)}
 #pwa-admin-screen .pwa-destination[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+/* R5: on a phone the five destinations stay on ONE row and scroll sideways; the
+   active tab is scrolled into view by admin-shell.js. */
+@media(max-width:782px){
+  #pwa-admin-screen .pwa-destinations{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scroll-snap-type:x proximity}
+  #pwa-admin-screen .pwa-destination{flex:0 0 auto;white-space:nowrap;scroll-snap-align:center}
+}
 
 /* ------------------------------------------------------- global action bar */
 #pwa-admin-screen .pwa-actionbar{
@@ -147,6 +160,14 @@
 #pwa-admin-screen .pwa-segment span{padding:var(--space-1) var(--space-3);font-size:var(--font-secondary);min-height:30px;display:inline-flex;align-items:center;border-radius:999px}
 #pwa-admin-screen .pwa-segment input:checked+span{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0 / 10%)}
 #pwa-admin-screen .pwa-segment input:focus-visible+span{outline:2px solid var(--accent);outline-offset:1px}
+/* R3: four short choices must never wrap one item onto its own line inside the
+   460px controls column. A 2x2 grid keeps equal cells at every width. */
+#pwa-admin-screen .pwa-segmented-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px;inline-size:100%;border-radius:12px}
+#pwa-admin-screen .pwa-segmented-grid .pwa-segment{display:flex;min-width:0}
+#pwa-admin-screen .pwa-segmented-grid .pwa-segment span{flex:1 1 auto;justify-content:center;padding-inline:var(--space-2);text-align:center;overflow-wrap:anywhere}
+#pwa-admin-screen .pwa-segmented-grid .pwa-segment input:checked+span{border-radius:10px}
+#pwa-admin-screen .pwa-chip{min-height:32px;padding-inline:var(--space-2);font-size:var(--font-secondary);border-color:transparent;background:none}
+#pwa-admin-screen .pwa-chip[aria-pressed="true"]{background:var(--surface);border-color:var(--accent);font-weight:600}
 #pwa-admin-screen .pwa-feature-switch{display:flex;margin:0 0 var(--space-4)}
 #pwa-admin-screen .pwa-feature-tab{min-height:36px;border:0;border-radius:999px;font-weight:500}
 #pwa-admin-screen .pwa-feature-tab[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0 / 10%)}
@@ -184,17 +205,22 @@
 #pwa-admin-screen .pwa-readiness-row .button,#pwa-admin-screen .pwa-readiness-row .pwa-pill{flex:none}
 
 /* Optional features: one compact row each, real state, contextual actions. */
-#pwa-admin-screen .pwa-features{list-style:none;margin:var(--space-2) 0 var(--space-4);padding:0;display:grid;gap:var(--space-2)}
-#pwa-admin-screen .pwa-feature{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"icon text state" "icon actions actions";gap:var(--space-1) var(--space-3);align-items:center;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface)}
-#pwa-admin-screen .pwa-feature-icon{grid-area:icon;display:inline-flex;align-items:center;justify-content:center;inline-size:40px;block-size:40px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+#pwa-admin-screen .pwa-features{list-style:none;margin:var(--space-2) 0 var(--space-4);padding:0;display:grid;gap:var(--space-1)}
+/* R2: ONE compact row per optional feature: icon tile, name + benefit, state
+   pill and the contextual action inline. Nothing is stacked on the right. */
+#pwa-admin-screen .pwa-feature{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"icon text state actions";gap:var(--space-2) var(--space-3);align-items:center;padding:var(--space-2) var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface)}
+#pwa-admin-screen .pwa-feature-icon{grid-area:icon;display:inline-flex;align-items:center;justify-content:center;inline-size:34px;block-size:34px;border-radius:9px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
 #pwa-admin-screen .pwa-feature-text{grid-area:text;display:grid;gap:1px;min-width:0}
 #pwa-admin-screen .pwa-feature-text .pwa-muted{font-size:var(--font-secondary)}
 #pwa-admin-screen .pwa-feature>.pwa-pill{grid-area:state}
 #pwa-admin-screen .pwa-feature-actions{grid-area:actions;display:flex;flex-wrap:wrap;gap:var(--space-1);justify-content:flex-end}
 #pwa-admin-screen .pwa-feature-actions .button{min-height:32px;padding-inline:var(--space-2);font-size:var(--font-secondary)}
-@media(max-width:640px){
-  #pwa-admin-screen .pwa-feature{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"icon text" "state state" "actions actions"}
+@media(max-width:900px){
+  #pwa-admin-screen .pwa-feature{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"icon text state" "icon actions actions"}
   #pwa-admin-screen .pwa-feature-actions{justify-content:flex-start}
+}
+@media(max-width:560px){
+  #pwa-admin-screen .pwa-feature{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"icon text state" "actions actions actions"}
 }
 
 /* ---------------------------------------------------------- Overview header */
@@ -248,18 +274,39 @@
 #pwa-admin-screen .pwa-preview-sheet{width:min(30rem,calc(100vw - 2rem))}
 
 /* ------------------------------------------------------- install preview */
-#pwa-admin-screen .pwa-preview-panel{padding:var(--space-4);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+#pwa-admin-screen .pwa-preview-panel{padding:var(--space-4);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);display:flex;flex-direction:column;min-height:0}
 #pwa-admin-screen .pwa-preview-panel header{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);justify-content:space-between;align-items:baseline}
 #pwa-admin-screen .pwa-preview-panel header h3{margin:0}
 #pwa-admin-screen .pwa-preview-panel>p{margin:var(--space-1) 0 var(--space-2)}
 #pwa-admin-screen .pwa-preview-modes{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:var(--space-2) 0}
 #pwa-admin-screen .pwa-preview-modes button{font-size:var(--font-secondary);min-height:32px;padding-inline:var(--space-2)}
 #pwa-admin-screen .pwa-preview-modes button[aria-pressed=true]{background:var(--wash);border-color:var(--accent);color:var(--ink);font-weight:600}
-#pwa-admin-screen .pwa-preview-device{display:grid;align-items:end;min-height:290px;padding:var(--space-4);border:1px solid var(--border);border-radius:var(--radius);background:var(--wash);overflow:hidden}
-#pwa-admin-screen .pwa-preview-shell{width:min(100%,19rem);margin:auto auto 0;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--preview-bg,#fff);color:var(--preview-ink,#1d2327);border-top:5px solid var(--preview-theme,#181818)}
-#pwa-admin-screen [data-mode=desktop] .pwa-preview-shell{width:100%;margin:auto}
-#pwa-admin-screen [data-mode=app] .pwa-preview-shell{align-self:stretch;margin:0 auto;width:100%;border-top-width:22px}
-#pwa-admin-screen [data-mode=mobile] .pwa-preview-shell{border-radius:12px 12px 7px 7px}
+/* R4: a real device frame that fills the preview column instead of a small card
+   floating in an empty grey box. The phone keeps a phone aspect ratio and the
+   screenshots fill it, so no large empty area remains. */
+#pwa-admin-screen .pwa-preview-device{display:grid;flex:1 1 auto;min-height:min(70vh,560px);place-items:center;padding:var(--space-3);border:0;border-radius:var(--radius);background:transparent;overflow:hidden}
+/* Inside the sticky editor column the available height already bounds it. */
+@media(min-width:1024px){#pwa-admin-screen .pwa-editor-preview .pwa-preview-device{min-height:0}}
+#pwa-admin-screen .pwa-preview-shell{display:flex;flex-direction:column;height:100%;max-height:100%;width:auto;max-width:100%;aspect-ratio:390/844;margin:auto;padding:0;overflow:hidden;border:10px solid #22282d;border-radius:30px;background:var(--preview-bg,#fff);color:var(--preview-ink,#1d2327);box-shadow:0 10px 30px rgb(0 0 0 / 18%)}
+#pwa-admin-screen .pwa-preview-shell>:not(.pwa-preview-gallery){flex:none}
+#pwa-admin-screen .pwa-preview-shell .pwa-preview-gallery{display:grid;place-items:center;flex:1 1 auto;min-height:0;margin:0;padding:0 var(--space-3);overflow:hidden}
+#pwa-admin-screen .pwa-preview-shell .pwa-preview-gallery img{width:100%;height:100%;object-fit:cover;margin:0;border-radius:var(--radius-sm)}
+#pwa-admin-screen .pwa-preview-empty{max-inline-size:22ch;margin:auto;padding:var(--space-3);text-align:center;color:color-mix(in srgb,var(--preview-ink,#1d2327) 70%,transparent)}
+#pwa-admin-screen .pwa-preview-empty a{color:inherit}
+#pwa-admin-screen .pwa-preview-shell .pwa-preview-identity,
+#pwa-admin-screen .pwa-preview-shell [data-preview-description]{margin:var(--space-2) var(--space-3) 0}
+#pwa-admin-screen .pwa-preview-shell [data-preview-description]{max-height:4.5em;overflow:auto}
+/* The identity block paints the preview background itself: with only an
+   ancestor background, contrast tooling and a rounded/clipped device frame can
+   disagree about what is behind the text (and 0.9 opacity only lowers contrast). */
+#pwa-admin-screen .pwa-preview-identity{background:var(--preview-bg,#fff);position:relative;z-index:1}
+#pwa-admin-screen .pwa-preview-identity small{opacity:1;color:color-mix(in srgb,var(--preview-ink,#1d2327) 82%,var(--preview-bg,#fff))}
+#pwa-admin-screen .pwa-preview-shell #pwa-install-preview{margin:var(--space-2) var(--space-3) var(--space-3);width:auto}
+#pwa-admin-screen .pwa-preview-shell .pwa-preview-controls{margin:0}
+#pwa-admin-screen [data-mode=desktop] .pwa-preview-shell{width:100%;height:100%;aspect-ratio:auto;border-radius:14px;border-width:0;border-top:22px solid #22282d;box-shadow:none;background:var(--preview-bg,#fff)}
+#pwa-admin-screen [data-mode=desktop] .pwa-preview-shell .pwa-preview-gallery img{object-fit:contain}
+#pwa-admin-screen [data-mode=app] .pwa-preview-shell{align-self:stretch;margin:0 auto;width:100%;aspect-ratio:auto;border-top-width:22px;border-radius:14px}
+#pwa-admin-screen [data-mode=home] .pwa-preview-shell{border:0;background:transparent;box-shadow:none;height:auto;aspect-ratio:auto;max-height:none}
 #pwa-admin-screen .pwa-preview-identity{display:flex;gap:var(--space-2);align-items:center;min-width:0;overflow-wrap:anywhere}
 #pwa-admin-screen .pwa-preview-identity small{display:block;opacity:.9}
 #pwa-admin-screen [data-preview-description]{max-height:5.75em;overflow:auto}
@@ -323,6 +370,123 @@
 #pwa-admin-screen .pwa-empty{margin:var(--space-2) 0;padding:var(--space-3) var(--space-4);border:1px dashed var(--border);border-radius:var(--radius);background:var(--wash);color:var(--muted)}
 #pwa-admin-screen .pwa-sr-only{position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 
+/* ------------------------------------------- editor columns fill the viewport
+   The preview never leaves the viewport and never leaves a large empty column:
+   the sticky column takes the height the controls do not need, and the panel
+   inside it stretches to that height (R4). */
+@media(min-width:1024px){
+  /* The height leaves room for the host's own bottom padding (wpbody 65px +
+     the screen's margin/padding), so the sticky preview is never pushed above
+     the action bar when the page is scrolled to its end. */
+  #pwa-admin-screen .pwa-editor-preview{display:flex;flex-direction:column;height:min(calc(100vh - var(--sticky-top) - 160px),72vh)}
+  #pwa-admin-screen .pwa-editor-preview>.pwa-preview-panel,
+  #pwa-admin-screen .pwa-editor-preview>.pwa-site-preview{flex:1 1 auto;min-height:0}
+}
+#pwa-admin-screen .pwa-overview-preview{position:static;max-height:none;height:auto}
+#pwa-admin-screen .pwa-overview-preview[hidden]{display:none!important}
+
+/* ----------------------------------------------------- Site Preview (§8) */
+#pwa-admin-screen .pwa-site-preview{display:flex;flex-direction:column;min-height:0;gap:var(--space-2);padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+#pwa-admin-screen .pwa-site-preview-toolbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--space-2)}
+#pwa-admin-screen .pwa-site-preview-toolbar .pwa-field{margin:0;flex:1 1 9rem}
+#pwa-admin-screen .pwa-site-preview-toolbar .pwa-segmented{margin:0}
+#pwa-admin-screen .pwa-site-preview-url{flex:2 1 16rem}
+#pwa-admin-screen .pwa-inline{display:flex;gap:var(--space-1)}
+#pwa-admin-screen .pwa-inline input{flex:1 1 auto;min-width:0}
+#pwa-admin-screen .pwa-site-preview-label{margin:0;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.01em}
+#pwa-admin-screen .pwa-site-preview-hint{margin:0;font-size:12px}
+#pwa-admin-screen .pwa-site-preview-stage{position:relative;flex:1 1 auto;min-height:0;display:grid;place-items:center;gap:var(--space-1);padding:var(--space-2);border-radius:var(--radius-sm);background:color-mix(in srgb,var(--accent) 5%,var(--wash));border:1px solid var(--border);overflow:hidden}
+#pwa-admin-screen .pwa-device-frame{position:relative;margin:auto;border:10px solid #22282d;border-radius:26px;background:#fff;box-shadow:0 10px 30px rgb(0 0 0 / 18%);overflow:hidden}
+#pwa-admin-screen .pwa-device-chrome{position:absolute;inset-block-start:0;inset-inline:0;block-size:0;z-index:2}
+#pwa-admin-screen .pwa-device-screen{overflow:hidden;inline-size:100%;block-size:100%}
+#pwa-admin-screen .pwa-site-frame{display:block;border:0;background:#fff;transform-origin:top left}
+#pwa-admin-screen .pwa-site-preview-scale{margin:0;font-size:12px;text-align:center}
+#pwa-admin-screen .pwa-site-preview-fallback{margin:0;padding:var(--space-3);font-size:var(--font-secondary)}
+#pwa-admin-screen .pwa-site-preview-fallback a{color:var(--accent)}
+#pwa-admin-screen .pwa-component-preview{display:grid;gap:var(--space-2);padding:var(--space-2);border:1px dashed var(--border);border-radius:var(--radius-sm);background:var(--wash)}
+#pwa-admin-screen .pwa-designer-stage{display:grid;place-items:center;min-height:16rem;overflow:auto;padding:var(--space-2);border-radius:var(--radius-sm);background:var(--surface)}
+#pwa-admin-screen .pwa-designer-surface{inline-size:min(100%,var(--pwa-preview-width,390px));margin:auto}
+#pwa-admin-screen .pwa-anchor{display:block;block-size:0;scroll-margin-top:calc(var(--sticky-top) + var(--space-2))}
+/* "Open larger": the preview expands in place, so the frame is never re-created
+   and never reloads (and the injected draft stays exactly where it was). */
+html.pwa-preview-large{overflow:hidden}
+#pwa-admin-screen .pwa-site-preview.pwa-preview-large{position:fixed;inset:var(--space-3);z-index:100000;max-height:none;overflow:auto;box-shadow:0 20px 60px rgb(0 0 0 / 35%)}
+#pwa-admin-screen .pwa-preview-large-close{position:absolute;inset-block-start:var(--space-2);inset-inline-end:var(--space-2);z-index:2}
+#pwa-admin-screen .pwa-site-preview-message{margin:0;font-size:12px}
+#pwa-admin-screen .pwa-template-thumb{position:relative}
+#pwa-admin-screen .pwa-template-stage{position:absolute;inset-block-start:0;inset-inline-start:0;display:block;inline-size:390px;block-size:auto;transform:scale(.16);transform-origin:top left}
+#pwa-admin-screen .pwa-template-stage .pwa-studio-interface{position:static;inset:auto;margin:0;max-block-size:none;box-shadow:none;inline-size:100%}
+#pwa-admin-screen .pwa-site-preview-note{margin:var(--space-1) 0 0;padding:var(--space-1) var(--space-2);border-radius:6px;background:#fff6d5;color:#3c2f00;font-size:13px}
+
+/* Native-window simulation: labelled, never a fake result. */
+#pwa-admin-screen .pwa-native-sim{margin:0;display:flex;flex-direction:column;gap:var(--space-2);flex:1 1 auto;min-height:0}
+#pwa-admin-screen .pwa-native-window{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);overflow:hidden}
+#pwa-admin-screen .pwa-native-bar{display:flex;gap:6px;padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--border);background:var(--wash)}
+#pwa-admin-screen .pwa-native-bar span{inline-size:9px;block-size:9px;border-radius:50%;background:var(--border)}
+/* The window fills the preview column: identity, then the screenshots it would
+   show, then the browser's own install action. */
+#pwa-admin-screen .pwa-native-body{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:var(--space-2) var(--space-3);padding:var(--space-4);min-height:0;overflow:hidden}
+#pwa-admin-screen .pwa-native-text{display:grid;gap:2px;min-width:0;align-content:start}
+#pwa-admin-screen .pwa-native-text span{font-size:var(--font-secondary);color:var(--muted);overflow-wrap:anywhere}
+#pwa-admin-screen .pwa-native-shots{grid-column:1/-1;display:flex;gap:var(--space-2);min-height:0;overflow:hidden}
+#pwa-admin-screen .pwa-native-shots img{flex:1 1 0;min-inline-size:0;block-size:100%;object-fit:cover;border-radius:var(--radius-sm);border:1px solid var(--border)}
+#pwa-admin-screen .pwa-sim-action{grid-column:1/-1;justify-self:start;cursor:default;min-block-size:0;align-self:end}
+#pwa-admin-screen .pwa-native-sim .pwa-muted{margin:0;font-size:12px}
+
+/* ------------------------------------------------- Installation (§9) */
+#pwa-admin-screen .pwa-choice-cards{display:grid;gap:var(--space-2);margin:0 0 var(--space-4);padding:0;border:0}
+#pwa-admin-screen .pwa-choice-card{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:start;gap:var(--space-2) var(--space-3);padding:var(--space-3);border:2px solid var(--border);border-radius:var(--radius);background:var(--surface);cursor:pointer}
+#pwa-admin-screen .pwa-choice-card:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+#pwa-admin-screen .pwa-choice-card input{margin-block-start:.65rem}
+#pwa-admin-screen .pwa-choice-icon{display:inline-flex;align-items:center;justify-content:center;inline-size:40px;block-size:40px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+#pwa-admin-screen .pwa-choice-text{display:grid;gap:2px;min-width:0}
+#pwa-admin-screen .pwa-choice-text span{font-size:var(--font-secondary);color:var(--muted)}
+#pwa-admin-screen .pwa-choice-text .pwa-pill{color:var(--ok-ink)}
+#pwa-admin-screen .pwa-template-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+@media(max-width:560px){#pwa-admin-screen .pwa-template-gallery{grid-template-columns:minmax(0,1fr)}}
+#pwa-admin-screen .pwa-template-gallery>legend,#pwa-admin-screen .pwa-template-gallery>p{grid-column:1/-1}
+#pwa-admin-screen .pwa-template-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"thumb" "text";align-items:start;gap:var(--space-1);padding:var(--space-2);border:2px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);cursor:pointer;min-width:0}
+#pwa-admin-screen .pwa-template-card:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+#pwa-admin-screen .pwa-template-card .pwa-template-text{font-weight:400}
+/* The radio stays a real, visible control in the card corner: the choice must be
+   operable by pointer, keyboard and automated checks alike. */
+#pwa-admin-screen .pwa-template-card{position:relative}
+#pwa-admin-screen .pwa-template-card>input{position:absolute;inset-block-start:6px;inset-inline-start:6px;z-index:2;inline-size:16px;block-size:16px;margin:0}
+#pwa-admin-screen .pwa-template-card .pwa-template-thumb{grid-area:thumb;inline-size:100%;block-size:98px;overflow:hidden;border-radius:8px;border:1px solid var(--border);background:var(--wash);position:relative}
+#pwa-admin-screen .pwa-template-card .pwa-template-stage{display:block;inline-size:390px;transform:scale(.42);transform-origin:top left}
+#pwa-admin-screen .pwa-template-card .pwa-template-text{grid-area:text}
+#pwa-admin-screen .pwa-template-card:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+#pwa-admin-screen .pwa-template-card:has(input:checked){border-color:var(--accent)}
+#pwa-admin-screen .pwa-benefits .pwa-benefit-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--space-2);margin:var(--space-2) 0}
+#pwa-admin-screen .pwa-benefit-row label{font-weight:500;font-size:var(--font-secondary);color:var(--muted)}
+#pwa-admin-screen .pwa-benefit-row input{min-height:34px}
+#pwa-admin-screen .pwa-benefit-actions{display:flex;gap:2px}
+#pwa-admin-screen .pwa-benefit-actions .button{min-height:34px;min-inline-size:34px;padding:0}
+#pwa-admin-screen .pwa-placements{display:grid;gap:var(--space-2);margin:var(--space-2) 0 var(--space-4)}
+#pwa-admin-screen .pwa-placement-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:var(--space-2) var(--space-3);padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface)}
+#pwa-admin-screen .pwa-placement-row>div{min-width:0}
+#pwa-admin-screen .pwa-placement-row p{margin:var(--space-1) 0}
+#pwa-admin-screen .pwa-placement-row .pwa-form-grid{margin:var(--space-2) 0}
+#pwa-admin-screen .pwa-placement-row .pwa-toolbar{margin:var(--space-2) 0 0}
+@media(max-width:700px){
+  #pwa-admin-screen .pwa-placement-row{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ------------------------------------------- Share & Promote admin surfaces
+   landing.css paints the admin landing controls with light hex colours (it is
+   the public stylesheet). In dark appearance those cards stayed white under the
+   plugin's light ink, which failed R1. These overrides use the plugin tokens and
+   win by specificity; the public file keeps its own colours. */
+#pwa-admin-screen #pwa-landing-admin .pwa-template-option,
+#pwa-admin-screen #pwa-landing-admin .pwa-landing-faq-row,
+#pwa-admin-screen #pwa-landing-admin .pwa-landing-preview{background:var(--surface);border-color:var(--border)}
+#pwa-admin-screen #pwa-landing-admin .pwa-landing-page-tools,
+#pwa-admin-screen #pwa-landing-admin .pwa-landing-preview-pane{background:var(--wash);border-color:var(--border)}
+#pwa-admin-screen #pwa-landing-admin .pwa-landing-thumb{background:var(--wash);border-color:var(--border)}
+#pwa-admin-screen #pwa-landing-admin #pwa-landing-page-status[data-state="ok"]{color:var(--ok-ink)}
+#pwa-admin-screen #pwa-landing-admin #pwa-landing-page-status[data-state="warn"]{color:var(--warn-ink)}
+#pwa-admin-screen #pwa-landing-admin #pwa-landing-page-status[data-state="error"]{color:var(--error-ink)}
+
 /* --------------------------------------------------------- dark appearance */
 @media (prefers-color-scheme: dark){
   #pwa-admin-screen{
@@ -333,7 +497,9 @@
     --muted:#aab2ba;
     --border:#3a4046;
     --accent:var(--wp-admin-theme-color,#5aa7e0);
-    --accent-ink:#0b1014;
+    /* White on the admin accent (WP's own choice) reaches 5.6:1 on the default
+       theme colour; the previous dark ink on the same blue was 3.4:1 (R1). */
+    --accent-ink:#fff;
     --ok-bg:#132a1b;--ok-ink:#a9dcb8;--ok-border:#2c5138;
     --warn-bg:#2b2312;--warn-ink:#efd49a;--warn-border:#57482a;
     --error-bg:#2e1618;--error-ink:#f3b6b8;--error-border:#5b2f32;
@@ -344,14 +510,28 @@
 
 /* ------------------------------------------------------------- responsive */
 @media(max-width:782px){
-  #pwa-admin-screen{--sticky-top:96px}
-  #pwa-admin-screen .pwa-actionbar{top:46px;padding:var(--space-2) var(--space-3);gap:var(--space-1) var(--space-2)}
+  #pwa-admin-screen{--sticky-top:96px;padding:var(--space-3)}
+  #pwa-admin-screen .pwa-actionbar{top:46px;padding:var(--space-2);gap:var(--space-2);flex-wrap:nowrap;align-items:center}
   #pwa-admin-screen .pwa-panel{padding:var(--space-4)}
-  #pwa-admin-screen .pwa-actionbar-status{flex:1 1 100%}
-  #pwa-admin-screen .pwa-actionbar-actions{margin-inline-start:0;flex:1 1 100%;flex-wrap:nowrap}
+  /* R5: one compact row — status pill, one overflow menu, one primary. The
+     publication date moves into the overflow menu instead of becoming an
+     orphan line. */
+  #pwa-admin-screen .pwa-actionbar-status{flex:1 1 auto;min-width:0;flex-wrap:nowrap}
+  #pwa-admin-screen #pwa-last-published{display:none}
+  #pwa-admin-screen .pwa-actionbar-actions{margin-inline-start:0}
   #pwa-admin-screen .pwa-actionbar-actions .button{flex:0 0 auto;min-height:40px;padding-inline:var(--space-2)}
   #pwa-admin-screen .pwa-actionbar-actions .button-primary{flex:1 1 auto}
-  #pwa-admin-screen #pwa-last-published{font-size:12px}
+  #pwa-admin-screen #pwa-preview-menu,#pwa-admin-screen [data-save-draft]{display:none}
+  /* Anchored to the action bar, not to the button: a 13rem menu anchored to a
+     button in the middle of the bar would hang off a 320px screen. */
+  #pwa-admin-screen .pwa-more{display:block;position:static}
+  #pwa-admin-screen .pwa-more-summary{list-style:none;cursor:pointer}
+  #pwa-admin-screen .pwa-more-summary::-webkit-details-marker{display:none}
+  #pwa-admin-screen .pwa-more-list{position:absolute;inset-inline:0;inset-block-start:calc(100% + var(--space-1));z-index:40;display:grid;gap:2px;max-inline-size:calc(100vw - 2rem);padding:var(--space-1);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);box-shadow:0 8px 24px rgb(0 0 0 / 12%)}
+  #pwa-admin-screen .pwa-more-list .pwa-muted{padding:var(--space-1) var(--space-2);font-size:12px}
+}
+@media(min-width:783px){
+  #pwa-admin-screen .pwa-more{display:none}
 }
 @media(max-width:560px){
   #pwa-admin-screen .button,#pwa-admin-screen .pwa-shot-tools button{min-height:40px}

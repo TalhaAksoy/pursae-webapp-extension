@@ -66,3 +66,74 @@ Legend: **old** → **new** (file: check).
    first-run stages; the old numbering was the bug being fixed.
 
 Everything else in the rc.4 harnesses was ported, not deleted.
+
+## RC.5 phase 3 — Installation merge, Site Preview and the shell fixes
+
+Phase 3 changed the Installation destination, added the shared Site Preview and
+fixed the reviewer's R1–R6 findings. Every ported check keeps its intent; this
+section records what moved and where the coverage now lives.
+
+### tests/rc5-shell-browser.mjs (extended, same file)
+
+| check | RC.5 change |
+| --- | --- |
+| dark appearance was captured, not measured | captured **and** run through axe for Overview, App, Installation and Share (`colorScheme: 'dark'` context). This is the check that catches R1 (dark tokens on the host's light admin background). |
+| — (new) | **R2**: each `.pwa-feature` row is one compact row; the state pill and the contextual action share a line, the action label is `Set up` for Off and `Edit` otherwise, and the row is ≤ 80 px tall. |
+| — (new) | **R3**: the App behaviour control is a 2×2 grid with no orphan line at 1440/1024/390 and never overflows its column. |
+| — (new) | **R4**: the install preview panel fills its sticky column, the device frame fills the panel and the screenshot is ≥ 200 px wide. |
+| — (new) | **R5**: at 390/320 the destination row is one row (scrollable, active tab in view), the action bar is one row with the overflow menu, and the publication date is not an orphan line. |
+| — (new) | **R6**: exactly one state pill; with nothing pending the primary action is a disabled `Publish changes` with `aria-describedby="pwa-publish-reason"` ("No changes to publish"). |
+| the first-run screenshots stage was never exercised | the flow now uploads one real mobile screenshot through the media group before publishing, so the App preview is measured with real content. |
+| `< 1024px` preview sheet opened from the desktop Preview menu | below 782 px the secondary actions live in the overflow menu (R5), so the sheet is opened from there. |
+| the overflow detector flagged the horizontal destination row | elements inside a horizontal scroll container (or an overlay) are excluded; the layout check keeps its meaning. |
+
+### tests/rc5-installation-browser.mjs (new)
+
+The merged Installation screen and the shared Site Preview had no coverage
+before. This harness owns: the two choice cards ↔ `design.enabled` mapping, the
+six real template thumbnails, the credentialless visitor view, the draft
+component rendered in the framed document (with an anonymous control request
+proving no draft is ever served), Published mode, the exact viewport presets,
+Light/Dark, "Open larger", blocked off-site navigation, the confirmed
+"Add to a page" flow (no write before the confirm, duplicate refused), the colour
+fields with the owner-reported values, admin-only asset loading and dark axe.
+
+### tests/studio-designer-browser.mjs (ported to the merged screen)
+
+The phase-7 designer harness targeted the pre-merge "Install experience" screen.
+It now drives the merged Installation destination: the preview it asserts on is
+the Site Preview's component view (opened through the new **Component preview**
+button, the blueprint §8 fallback), the Advanced disclosure is opened first, and
+benefits are created through `Add benefit` because empty rows are no longer
+rendered. Two behavioural expectations changed with the redesign:
+
+1. the save notice is the shell's `Draft saved.` and a refused save reports in
+   the screen's own alert (`#panel-installation .pwa-alert.pwa-error`);
+2. publishing goes through the action bar's review sheet, like every other
+   screen.
+
+New assertions: a **rejected** save keeps every submitted value in the form
+(this caught a server bug: the rejected candidate was thrown away, so the next
+save posted defaults and the design was lost silently — fixed in
+`admin_dest.go`).
+
+### Go / Node tests
+
+| check | RC.5 change |
+| --- | --- |
+| designer colour fields had no test | `TestColourFieldsHaveNoErrorWhenValuesAreValid` is the fail-before test for the owner's owner-4.png bug (the empty EN/TR messages were joined into a stray `" / "` and marked the field invalid). |
+| — (new) | `TestInstallationModeMapsToDesignEnabled`, `TestInstallationScreenCoversTheBlueprintContract`, `TestOverviewFeatureRowsAreCompactAndHonest`, `TestFeatureActionLabelMatchesTheState`, `TestFeatureOffOnlyDisablesTheDraft`, `TestNothingPendingShowsExactlyOneState`, `TestReadinessNeverClaimsVerifiedInstallation`, `TestRejectedInstallationSaveKeepsTheSubmittedValues`, `TestSitePreviewAssetsAreAdminOnly`. |
+| — (new) | `tests/preview-lib.test.mjs`: same-origin URL rule (other origin, credentials, `/wp-admin`, `/wp-login`, subdirectory installs), scaled-to-fit factor, the three mode labels, the add-to-page safety rule (needs a confirmation, refuses a duplicate, appends once) and the colour validator. |
+| the shell test did not pin the state list | `R6` case: the pill state list is the single source (no `up-to-date`, no `manual`) and a failed/incomplete publication is never hidden by editor state. |
+
+### Genuinely obsolete in this phase
+
+1. **`#pwa-design-surface` as the primary preview** — the merged screen has ONE
+   preview (the Site Preview). The component view is still rendered and is
+   reachable through the "Component preview" button, so the designer harness
+   keeps every template/colour assertion.
+2. **"Simulated browser prompt" placeholder block** — replaced by the labelled
+   native-window simulation in Browser installation mode, which the new harness
+   checks by name.
+3. **The fixed four benefit rows** — empty rows are no longer rendered; `Add
+   benefit` creates them, so the reorder/remove checks add rows first.

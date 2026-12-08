@@ -88,3 +88,17 @@ test('the shell never publishes, prompts or uploads on its own', () => {
   assert.ok(/syncStickyOffset/.test(code), 'the sticky offset must be measured, not guessed');
   assert.ok(/beforeunload/.test(code), 'full unloads must be guarded');
 });
+
+test('R6: the shell has exactly one status state and never invents a second', () => {
+  // The rc.4 bug: "Published" plus a separate "Up to date" pill named one state
+  // twice. The state list is the single source, and nothing pending therefore
+  // stays "published" instead of becoming a second label.
+  assert.deepEqual([...shell.PILL_STATES].sort(), ['failed', 'incomplete', 'pending', 'published', 'saved', 'unpublished', 'unsaved']);
+  assert.equal(shell.PILL_STATES.includes('up-to-date'), false);
+  assert.equal(shell.PILL_STATES.includes('manual'), false);
+  assert.equal(shell.shellPill({ dirty: false, server: 'published' }), 'published');
+  assert.equal(shell.shellPill({ dirty: true, server: 'published' }), 'unsaved');
+  // A failed or incomplete publication is never hidden behind the editor state.
+  assert.equal(shell.shellPill({ dirty: true, server: 'failed' }), 'failed');
+  assert.equal(shell.shellPill({ dirty: true, server: 'incomplete' }), 'incomplete');
+});

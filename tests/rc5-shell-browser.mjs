@@ -95,6 +95,20 @@ async function inspect(page) {
       const rect = element.getBoundingClientRect();
       if (!rect.width && !rect.height) continue;
       if (style.position === 'fixed' || style.position === 'absolute' || style.position === 'sticky') continue;
+      // R5: the destination row scrolls sideways on purpose, so its items may
+      // leave the viewport without anything being clipped. Skip anything inside
+      // a horizontal scroll container.
+      let scroller = element.parentElement;
+      let scrolls = false;
+      while (scroller && scroller !== screen) {
+        const s = getComputedStyle(scroller);
+        if (s.overflowX === 'auto' || s.overflowX === 'scroll') { scrolls = true; break; }
+        // Content of an overlay (the phone overflow menu) is positioned by its
+        // container and is not clipped by the viewport in normal flow.
+        if (s.position === 'absolute' || s.position === 'fixed') { scrolls = true; break; }
+        scroller = scroller.parentElement;
+      }
+      if (scrolls) continue;
       if (rect.right > innerWidth + 2 || rect.left < -2) {
         out.overflow.push({ element: element.tagName + '.' + element.className, left: Math.round(rect.left), right: Math.round(rect.right) });
       }
@@ -113,7 +127,10 @@ async function capture(page, name, { axe = true } = {}) {
   await page.addScriptTag({ content: axeSource });
   const report = await page.evaluate(async () => {
     const result = await window.axe.run('#pwa-admin-screen', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });
-    return result.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target.join(' ')) }));
+    return result.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => ({
+      id: v.id,
+      nodes: v.nodes.map(n => ({ target: n.target.join(' '), html: n.html, data: n.any.map(a => a.data).filter(Boolean) })),
+    }));
   });
   if (report.length) failures.push({ name, axe: report });
   return { layout, file, axe: report };
@@ -185,7 +202,10 @@ try {
     const list = await (await fetch('/wp-json/wp/v2/media?media_type=image&per_page=20', { credentials: 'omit' })).json();
     const pick = (width, height) => list.find(item => item.media_details?.width === width && item.media_details?.height === height);
     const icon = pick(512, 512);
-    return { icon: icon?.source_url };
+    // A real mobile screenshot so the App preview is measured with the content
+    // the owner will actually have (R4: a useful size, not a 90px thumb).
+    const mobile = pick(720, 1280);
+    return { icon: icon?.source_url, mobile: mobile?.source_url };
   });
   assert.ok(media.icon, 'the fixture media library is missing the 512px icon');
   await page.evaluate(src => {
@@ -210,6 +230,21 @@ try {
   bar = await barState(page);
   assert.equal(bar.state, 'saved', 'saving the draft must report "Draft saved": ' + JSON.stringify(bar));
   await capture(page, 'actionbar-draft-saved-1440');
+
+  // Optional screenshots stage: one real mobile screenshot through the real
+  // upload path (the empty group renders only its Add action, so a card has to
+  // be created before the fields exist), then Continue.
+  await go(page, '&setup=2');
+  const images = process.env.PWA_TEST_IMAGES;
+  if (images && fs.existsSync(path.join(images, 'mobile.png'))) {
+    await page.setInputFiles('.pwa-media-group[data-group="mobile"] .pwa-group-files', path.join(images, 'mobile.png'));
+    await page.waitForFunction(() => (document.querySelector('[name="mobile_1_src"]')?.value || '').length > 0, null, { timeout: 30000 });
+    await page.fill('[name="mobile_1_label"]', 'Home');
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('button[value="setup:3"].button-primary')]);
+    await page.waitForSelector(SCREEN);
+    const summary = await page.evaluate(() => document.querySelector('.pwa-summary')?.textContent || '');
+    assert.match(summary, /1 mobile/, 'the mobile screenshot was not saved: ' + summary);
+  }
 
   // First publication from stage 3.
   await go(page, '&setup=3');
@@ -274,9 +309,27 @@ try {
   const darkPage = await darkContext.newPage();
   darkPage.on('pageerror', error => errors.push('dark pageerror: ' + String(error)));
   await signIn(darkPage);
-  for (const [name, query] of [['overview', ''], ['app', '&tab=app'], ['share', '&tab=share']]) {
+  for (const [name, query] of [['overview', ''], ['app', '&tab=app'], ['installation', '&tab=installation'], ['share', '&tab=share']]) {
     await go(darkPage, query);
-    await capture(darkPage, `${name}-1440-dark`, { axe: false });
+    // R1: the dark appearance is a real axe pass, not just a screenshot. This
+    // is what caught the light-on-light subtitle in phase 2.
+    const result = await capture(darkPage, `${name}-1440-dark`, { axe: true });
+    assert.equal(result.axe.length, 0, `${name} dark has serious/critical axe violations: ${JSON.stringify(result.axe)}`);
+    if (name === 'overview' || name === 'app') {
+      const contrast = await darkPage.evaluate(() => {
+        const text = document.querySelector('#pwa-admin-screen .pwa-purpose');
+        const tab = document.querySelector('#pwa-admin-screen .pwa-destination');
+        const screen = document.querySelector('#pwa-admin-screen');
+        return {
+          purpose: getComputedStyle(text).color,
+          purposeOn: getComputedStyle(screen).backgroundColor,
+          tab: tab ? getComputedStyle(tab).color : '',
+        };
+      });
+      // The page itself must paint a themed surface: the subtitle and tabs can
+      // never inherit a light host background under dark tokens.
+      assert.notEqual(contrast.purposeOn, 'rgb(240, 240, 241)', `dark ${name}: the plugin screen has no themed background`);
+    }
   }
   const darkContrast = await darkPage.evaluate(() => {
     const style = getComputedStyle(document.querySelector('#pwa-admin-screen'));
@@ -284,7 +337,140 @@ try {
   });
   assert.notEqual(darkContrast.surface, '#fff', 'dark mode did not switch the surface token: ' + JSON.stringify(darkContrast));
   await darkContext.close();
-  ok('dark appearance uses its own token set and is captured for Overview, App and Share');
+  ok('dark appearance uses its own token set and passes axe for Overview, App, Installation and Share');
+
+  // --------------------------------------- R2/R3/R4/R5/R6 structure checks ---
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await go(page, '');
+  // R2: every optional feature is one compact row: one state pill, one
+  // contextual action whose label matches the state, and both on the same line.
+  const rows = await page.evaluate(() => [...document.querySelectorAll('.pwa-feature')].map(row => {
+    const pill = row.querySelector('.pwa-pill');
+    const actions = [...row.querySelectorAll('.pwa-feature-actions .button')];
+    const rect = element => element ? element.getBoundingClientRect() : { top: 0, height: 0, width: 0 };
+    const p = rect(pill);
+    return {
+      state: (pill?.textContent || '').trim(),
+      actions: actions.map(a => (a.textContent || '').trim()),
+      sameLine: actions.length > 0 && Math.abs((p.top + p.height / 2) - (rect(actions[0]).top + rect(actions[0]).height / 2)) < 14,
+      height: Math.round(row.getBoundingClientRect().height),
+      pillVisible: p.width > 0,
+    };
+  }));
+  assert.ok(rows.length >= 4, 'the optional features list is missing rows');
+  for (const row of rows) {
+    assert.ok(row.pillVisible, `a feature row has no state pill: ${JSON.stringify(row)}`);
+    assert.ok(row.actions.length >= 1, `a feature row has no action: ${JSON.stringify(row)}`);
+    const expected = ['Off', 'Turned off in draft'].includes(row.state) ? 'Set up' : 'Edit';
+    assert.equal(row.actions[0], expected, `action label ${row.actions[0]} does not match state ${row.state}`);
+    assert.ok(row.sameLine, `the pill and the action are stacked: ${JSON.stringify(row)}`);
+    assert.ok(row.height <= 80, `a feature row is ${row.height}px tall (not compact)`);
+  }
+  ok('R2: each optional feature is one compact row with a state-matched action');
+
+  // R6: one state only. Nothing is pending on this page, so the primary action
+  // is a disabled Publish changes with an accessible reason and there is no
+  // second pill.
+  const single = await page.evaluate(() => {
+    const pills = [...document.querySelectorAll('#pwa-actionbar .pwa-pill')].map(node => node.textContent.trim());
+    const publish = document.getElementById('pwa-publish');
+    return {
+      pills,
+      publish: publish ? publish.textContent.trim() : '',
+      disabled: publish ? publish.disabled : null,
+      reason: document.getElementById('pwa-publish-reason')?.textContent.trim() || '',
+      upToDate: !!document.getElementById('pwa-up-to-date'),
+    };
+  });
+  assert.deepEqual(single.pills, ['Published'], 'the action bar shows more than one state: ' + JSON.stringify(single));
+  assert.equal(single.upToDate, false, 'an extra "Up to date" pill is rendered');
+  assert.equal(single.publish, 'Publish changes', 'the primary action label: ' + JSON.stringify(single));
+  assert.equal(single.disabled, true, 'the primary action is enabled while nothing is pending');
+  assert.match(single.reason, /No changes to publish/, 'the disabled primary action has no reason');
+  ok('R6: one state only; the disabled Publish changes states why');
+
+  // R3: the four-way App behaviour control never wraps into an orphan line.
+  for (const width of [1440, 1024, 390]) {
+    await page.setViewportSize({ width, height: width > 768 ? 1000 : 844 });
+    await go(page, '&tab=app');
+    const grid = await page.evaluate(() => {
+      const group = [...document.querySelectorAll('.pwa-segmented')].find(node => node.querySelector('input[name="display"]'));
+      if (!group) return null;
+      const cells = [...group.querySelectorAll('.pwa-segment')].map(node => {
+        const rect = node.getBoundingClientRect();
+        return { top: Math.round(rect.top), width: Math.round(rect.width) };
+      });
+      return { rows: [...new Set(cells.map(c => c.top))].length, cells, scroll: group.scrollWidth, client: group.clientWidth };
+    });
+    assert.ok(grid, `${width}px: the display segmented control is missing`);
+    assert.ok(grid.rows <= 2, `${width}px: the display control wraps into ${grid.rows} rows`);
+    if (grid.rows === 2) {
+      const tops = grid.cells.map(c => c.top);
+      const first = tops.filter(t => t === tops[0]).length;
+      const second = tops.filter(t => t === tops[tops.length - 1]).length;
+      assert.deepEqual([first, second], [2, 2], `${width}px: an orphan line in the display control`);
+    }
+    assert.ok(grid.scroll <= grid.client + 1, `${width}px: the display control overflows horizontally`);
+  }
+  ok('R3: the App behaviour control is a 2x2 grid with no orphan line at 1440/1024/390');
+
+  // R4: the install preview is a device frame that fills the column and shows a
+  // usable screenshot, never a small card in an empty grey box.
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await go(page, '&tab=app');
+  const preview = await page.evaluate(() => {
+    const column = document.getElementById('pwa-editor-preview');
+    const panel = column?.querySelector('.pwa-preview-panel');
+    const device = panel?.querySelector('.pwa-preview-device');
+    const shell = panel?.querySelector('.pwa-preview-shell');
+    const shot = panel?.querySelector('.pwa-preview-gallery img');
+    const box = node => node ? node.getBoundingClientRect() : null;
+    return {
+      column: box(column), panel: box(panel), device: box(device), shell: box(shell), shot: box(shot),
+    };
+  });
+  assert.ok(preview.panel && preview.shell, 'the install preview is not rendered');
+  assert.ok(preview.panel.height >= preview.column.height * 0.9, `the preview panel (${preview.panel.height}) does not fill its column (${preview.column.height})`);
+  assert.ok(preview.shell.height >= preview.device.height * 0.6, `the device frame (${preview.shell.height}) floats in the device box (${preview.device.height})`);
+  assert.ok(preview.shell.width >= 240, `the phone frame is ${preview.shell.width}px wide`);
+  assert.ok(!preview.shot || preview.shot.width >= 200, `the screenshot is ${preview.shot?.width}px wide`);
+  await capture(page, 'app-preview-fills-1440', { axe: false });
+  ok('R4: the preview is a device frame that fills the column with a usable screenshot');
+
+  // R5: on a phone the destinations stay on one row (scrolled, active visible)
+  // and the action bar is one compact row.
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await go(page, '&tab=installation');
+    const mobile = await page.evaluate(() => {
+      const nav = document.querySelector('.pwa-destinations');
+      const active = nav.querySelector('.pwa-destination[aria-current="page"]');
+      const bar = document.getElementById('pwa-actionbar');
+      const pill = document.getElementById('pwa-status-pill');
+      const primary = document.getElementById('pwa-publish');
+      const more = document.getElementById('pwa-more');
+      const box = node => node ? node.getBoundingClientRect() : null;
+      const navBox = box(nav), activeBox = box(active), barBox = box(bar), pillBox = box(pill), primaryBox = box(primary);
+      return {
+        navHeight: Math.round(navBox.height),
+        navRows: navBox.height,
+        scrollable: nav.scrollWidth > nav.clientWidth,
+        activeVisible: activeBox.left >= navBox.left - 1 && activeBox.right <= navBox.right + 1,
+        barHeight: Math.round(barBox.height),
+        sameRow: Math.abs((pillBox.top + pillBox.height / 2) - (primaryBox.top + primaryBox.height / 2)) < 14,
+        moreVisible: !!more && getComputedStyle(more).display !== 'none',
+        dateHidden: getComputedStyle(document.getElementById('pwa-last-published')).display === 'none',
+      };
+    });
+    assert.ok(mobile.navHeight <= 56, `${width}px: the destination row is ${mobile.navHeight}px tall (wrapped)`);
+    assert.ok(mobile.activeVisible, `${width}px: the active destination is not scrolled into view`);
+    assert.ok(mobile.barHeight <= 72, `${width}px: the action bar is ${mobile.barHeight}px tall`);
+    assert.ok(mobile.sameRow, `${width}px: the pill and the primary action are not on one row`);
+    assert.ok(mobile.moreVisible, `${width}px: the overflow menu is missing`);
+    assert.ok(mobile.dateHidden, `${width}px: the publication date is an orphan line`);
+    await capture(page, `installation-mobile-${width}`, { axe: width === 390 });
+  }
+  ok('R5: phone destinations are one scrollable row and the action bar is one row');
 
   // ------------------------------------------------------ preview stickiness ---
   for (const width of [1440, 1280, 1024]) {
@@ -310,11 +496,13 @@ try {
   }
   ok('the App preview stays inside the viewport while the controls scroll at 1440, 1280 and 1024px');
 
-  // <1024 the preview becomes a sheet opened by the Preview button.
+  // <1024 the preview becomes a sheet opened from the action bar. Below 782px
+  // the secondary actions live in the overflow menu (R5), so the sheet is opened
+  // from there; the desktop menu is used above it.
   await page.setViewportSize({ width: 768, height: 900 });
   await go(page, '&tab=app');
-  await page.click('#pwa-preview-menu summary');
-  await page.click('#pwa-actionbar [data-pwa-preview-open]');
+  await page.click('#pwa-more summary');
+  await page.click('#pwa-actionbar [data-pwa-preview-open-mobile]');
   await page.waitForSelector('dialog.pwa-preview-sheet[open]');
   await capture(page, 'app-preview-sheet-768', { axe: false });
   await page.click('dialog.pwa-preview-sheet .button');

@@ -11,6 +11,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"strconv"
 	"strings"
@@ -106,7 +107,12 @@ func (o *destOutcome) applyDraftPanels(core []int, studioPanels []int, form map[
 		next, ok := applyStudioPanel(panel, sections, form, site, l, o)
 		if !ok {
 			o.s, o.st = s, st
-			o.st.Draft = sections
+			// `next` is the parsed candidate (applyStudioPanel never writes); the
+			// rejected submission is what must be rendered. Rendering the previous
+			// `sections` silently reverted the form to the last saved values, so the
+			// next save posted defaults and the design was lost without a word.
+			o.st.Draft = next
+			o.designView, o.landingView, o.qrView, o.promotionView = next.Design, next.Landing, next.QR, next.Promotion
 			return false, false, false
 		}
 		sections = next
@@ -425,6 +431,48 @@ func handleDestination(s config.State, st studio.State, r wpgo.AdminRequest, fea
 		}
 		// Never publish straight from a screen: one confirmation first.
 		o.review = true
+		return o
+	case strings.HasPrefix(action, "feature_off:"):
+		// R2: "Turn off" on the Overview switches one optional feature off in the
+		// DRAFT only. It writes nothing else, removes nothing from a page and is
+		// guarded by both revisions, so a stale form cannot disable a module the
+		// administrator has since changed.
+		key := strings.TrimPrefix(action, "feature_off:")
+		if form["pwa_revision"] != revision || form["pwa_studio_revision"] != studioRevision(st) {
+			o.issues = append(o.issues, l("The saved settings changed in another tab or session. Nothing was turned off. Reload the page and try again.", "Kayıtlı ayarlar başka bir sekmede veya oturumda değişti. Hiçbir şey kapatılmadı. Sayfayı yenileyip tekrar deneyin."))
+			return o
+		}
+		next := st.Draft
+		name := ""
+		switch key {
+		case "design":
+			next.Design.Enabled = false
+			name = l("Custom installation window", "Özel kurulum penceresi")
+		case "landing":
+			next.Landing.Enabled = false
+			name = l("App download page", "Uygulama indirme sayfası")
+		case "qr":
+			next.QR.Enabled = false
+			name = l("QR code", "QR kod")
+		case "promotion":
+			next.Promotion.Enabled = false
+			name = l("Install banner", "Kurulum banner'ı")
+		default:
+			return o
+		}
+		o.st.Draft = next
+		if _, err := studio.Encode(o.st); err != nil {
+			o.issues = append(o.issues, l("The Studio settings cannot be stored within the size limit, so nothing was turned off.", "Studio ayarları boyut sınırına sığmadığı için hiçbir şey kapatılmadı."))
+			o.st.Draft = st.Draft
+			return o
+		}
+		if err := writeOption(studio.OptionKey, o.st); err != nil {
+			o.issues = append(o.issues, l("Settings could not be saved. Check plugin permissions and storage.", "Ayarlar kaydedilemedi. Eklenti izinlerini ve depolamayı kontrol edin."))
+			o.st.Draft = st.Draft
+			return o
+		}
+		o.designView = o.st.Draft.Design
+		o.notice("success", fmt.Sprintf(l("%s is off in the draft. Publish to apply it on your site.", "%s taslakta kapatıldı. Sitenizde uygulamak için yayımlayın."), name))
 		return o
 	case action == "cancel_review", action == "navigate":
 		// "navigate" is the dialog's Discard choice: switch screens without

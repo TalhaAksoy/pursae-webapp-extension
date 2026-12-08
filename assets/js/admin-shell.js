@@ -86,10 +86,12 @@
   var t = function (en, tr) { return screen.dataset.lang === 'tr' ? tr : en; };
   var tracker = draftTracker(function () { return serializeForm(form); });
   var pill = document.getElementById('pwa-status-pill');
-  var saveButton = form.querySelector('[data-save-draft]');
+  // The desktop Save draft and its phone copy inside the overflow menu (R5) are
+  // the same action; both stay in sync or one of them would lie about the state.
+  var saveButtons = [...form.querySelectorAll('[data-save-draft], [data-save-draft-mobile]')];
   // The server disables Save draft when the draft already matches the published
   // app; editing must re-enable it, and going back to the baseline must not.
-  var saveLocked = !!(saveButton && saveButton.disabled);
+  var saveLocked = saveButtons.length > 0 && saveButtons.every(button => button.disabled);
   var submitted = false;
   var dirty = false;
 
@@ -110,7 +112,7 @@
   function refresh() {
     dirty = tracker.dirty();
     screen.classList.toggle('pwa-dirty', dirty);
-    if (saveButton) saveButton.disabled = saveLocked && !dirty;
+    for (var i = 0; i < saveButtons.length; i += 1) saveButtons[i].disabled = saveLocked && !dirty;
     var origin = screen.querySelector('[data-preview-origin]');
     if (origin) origin.textContent = dirty ? t('Unsaved draft', 'Kaydedilmemiş taslak') : origin.dataset.pwaOrigin || origin.textContent;
     paintPill();
@@ -212,7 +214,7 @@
 
   // -------------------------------------------------- preview sheet / anchor
   function openPreview(trigger) {
-    var aside = document.getElementById('pwa-editor-preview');
+    var aside = document.getElementById('pwa-editor-preview') || document.getElementById('pwa-overview-preview');
     if (!aside) {
       // No simulation on this screen: open the App screen, which has one.
       var hidden = document.createElement('input');
@@ -233,17 +235,21 @@
     close.addEventListener('click', function () { dialog.close(); });
     dialog.addEventListener('close', function () {
       aside.classList.remove('pwa-preview-sheet-body');
+      // The Overview's simulation goes back to being hidden; the App screen's
+      // preview column is part of the layout and stays.
+      if (aside.id === 'pwa-overview-preview') aside.hidden = true;
       dialog.remove();
       trigger.focus();
     }, { once: true });
     aside.classList.add('pwa-preview-sheet-body');
+    aside.hidden = false;
     dialog.append(close, aside);
     screen.append(dialog);
     dialog.showModal();
     close.focus();
   }
 
-  document.querySelectorAll('[data-pwa-preview-open]').forEach(function (button) {
+  document.querySelectorAll('[data-pwa-preview-open], [data-pwa-preview-open-mobile]').forEach(function (button) {
     button.addEventListener('click', function () { openPreview(button); });
   });
 
@@ -259,6 +265,19 @@
   }
   syncStickyOffset();
   window.addEventListener('resize', syncStickyOffset);
+
+  // R5: the destination row scrolls sideways on a phone. Center the active tab
+  // so the current screen is always visible without a swipe.
+  function revealActiveDestination() {
+    var bar = screen.querySelector('.pwa-destinations');
+    var current = screen.querySelector('.pwa-destination[aria-current="page"]');
+    if (!bar || !current) return;
+    if (bar.scrollWidth <= bar.clientWidth + 1) return;
+    var target = current.offsetLeft - (bar.clientWidth - current.offsetWidth) / 2;
+    bar.scrollLeft = Math.max(0, target);
+  }
+  revealActiveDestination();
+  window.addEventListener('resize', revealActiveDestination);
 
   // Only an explicit panel target scrolls. A destination click (?tab=app) keeps
   // the page at the top, where the tabs, the purpose line and the action bar are.

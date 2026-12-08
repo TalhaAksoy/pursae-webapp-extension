@@ -31,6 +31,14 @@
 .pwa-landing *::before,
 .pwa-landing *::after { box-sizing: border-box; }
 
+/* The component owns its text colours. Host themes, the admin screen and other
+   plugins routinely set heading colours on h1/h2/h3; inheriting only the root
+   colour let a dark surface keep near-black headings (owner-5). Every text
+   element resolves to the component's own colour instead. */
+.pwa-landing :is(h1, h2, h3, h4, h5, h6, p, li, summary, figcaption, strong, em, small, span, dt, dd) {
+  color: inherit;
+}
+
 .pwa-landing h2,
 .pwa-landing h3 { margin: 0; line-height: 1.2; text-wrap: balance; }
 

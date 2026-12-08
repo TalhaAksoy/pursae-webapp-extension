@@ -81,16 +81,28 @@ func (u *adminUI) actionBar(v adminRender, in actionBarInput, st studio.State, c
 		return
 	}
 	u.w(`<div class="pwa-actionbar-actions">`)
-	// Preview menu. The two entries are the only two things this phase can
-	// honestly preview: the labelled install simulation and the published site.
-	// A draft rendered on the live site is blueprint §8 and a later phase.
+	// Preview menu. Three honest things: the labelled install simulation, the
+	// draft rendered on your own site (Site Preview) and the published site. The
+	// Site Preview entry opens the Installation screen, which owns the frame.
 	u.w(`<details class="pwa-menu" id="pwa-preview-menu"><summary class="button pwa-menu-summary">` + u.say("Preview", "Önizle") + `</summary><div class="pwa-menu-list">`)
 	u.w(`<button type="button" class="pwa-menu-item" data-pwa-preview-open>` + u.say("Preview installation (simulation)", "Kurulumu önizle (simülasyon)") + `</button>`)
+	u.w(controlButton("pwa_tab", "installation", l("Preview draft on site", "Taslağı sitede önizle"), "pwa-menu-item", ""))
 	if c.Start != "" && config.Internal(c.Start) && v.State.Live != nil {
 		u.w(`<a class="pwa-menu-item" href="` + esc(c.Start) + `" target="_blank" rel="noopener">` + u.say("View published site", "Yayımlanan siteyi gör") + `</a>`)
 	}
 	u.w(`</div></details>`)
 	u.w(`<button type="submit" class="button" name="pwa_action" value="save" data-save-draft` + map[bool]string{true: ` disabled`}[!in.Pending && in.Published && !setup] + `>` + u.say("Save draft", "Taslağı kaydet") + `</button>`)
+	// Mobile overflow menu: the same secondary actions in one compact row on a
+	// phone (blueprint §3/§4). The attributes are distinct so a selector never
+	// resolves to two elements.
+	u.w(`<details class="pwa-more" id="pwa-more"><summary class="button pwa-more-summary">` + u.say("More actions", "Diğer işlemler") + `</summary><div class="pwa-more-list"><span class="pwa-muted">` + esc(u.publicationLine(v.State)) + `</span>`)
+	u.w(`<button type="button" class="pwa-menu-item" data-pwa-preview-open-mobile>` + u.say("Preview installation (simulation)", "Kurulumu önizle (simülasyon)") + `</button>`)
+	u.w(controlButton("pwa_tab", "installation", l("Preview draft on site", "Taslağı sitede önizle"), "pwa-menu-item", ""))
+	if c.Start != "" && config.Internal(c.Start) && v.State.Live != nil {
+		u.w(`<a class="pwa-menu-item" href="` + esc(c.Start) + `" target="_blank" rel="noopener">` + u.say("View published site", "Yayımlanan siteyi gör") + `</a>`)
+	}
+	u.w(`<button type="submit" class="button" name="pwa_action" value="save" data-save-draft-mobile` + map[bool]string{true: ` disabled`}[!in.Pending && in.Published && !setup] + `>` + u.say("Save draft", "Taslağı kaydet") + `</button>`)
+	u.w(`</div></details>`)
 	u.w(`</div>`)
 	// The primary action is rendered last so it is the last thing in the tab
 	// order of the bar, and it is the only filled button on the screen.
@@ -100,18 +112,16 @@ func (u *adminUI) actionBar(v adminRender, in actionBarInput, st studio.State, c
 		u.w(`</div>`)
 		return
 	}
-	if in.Incomplete {
+	switch {
+	case in.Incomplete:
 		u.w(`<div class="pwa-actionbar-actions"><button type="submit" class="button" name="pwa_action" value="retry_studio">` + u.say("Retry publication", "Yayını yeniden dene") + `</button></div>`)
-	} else if in.Pending || setup || !in.Published {
-		attrs := ` id="pwa-publish"`
-		if !setup {
-			// The review sheet is one server round-trip, so the button works
-			// without JavaScript too.
-			attrs += ``
-		}
-		u.w(`<div class="pwa-actionbar-actions"><button type="submit" class="button button-primary" name="pwa_action" value="publish"` + attrs + `>` + esc(publishLabel) + `</button></div>`)
-	} else {
-		u.w(`<div class="pwa-actionbar-actions"><span class="pwa-pill pwa-ok" id="pwa-up-to-date">` + u.say("Up to date", "Güncel") + `</span></div>`)
+	case in.Pending || setup || !in.Published:
+		u.w(`<div class="pwa-actionbar-actions"><button type="submit" class="button button-primary" name="pwa_action" value="publish" id="pwa-publish">` + esc(publishLabel) + `</button></div>`)
+	default:
+		// One state only (blueprint §4/R6): when nothing is pending the primary
+		// action stays in place but is disabled, and its accessible description
+		// says why. A second "Up to date" pill would name a state twice.
+		u.w(`<div class="pwa-actionbar-actions"><button type="submit" class="button button-primary" name="pwa_action" value="publish" id="pwa-publish" disabled aria-describedby="pwa-publish-reason">` + u.say("Publish changes", "Değişiklikleri yayınla") + `</button><span class="pwa-sr-only" id="pwa-publish-reason">` + u.say("No changes to publish", "Yayınlanacak değişiklik yok") + `</span></div>`)
 	}
 	u.w(`</div>`)
 }
@@ -310,7 +320,9 @@ func (u *adminUI) validationList(c config.Config, l translator) {
 
 // ---------------------------------------------------------------- Overview
 
-// featureRow is one optional feature on the Overview.
+// featureRow is one optional feature on the Overview. R2: every row is a single
+// compact line — icon tile, name + one-sentence benefit, the real state pill and
+// one contextual action, with an optional preview and an optional "Turn off".
 type featureRow struct {
 	Key     string
 	Step    int
@@ -318,10 +330,14 @@ type featureRow struct {
 	Benefit string
 	State   string
 	Kind    string
-	// Actions are the only valid next actions for this state. An action that
-	// needs a resource that does not exist (a generated QR, a landing URL) is
-	// never produced here.
-	Actions []featureAction
+	// Action is the one contextual action: "Set up" while the feature is off,
+	// "Edit" once it is configured.
+	Action featureAction
+	// Preview is only produced when the resource it opens really exists.
+	Preview *featureAction
+	// Off offers "Turn off" (draft only) when the feature is currently on in the
+	// draft. It never removes anything a visitor can see until a publish.
+	Off bool
 }
 
 type featureAction struct {
@@ -329,6 +345,15 @@ type featureAction struct {
 	// Value is the pwa_tab form value ("share:qr") for navigation actions.
 	Value string
 	Attr  string
+}
+
+// featureActionLabel is the single source of the contextual action text, so the
+// label can never disagree with the state pill.
+func featureActionLabel(kind string, l translator) string {
+	if kind == "quiet" {
+		return l("Set up", "Kur")
+	}
+	return l("Edit", "Düzenle")
 }
 
 // featureRows computes the one compact list that replaces rc.4's "Modules" and
@@ -371,68 +396,78 @@ func (u *adminUI) featureRows(s config.State, st studio.State) []featureRow {
 		Name:    l("Custom installation window", "Özel kurulum penceresi"),
 		Benefit: l("A branded window before the browser's own install dialog.", "Tarayıcının kendi penceresinden önce markalı bir pencere."),
 		State:   designState, Kind: designKind,
-		Actions: []featureAction{nav(3, "", l("Edit", "Düzenle"))},
+		Action: nav(3, "", featureActionLabel(designKind, l)),
+		Off:    st.Draft.Design.Enabled,
 	})
 	// App download page.
 	landingState, landingKind := state(live.Landing.Enabled, st.Draft.Landing.Enabled)
-	landingActions := []featureAction{nav(4, "landing", l("Edit", "Düzenle"))}
-	// A link to the page is only offered for a published, enabled landing page:
-	// the server cannot verify the page, so it never claims one exists.
-	if published && live.Landing.Enabled {
-		if target := landingPageURL(u.site, live.Landing.Path); target != "" {
-			landingActions = append(landingActions, featureAction{Label: l("View page", "Sayfayı gör"), Attr: ` data-pwa-external="` + esc(target) + `"`})
-		}
-	}
-	rows = append(rows, featureRow{
+	row := featureRow{
 		Key: "landing", Step: landingStep,
 		Name:    l("App download page", "Uygulama indirme sayfası"),
 		Benefit: l("One page that explains your app and installs it.", "Uygulamanızı anlatan ve yükleyen tek bir sayfa."),
 		State:   landingState, Kind: landingKind,
-		Actions: landingActions,
-	})
+		Action: nav(4, "landing", featureActionLabel(landingKind, l)),
+		Off:    st.Draft.Landing.Enabled,
+	}
+	// A link to the page is only offered for a published, enabled landing page:
+	// the server cannot verify the page, so it never claims one exists.
+	if published && live.Landing.Enabled {
+		if target := landingPageURL(u.site, live.Landing.Path); target != "" {
+			row.Preview = &featureAction{Label: l("View page", "Sayfayı gör"), Attr: ` data-pwa-external="` + esc(target) + `"`}
+		}
+	}
+	rows = append(rows, row)
 	// QR code. "View QR code" needs a published artifact; without one the row
 	// only offers the editor, never a download.
 	qrState, qrKind := state(live.QR.Enabled, st.Draft.QR.Enabled)
-	qrActions := []featureAction{nav(4, "qr", l("Edit", "Düzenle"))}
-	if published && live.QR.Enabled && live.QR.Generated.SVG != "" {
-		qrActions = append(qrActions, featureAction{Label: l("View QR code", "QR kodu gör"), Value: "share:qr"})
-	}
-	rows = append(rows, featureRow{
+	row = featureRow{
 		Key: "qr", Step: qrStep,
 		Name:    l("QR code", "QR kod"),
 		Benefit: l("Open your site or download page from printed material.", "Basılı malzemeden sitenizi veya indirme sayfanızı açın."),
 		State:   qrState, Kind: qrKind,
-		Actions: qrActions,
-	})
+		Action: nav(4, "qr", featureActionLabel(qrKind, l)),
+		Off:    st.Draft.QR.Enabled,
+	}
+	if published && live.QR.Enabled && live.QR.Generated.SVG != "" {
+		row.Preview = &featureAction{Label: l("View QR code", "QR kodu gör"), Value: "share:qr"}
+	}
+	rows = append(rows, row)
 	// Install banner.
 	promoState, promoKind := state(live.Promotion.Enabled, st.Draft.Promotion.Enabled)
-	promoActions := []featureAction{nav(4, "promotion", l("Edit", "Düzenle"))}
 	rows = append(rows, featureRow{
 		Key: "promotion", Step: promotionStep,
 		Name:    l("Install banner", "Kurulum banner'ı"),
 		Benefit: l("A small, dismissible invitation while people browse.", "Gezinirken küçük ve kapatılabilir bir davet."),
 		State:   promoState, Kind: promoKind,
-		Actions: promoActions,
+		Action: nav(4, "promotion", featureActionLabel(promoKind, l)),
+		Off:    st.Draft.Promotion.Enabled,
 	})
 	return rows
 }
 
-// features renders the optional-features list.
+// features renders the optional-features list: R2's single compact row.
 func (u *adminUI) features(rows []featureRow) {
-	u.w(`<ul class="pwa-features">`)
 	for _, row := range rows {
 		u.w(`<li class="pwa-feature"><span class="pwa-feature-icon" aria-hidden="true">` + featureIcon(row.Key) + `</span><span class="pwa-feature-text"><strong>` + esc(row.Name) + `</strong><span class="pwa-muted">` + esc(row.Benefit) + `</span></span><span class="pwa-pill pwa-` + row.Kind + `">` + esc(row.State) + `</span><span class="pwa-feature-actions">`)
-		for _, action := range row.Actions {
-			if action.Value != "" {
-				u.w(controlButton("pwa_tab", action.Value, action.Label, "button", action.Attr))
-				continue
+		u.w(controlButton("pwa_tab", row.Action.Value, row.Action.Label, "button", row.Action.Attr))
+		if row.Preview != nil {
+			if row.Preview.Value != "" {
+				u.w(controlButton("pwa_tab", row.Preview.Value, row.Preview.Label, "button", row.Preview.Attr))
+			} else if target := externalFromAttr(row.Preview.Attr); target != "" {
+				u.w(`<a class="button" href="` + esc(target) + `" target="_blank" rel="noopener">` + esc(row.Preview.Label) + `</a>`)
 			}
-			if url := externalFromAttr(action.Attr); url != "" {
-				u.w(`<a class="button" href="` + esc(url) + `" target="_blank" rel="noopener">` + esc(action.Label) + `</a>`)
-			}
+		}
+		if row.Off {
+			u.w(`<button type="submit" class="button pwa-text-button pwa-danger" name="pwa_action" value="feature_off:` + esc(row.Key) + `">` + u.say("Turn off", "Kapat") + `</button>`)
 		}
 		u.w(`</span></li>`)
 	}
+}
+
+// featuresList wraps the rows in the list element the Overview renders.
+func (u *adminUI) featuresList(rows []featureRow) {
+	u.w(`<ul class="pwa-features">`)
+	u.features(rows)
 	u.w(`</ul>`)
 }
 
@@ -541,7 +576,14 @@ func (u *adminUI) overview(s config.State, st studio.State, c config.Config, che
 		u.w(`<p class="pwa-alert"><strong>` + u.say("Install-interface changes are waiting in the draft.", "Yükleme arayüzü değişiklikleri taslakta bekliyor.") + `</strong> ` + u.say("Publishing saves the app settings and the install experience in one action.", "Yayımlama, uygulama ayarlarını ve yükleme deneyimini tek eylemde yayımlar.") + `</p>`)
 	}
 	u.w(`<h3 class="pwa-block-title">` + u.say("Optional features", "İsteğe bağlı özellikler") + `</h3>`)
-	u.features(u.featureRows(s, st))
+	u.featuresList(u.featureRows(s, st))
+
+	// The install simulation lives here too, so "Preview installation" opens a
+	// real preview from the Overview instead of navigating away (R4). It is
+	// hidden until the preview sheet moves it into a dialog.
+	u.w(`<aside class="pwa-editor-preview pwa-overview-preview" id="pwa-overview-preview" hidden aria-label="` + u.say("Preview", "Önizleme") + `">`)
+	u.preview(view, l("Draft", "Taslak"))
+	u.w(`</aside>`)
 
 	// Diagnostics: everything technical, behind one disclosure (§2).
 	u.w(`<details class="pwa-details" id="` + overviewAnchorAlias + `"><summary>` + u.say("Diagnostics", "Tanılama") + `</summary><div id="panel-` + overviewAnchorAlias + `" tabindex="-1">`)
@@ -585,7 +627,9 @@ func readinessText(kind string, l translator) string {
 	case "warn":
 		return l("Attention", "Dikkat")
 	}
-	return l("Manual", "Elle")
+	// R6: never say "Manual" for a state nobody verified. Configuration alone
+	// does not prove that a browser will offer installation.
+	return l("Not verified", "Doğrulanmadı")
 }
 
 func siteHost(raw string) string {
@@ -678,7 +722,13 @@ func iconImage(u *adminUI, c config.Config) string {
 // radio inputs stay in charge, so it works without JavaScript, keeps keyboard
 // semantics and submits the same field name the rc.4 select used.
 func (u *adminUI) segmented(name, label, value string, options []choice) {
-	u.w(`<fieldset class="pwa-segmented"><legend class="pwa-sr-only">` + esc(label) + `</legend>`)
+	// R3: four short choices become a 2x2 grid; three or fewer stay a single
+	// joined row. The segmented control never wraps one option onto its own line.
+	class := "pwa-segmented"
+	if len(options) > 3 {
+		class += " pwa-segmented-grid"
+	}
+	u.w(`<fieldset class="` + class + `"><legend class="pwa-sr-only">` + esc(label) + `</legend>`)
 	for _, opt := range options {
 		checked := ""
 		if opt.v == value {
@@ -777,7 +827,7 @@ func (u *adminUI) shareSummary(s config.State, st studio.State, feature string) 
 		u.w(controlButton("pwa_tab", "share:"+key, u.panelLabel(step), "pwa-destination pwa-feature-tab", active))
 	}
 	u.w(`</div>`)
-	u.features(u.featureRows(s, st))
+	u.featuresList(u.featureRows(s, st))
 }
 
 // panelLabel is the localized section label of a step.
