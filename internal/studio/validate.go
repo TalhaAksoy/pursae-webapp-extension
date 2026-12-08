@@ -125,6 +125,14 @@ func sitePrefix(home string) string {
 
 func internalPath(s string) bool { return config.Internal(s) }
 
+// ValidQRPagePath reports whether a "page" QR target may be encoded: a same-site
+// path that answers without a redirect (the browser verifies the answer). It is
+// exported so qr.go uses exactly the rule Validate applies, and so a rollback
+// test can prove an invalid path never reaches the encoder.
+func ValidQRPagePath(s string) bool {
+	return internalPath(s) && len(s) <= MaxQRPagePathRunes
+}
+
 // Normalize returns a cleaned copy: control characters removed, strings
 // trimmed, empty enum/number defaults filled, empty list entries dropped and
 // duplicate paths removed. It never invents an enabled module and never clamps
@@ -213,6 +221,7 @@ func Normalize(s Sections, home string) Sections {
 	q.FG = strings.ToLower(clean(q.FG))
 	q.BG = strings.ToLower(clean(q.BG))
 	q.Target = clean(q.Target)
+	q.PagePath = clean(q.PagePath)
 	q.Generated.URL = clean(q.Generated.URL)
 	q.Generated.Level = strings.ToUpper(clean(q.Generated.Level))
 	q.Generated.Home = clean(q.Generated.Home)
@@ -688,6 +697,13 @@ func ValidateQR(q QR, home string) []FieldError {
 	}
 	if !Allowed(q.Target, QRTargets) {
 		errs = append(errs, fe("qr.target", "enum"))
+	}
+	// The "page" target encodes an administrator-chosen same-site path. An empty,
+	// absolute, traversing or over-long path is rejected here, so the generator
+	// (qr.go qrTargetURL) never has to guess and no code is ever written for an
+	// address this server cannot vouch for.
+	if q.Target == "page" && !ValidQRPagePath(q.PagePath) {
+		errs = append(errs, fe("qr.page_path", "url"))
 	}
 	if !hexColor(q.FG) {
 		errs = append(errs, fe("qr.fg", "color"))

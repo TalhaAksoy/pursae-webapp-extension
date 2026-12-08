@@ -223,18 +223,26 @@
     '[data-pwa-site-draft] *{cursor:default}',
   ].join('\n');
 
+  // This file's own URL is captured at load time: document.currentScript is null
+  // inside an async callback, which made the lazy renderer request resolve to
+  // nothing (the phase-6 admin script used to preload renderer.js, so the bug
+  // stayed hidden until that dead code was removed).
+  var rendererURL = '';
+  (function () {
+    var self = document.currentScript;
+    if (!self || !self.src) return;
+    try {
+      var asset = new URL(self.src, location.href);
+      asset.hash = '';
+      rendererURL = asset.origin + asset.pathname.replace(/[^/]*$/, '') + 'renderer.js' + asset.search;
+    } catch { rendererURL = ''; }
+  })();
+
   var rendererPromise = null;
   function ensureRenderer() {
     if (root.PursaeRenderer) return Promise.resolve(root.PursaeRenderer);
     if (rendererPromise) return rendererPromise;
-    var self = document.currentScript;
-    var dir = '';
-    if (self && self.src) {
-      var asset = new URL(self.src, location.href);
-      asset.hash = '';
-      dir = asset.origin + asset.pathname.replace(/[^/]*$/, '');
-      dir += 'renderer.js' + asset.search;
-    }
+    var dir = rendererURL;
     rendererPromise = new Promise(function (resolve) {
       var existing = document.querySelector('script[src*="renderer.js"]');
       if (existing) {
@@ -428,10 +436,104 @@
         }, { placement: promotionDraft().placement, platform: preset().width < 768 ? 'mobile' : 'other' });
         var node = doc.adoptNode(surface);
         node.setAttribute('data-pwa-site-draft', '');
+        // S3: the preview is a simulation, so a click on the banner inside the
+        // frame must never run the live site's handlers (which could open a real
+        // browser prompt). It is routed to the same simulation as the buttons.
+        node.addEventListener('click', function (event) {
+          var target = event.target && typeof event.target.closest === 'function' ? event.target : null;
+          if (!target) return;
+          var kind = null;
+          if (target.closest('[data-pwa-promo-install]')) kind = 'install';
+          else if (target.closest('[data-pwa-promo-open]')) kind = 'details';
+          else if (target.closest('[data-pwa-promo-dismiss-toggle]') || target.closest('[data-pwa-promo-dismiss]')) kind = 'dismiss';
+          if (!kind) return;
+          event.preventDefault();
+          event.stopPropagation();
+          simulate(kind);
+        }, true);
         doc.body.append(node);
         doc.body.setAttribute('data-pwa-preview-open', '1');
       });
     }
+  }
+
+  // ------------------------------------------------- promotion simulation
+  // Every simulate button leaves a visible result INSIDE the frame (S3). The
+  // note is preview-only markup with inline styles, so no theme CSS can make it
+  // invisible and nothing is added to the visitor bundle.
+  function previewNote(doc, text) {
+    doc.querySelectorAll('[data-pwa-preview-note]').forEach(function (node) { node.remove(); });
+    if (!text) return;
+    var note = doc.createElement('p');
+    note.setAttribute('data-pwa-preview-note', '');
+    note.setAttribute('data-pwa-site-draft', '');
+    note.setAttribute('role', 'status');
+    note.textContent = text;
+    note.style.cssText = 'position:fixed;inset-block-end:12px;inset-inline-start:12px;z-index:2147483646;max-width:calc(100% - 24px);margin:0;padding:6px 10px;border-radius:6px;background:#1d2327;color:#fff;font:600 12px/1.4 system-ui,sans-serif;box-shadow:0 2px 8px #0006';
+    doc.body.append(note);
+  }
+
+  function promoSurface(doc) {
+    var nodes = doc.querySelectorAll('[data-pwa-promo]');
+    return nodes.length ? nodes[nodes.length - 1] : null;
+  }
+
+  // simManual reveals the surface's own manual steps (the same block the live
+  // site shows) and keeps the banner visible.
+  function simManual(doc, surface) {
+    if (!surface) return false;
+    var panel = surface.querySelector('[data-pwa-promo-expand]');
+    if (panel) panel.removeAttribute('hidden');
+    var block = surface.querySelector('[data-pwa-promo-manual]');
+    if (block) block.removeAttribute('hidden');
+    surface.style.display = '';
+    frameScrollTo(doc, surface);
+    return !!block;
+  }
+
+  // simWindow puts the real designed install window over the framed page — the
+  // same element the visitor gets, built by the same renderer — and hides the
+  // banner, exactly like the live "Details" action when the custom installation
+  // is on. It is labelled as a simulation and never opens a real prompt.
+  function simWindow(doc, surface, kind) {
+    var design = payload.design && typeof payload.design === 'object' ? payload.design : null;
+    if (!design || !design.enabled) {
+      simManual(doc, surface);
+      previewNote(doc, t('The custom installation window is off, so Details shows the manual steps (simulation).',
+        'Özel kurulum penceresi kapalı olduğu için Ayrıntılar elle yükleme adımlarını gösterir (simülasyon).'));
+      return 'details';
+    }
+    previewNote(doc, kind === 'install'
+      ? t('Simulated install window — nothing is installed.', 'Simüle edilen kurulum penceresi — hiçbir şey yüklenmez.')
+      : t("Simulated browser install window — your browser's real window may differ.", 'Simüle edilen tarayıcı kurulum penceresi — tarayıcınızın gerçek penceresi farklı olabilir.'));
+    ensureRenderer().then(function (renderer) {
+      if (!renderer || !state.draft) return;
+      var built = renderer.render({
+        app: payload.app,
+        design: Object.assign({}, design, { enabled: true }),
+        strings: payload.strings,
+      }, { width: preset().width, platform: 'other' });
+      if (!built || !built.element) return;
+      doc.querySelectorAll('[data-pwa-sim-window]').forEach(function (node) { node.remove(); });
+      var style = doc.getElementById('pwa-preview-inject');
+      if (!style) {
+        style = doc.createElement('style');
+        style.id = 'pwa-preview-inject';
+        style.textContent = INJECT_CSS;
+        (doc.head || doc.documentElement).append(style);
+      }
+      var node = doc.adoptNode(built.element);
+      node.setAttribute('data-pwa-sim-window', '');
+      node.setAttribute('data-pwa-site-draft', '');
+      if (built.modal) node.setAttribute('open', '');
+      var backdrop = doc.createElement('div');
+      backdrop.className = 'pwa-site-preview-backdrop';
+      backdrop.setAttribute('data-pwa-sim-window', '');
+      backdrop.setAttribute('data-pwa-site-draft', '');
+      doc.body.append(backdrop, node);
+      if (surface) surface.style.display = 'none';
+    });
+    return kind === 'install' ? 'install' : 'details';
   }
 
   function renderDraft() {
@@ -735,6 +837,45 @@
   window.addEventListener('resize', function () { fit(); });
   window.addEventListener('pageshow', function () { fit(); if (state.draft) renderDraft(); });
 
+  // simulate drives the banner inside the framed page from the admin. It never
+  // calls the real browser prompt (the frame's own handlers are intercepted), and
+  // every action leaves a visible result inside the frame (S3): Details and
+  // Install put the real designed install window over the page, Manual steps
+  // expands the surface's own steps, Dismiss hides the banner and says so.
+  function simulate(kind) {
+    if (feature !== 'promotion') return '';
+    var doc = frameDoc();
+    if (!doc || !doc.body) return '';
+    var surface = promoSurface(doc);
+    if (kind === 'show') {
+      state.draft = true;
+      shareDraft(doc);
+      previewNote(doc, '');
+      return 'shown';
+    }
+    if (kind === 'dismiss') {
+      if (surface) surface.style.display = 'none';
+      doc.querySelectorAll('[data-pwa-sim-window]').forEach(function (node) { node.remove(); });
+      previewNote(doc, t('Dismissed in the preview — nothing changes on your site.', 'Önizlemede kapatıldı — sitenizde hiçbir şey değişmez.'));
+      return 'dismissed';
+    }
+    if (kind === 'manual') {
+      simManual(doc, surface);
+      previewNote(doc, t('Manual install steps shown over your page (simulation).', 'Sayfanızın üzerinde elle yükleme adımları (simülasyon).'));
+      return 'manual';
+    }
+    if (kind === 'details' || kind === 'install') {
+      if (!surface) {
+        // The draft banner is not in the document yet (the renderer is still
+        // loading): report honestly instead of pretending something happened.
+        previewNote(doc, t('The banner is not in the preview yet. Try again in a moment.', 'Banner henüz önizlemede değil. Birazdan tekrar deneyin.'));
+        return kind;
+      }
+      return simWindow(doc, surface, kind);
+    }
+    return '';
+  }
+
   // Expose a tiny API so other admin scripts (and the harness) can drive the
   // shared preview without reaching into its internals.
   root.PursaeSitePreview = {
@@ -749,44 +890,7 @@
     },
     label: function () { return label ? label.dataset.previewLabel : ''; },
     fit: fit,
-    // simulate drives the banner inside the framed page from the admin. It
-    // never calls the real browser prompt: the frame carries no install
-    // handler, so "Install" here can only be an honest simulation.
-    simulate: function (kind) {
-      if (feature !== 'promotion') return '';
-      var doc = frameDoc();
-      if (!doc || !doc.body) return '';
-      var surface = doc.querySelector('[data-pwa-promo]');
-      if (kind === 'show') {
-        state.draft = true;
-        shareDraft(doc);
-        return 'shown';
-      }
-      if (!surface) return '';
-      if (kind === 'dismiss') {
-        surface.style.display = 'none';
-        return 'dismissed';
-      }
-      if (kind === 'details') {
-        surface.classList.add('pwa-promo-preview-details');
-        var open = surface.querySelector('[data-pwa-promo-open]');
-        if (open) open.focus();
-        return 'details';
-      }
-      if (kind === 'install') {
-        surface.classList.add('pwa-promo-preview-install');
-        return 'install';
-      }
-      if (kind === 'manual') {
-        var manual = surface.querySelector('[data-pwa-promo-manual]');
-        if (manual) {
-          manual.removeAttribute('hidden');
-          manual.scrollIntoView({ block: 'nearest' });
-        }
-        return 'manual';
-      }
-      return '';
-    },
+    simulate: simulate,
   };
 
   paintMode();

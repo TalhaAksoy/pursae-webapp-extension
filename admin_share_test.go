@@ -7,6 +7,7 @@ package main
 
 import (
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 
@@ -237,5 +238,76 @@ func TestOffFeatureShowsTheCompactCard(t *testing.T) {
 	}
 	if got := storedStudio(t, h); got.Draft.QR.Enabled {
 		t.Fatal("Set up wrote the feature state")
+	}
+}
+
+// S2: the three-row summary is the Share LANDING view only. A feature screen
+// starts with the segmented sub-switch, never repeats the summary above its own
+// editor, and everything (sub-switch, purpose, facts and editor) sits inside the
+// same card surface as the other destinations.
+func TestShareFeatureScreensStartWithTheSubSwitch(t *testing.T) {
+	h := wpgotest.New(t)
+	h.SetOption("home", "https://example.test")
+	raw, _ := json.Marshal(publishedCore(t))
+	h.SetOption(settingsKey, json.RawMessage(raw))
+	// Every feature is ON in the draft, so each feature screen renders its editor
+	// (an off feature shows the compact Off card instead).
+	draft := studio.Defaults()
+	draft.Draft.Landing = studio.Landing{Enabled: true, Template: "minimal", Path: "/app/"}
+	draft.Draft.QR = studio.QR{Enabled: true, Target: "home", Level: "M", FG: "#000000", BG: "#ffffff", Size: 256, Margin: 4}
+	draft.Draft.Promotion = studio.Promotion{Enabled: true, Placement: "bottom", OpensTemplate: "minimal", Devices: "all", DismissAction: "cooldown"}
+	seedStudio(t, h, draft)
+
+	render := func(query map[string]string) string {
+		t.Helper()
+		return admin(wpgo.Context{}, wpgo.AdminRequest{User: &wpgo.User{Caps: []string{"manage_options"}}, Query: query}).HTML
+	}
+
+	// The landing view: three rows, no feature editor.
+	landing := render(map[string]string{"tab": "share"})
+	if got := strings.Count(landing, `class="pwa-feature"`); got != 3 {
+		t.Fatalf("the Share landing view has %d summary rows, want 3", got)
+	}
+	if strings.Contains(landing, `class="pwa-editor pwa-share-editor"`) {
+		t.Fatal("the landing view rendered a feature editor")
+	}
+
+	// A feature screen: the sub-switch comes first, the summary is gone, and the
+	// whole feature sits inside one panel card.
+	for _, feature := range []string{"landing", "qr", "promotion"} {
+		markup := render(map[string]string{"tab": "share", "feature": feature})
+		if strings.Contains(markup, `pwa-share-rows`) {
+			t.Fatalf("the %s screen repeated the three-row summary", feature)
+		}
+		if !strings.Contains(markup, `class="pwa-panel pwa-share-panel"`) {
+			t.Fatalf("the %s screen is not inside a panel card", feature)
+		}
+		panel := strings.Index(markup, `class="pwa-panel pwa-share-panel"`)
+		switcher := strings.Index(markup[panel:], `class="pwa-segmented pwa-feature-switch"`)
+		purpose := strings.Index(markup[panel:], `class="pwa-purpose"`)
+		if switcher < 0 || purpose < 0 {
+			t.Fatalf("the %s screen lost its sub-switch or purpose line", feature)
+		}
+		if switcher > purpose {
+			t.Fatalf("the %s screen does not start with the sub-switch", feature)
+		}
+		facts := strings.Index(markup[panel:], `class="pwa-fact-row"`)
+		if facts < 0 || facts < purpose {
+			t.Fatalf("the %s screen does not keep purpose and facts inside the card", feature)
+		}
+	}
+
+	// A panel is a scroll target, not a control: the deep-link focus must not
+	// paint a ring around the whole section.
+	raw, err := os.ReadFile("assets/css/admin.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	css := string(raw)
+	if strings.Contains(css, `[id^="panel-"]:focus:not(:focus-visible)`) {
+		t.Fatal("the panel still relies on :focus-visible, which Chrome applies to script focus")
+	}
+	if !strings.Contains(css, `[id^="panel-"]:focus{outline:none}`) {
+		t.Fatal("the panel focus ring is not suppressed")
 	}
 }

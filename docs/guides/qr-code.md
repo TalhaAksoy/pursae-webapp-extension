@@ -1,65 +1,78 @@
-# QR Code Generator
+# QR code
 
-**Where:** Web App → Promote → **QR code** (`?step=9`, also `?tab=qr`).
+**Where:** Web App → **Share & Promote** → **QR code**
+(`?tab=share&feature=qr`; the historical `?step=9` / `?tab=qr` deep links land
+here).
 
 ## What it does
 
-Generates a scannable code that opens the app. The code is produced **in Go at
-publish time** from the absolute target URL and the published settings, stored as
-an SVG artifact in the Studio option, and inlined by:
-
-* the `[pursae_web_app_qr]` shortcode,
-* the **Web App QR Code** editor block,
-* the **Web App QR Code** builder widget,
-* the landing page's optional QR slot.
+Generates a scannable code that opens your site, your app download page or
+another validated page on your site. The code is produced **in Go** — for the
+draft preview and for the published artifact by the same generator and the same
+`qr.Verified` gate — stored as an SVG artifact in the Studio option and inlined
+by the `[pursae_web_app_qr]` shortcode, the **Web App QR Code** editor block, the
+builder widget and the landing page's optional QR slot.
 
 The encoder is a vendored copy of **`rsc.io/qr` v0.2.0** (BSD-3-Clause) under
-`internal/qr/`; provenance, upstream tests and modifications are recorded in
-`internal/qr/NOTICE` and `internal/qr/UPSTREAM-README.md`. No new Go module
-dependency and no third-party service is involved.
+`internal/qr/`; provenance and upstream tests are in `internal/qr/NOTICE`. No new
+Go module dependency and no third-party service is involved.
 
-## Enable and configure
+## Destination
 
-1. Open **Promote → QR code**.
-2. Enable the module and choose the error-correction level (`L`, `M`, `Q`, `H`;
-   default `M`), foreground/background colours, size preset, quiet zone and
-   whether a logo is reserved in the centre.
-3. Choose the target: the site home or the published landing page.
-4. Save the draft, then **Publish**. Publishing generates and verifies the
-   artifact; the target URL is computed from the site's own address at that
-   moment.
+| Destination | Stored value | What is encoded |
+| --- | --- | --- |
+| **My website** | `qr.target = "home"` | The absolute website home |
+| **My app download page** | `qr.target = "landing"` | The published landing page; falls back to the home page (with a notice) when that page is not enabled and valid |
+| **Another page on my site** | `qr.target = "page"` + `qr.page_path = "/contact/"` | That same-site path |
 
-**Logo forces level H** and reserves at most 20 % of the symbol. Quiet zone ≥ 4
-modules, contrast ≥ 4.5:1, and the foreground must be darker than the background.
-Export SVG/PNG (or copy the URL/SVG) in the browser from the **published**
-artifact; exports happen client-side.
+For **Another page on my site** you can pick one of your pages or type the path.
+The path must be a same-site path that starts with `/`; the server refuses to
+encode anything else (the field is reported instead), so a code is never written
+for an address the server cannot vouch for. Before the code can be published, the
+Publish screen's live check loads the address once, anonymously, and requires a
+normal 200 answer with the final address unchanged — the same browser-side check
+the download page destination gets. That check is a UI guard, not server
+enforcement ([Security](../security.md#the-landing-destination-check-is-a-browser-side-guard)).
 
-## Safety
+## The preview and the downloads
 
-The public SVG is assembled by the plugin, never from administrator-supplied
-markup: `internal/qr` emits only a fixed grammar (`svg`, `path`, `rect`, `g`,
-`title` with no event attributes or external references), and
-`internal/qr.Allowed` + `Verify` re-encode the stored URL and compare the matrix
-before anything is inlined. Internationalised hosts are Punycode-encoded
-(RFC 3492) without a dependency. See [security](../security.md).
+The draft code is generated without publishing anything and is always real and
+scannable (it carries `qr.Verified`). It is labelled **"Draft — not on your site
+yet"** and comes with one primary download group: **Download PNG**,
+**Download SVG** and **Copy link**.
 
-## Mode and warnings
+The published code is summarised in one line — "Your site shows: <address> ·
+Level M". A second download group appears **only when the published pattern
+differs from the draft** (for example after you changed the colours but have not
+published yet); it is then a single compact **Download published code** menu, so
+two identical sets of buttons are never shown at once.
 
-* If the landing page is disabled or not publishable, a landing-targeted code
-  falls back to the site home and the admin says so.
-* The Dashboard keeps a durable warning when the site's home address no longer
-  matches the address the published code was generated for; re-publish to
-  regenerate.
-* `qr.css` (287 B) is requested only on pages that render `.pwa-qr`.
+## Style
 
-## Verification
+* Error correction level `L`, `M` (default), `Q`, `H`; a logo forces `H`.
+* Code colour and background colour, with a live contrast check (≥ 4.5:1 and a
+  darker foreground).
+* An optional app icon drawn into a reserved square **at export time** from your
+  own published icon; it is never stored inside the SVG.
+* Advanced: PNG export size (256/512/1024/2048) and quiet zone (4–10 modules).
 
-Go tests check determinism, the output grammar, the matrix, the logo/level rule,
-IDN vectors, and decode a generated code with `zbarimg` (a different
-implementation). The Phase 5 browser harness downloads the exported SVG/PNG
-through the UI and decodes every file again with `zbarimg`.
+## Placement
 
-## Related
+Creating a QR code does not put it on your site by itself. The screen lists the
+four placements:
 
-[Landing Page](landing-page.md) · [docs/studio/phase5.md](../studio/phase5.md) ·
-[security](../security.md)
+* **On the app download page** — the landing page's optional QR slot.
+* **Inside a page** — choose a page, preview it, confirm; the shortcode is
+  appended through the authenticated REST API and a page that already has it is
+  refused.
+* **Editor block** — the *Web App QR Code* block.
+* **Shortcode** — `[pursae_web_app_qr]`.
+
+## Rollback note
+
+`qr.target = "page"` and `qr.page_path` are RC.5 additions. rc.4 does not know
+the value `page`: after a rollback its screen reports the field as invalid and
+its next publish resolves the target to the website home — the address its own
+radio card shows as selected. The stored artifact keeps working until then, so a
+rollback never renders a broken code. Details and the frozen compatibility test:
+[Upgrade and rollback](../release/upgrade-and-rollback.md#qr-page-destination).

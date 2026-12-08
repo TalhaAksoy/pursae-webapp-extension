@@ -1,5 +1,58 @@
 # Known limitations
 
+## rc.5
+
+These are properties of the shipped design, not open bugs. Every item names the
+evidence that pins it.
+
+1. **A capture delivers CSS pixels only.** Element Capture returns the framed
+   element at its CSS size: a 390×844 frame yields a 390×844 image even in
+   Chromium 158 at DPR 2 (the request is made at CSS × DPR, but the result is
+   CSS-sized). Use the design editor (canvas, any output size) when a larger
+   image is needed. Pinned by `tests/rc5-screenshots-browser.mjs` (the "DPR 2"
+   check records the measured size) and `docs/guides/screenshot-designer.md`.
+2. **Capture modes 2 and 3 are unit-tested only.** Region Capture (`CropTarget`)
+   and plain tab capture cannot be driven headlessly on this host, so they are
+   covered by `tests/shot-lib.test.mjs` (capability ladder, constraints, crop
+   maths) plus a real-browser emulation of the "no `getDisplayMedia`"/insecure
+   branches. Mode 1 (Element Capture) is exercised end to end in
+   `tests/rc5-screenshots-browser.mjs`.
+3. **The plugin cannot look a page up on the server.** It holds no `posts:read`
+   permission, so "does this page exist, is it published, does it contain the
+   component" is answered only in the administrator's browser (one anonymous
+   same-origin GET). The download-page and QR "another page" destination checks
+   are therefore **browser-side guards**: they block this form's publish control,
+   they are not server-side enforcement. A hand-crafted POST is validated by the
+   server for syntax, not for the page's existence.
+   Pinned by `tests/live-check.test.mjs` and
+   `TestQRPageTargetEncodesOnlyAValidatedPath`.
+4. **Publication binding is not atomic.** A publish is two option writes (core,
+   Studio) and the host offers no multi-option transaction. The Studio option
+   records `core_rev`; every public Studio surface renders only when the core
+   publication exists, validates and matches, so a half-finished publish cannot
+   serve Studio content, and the admin offers an idempotent retry. The window
+   itself exists: see
+   [security](../security.md#concurrent-editing-and-the-publication-binding).
+5. **Concurrent writes are guarded, not serialised.** Pursae's option API has no
+   compare-and-swap. The plugin refuses a stale form at request start and re-reads
+   both options immediately before writing, which closes the common
+   two-tab/two-administrator window; two requests that both re-read before either
+   writes can still race (last write wins). See
+   [security](../security.md#concurrent-editing-and-the-publication-binding). The
+   scenarios and their tests are in `concurrency_test.go`.
+6. **`qr.target = "page"` is an rc.5 value.** A rollback to rc.4 keeps serving the
+   stored artifact, but rc.4 reports the target as invalid and its next publish
+   resolves it to the website home (the address its own UI shows as selected), and
+   an rc.4 save drops `qr.page_path`. Documented with its frozen compatibility
+   test in
+   [upgrade-and-rollback](upgrade-and-rollback.md#qr-page-destination).
+7. **The screenshot gallery's group shape rule refuses a mixed group.** Adding a
+   720×1280 export to a group whose first screenshot is 1280×720 is refused (the
+   web.dev one-shape rule). The editor now shows the target group as a visible
+   control and repeats the refusal in the visible status line, so the fix is one
+   click away instead of a dead end; see the S4 record in
+   `docs/studio/rc5-harness-map.md`.
+
 ## rc.4 (post-tag audit fixes)
 
 rc.4 is a follow-up to the tagged rc.3 candidate. It fixes the defects found by

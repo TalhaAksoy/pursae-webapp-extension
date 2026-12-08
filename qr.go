@@ -87,23 +87,39 @@ func qrHomeURL(site string) (string, error) {
 //     module is enabled and itself valid. Otherwise the home URL is used and
 //     fallback is true, because a QR code must never point at a page that is not
 //     published (the admin shows a notice saying so either way).
-func qrTargetURL(target string, sections studio.Sections, site string) (targetURL string, fallback bool, err error) {
+//   - target=page    → the administrator's own same-site page path (RC.5 S5). The
+//     path must pass the shared path rule; an invalid one is an ERROR, never a
+//     silent fallback, so the server cannot write a code for an address it does
+//     not stand behind. Whether the page really answers 200 without a redirect is
+//     verified in the administrator's browser (assets/js/admin-live-check.js),
+//     exactly like the landing destination, because the plugin has no posts:read.
+func qrTargetURL(q studio.QR, sections studio.Sections, site string) (targetURL string, fallback bool, err error) {
 	homeURL, err := qrHomeURL(site)
 	if err != nil {
 		return "", false, err
 	}
-	if target != "landing" {
-		return homeURL, false, nil
+	switch q.Target {
+	case "page":
+		if !studio.ValidQRPagePath(q.PagePath) {
+			return "", false, errQRTarget
+		}
+		pageURL, err := qrAbsoluteURL(site, q.PagePath)
+		if err != nil || pageURL == "" {
+			return "", false, errQRTarget
+		}
+		return pageURL, false, nil
+	case "landing":
+		landing := sections.Landing
+		if !landing.Enabled || len(studio.ValidateLanding(landing, site)) > 0 {
+			return homeURL, true, nil
+		}
+		pageURL, err := qrAbsoluteURL(site, landing.Path)
+		if err != nil || pageURL == "" {
+			return homeURL, true, nil
+		}
+		return pageURL, false, nil
 	}
-	landing := sections.Landing
-	if !landing.Enabled || len(studio.ValidateLanding(landing, site)) > 0 {
-		return homeURL, true, nil
-	}
-	pageURL, err := qrAbsoluteURL(site, landing.Path)
-	if err != nil || pageURL == "" {
-		return homeURL, true, nil
-	}
-	return pageURL, false, nil
+	return homeURL, false, nil
 }
 
 // generateQR produces the published artifact for one Studio section set. It is
@@ -114,7 +130,7 @@ func generateQR(sections studio.Sections, site string) (studio.Generated, error)
 	if !q.Enabled {
 		return studio.Generated{}, nil
 	}
-	targetURL, fallback, err := qrTargetURL(q.Target, sections, site)
+	targetURL, fallback, err := qrTargetURL(q, sections, site)
 	if err != nil {
 		return studio.Generated{}, err
 	}

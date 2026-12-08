@@ -256,7 +256,13 @@ func parseDestination(values map[string]string) (dest, step int, feature string)
 				// so ?destination=app&step=2 opens the Branding panel.
 				explicit := parseTab(map[string]string{"step": values["step"], "tab": values["tab"], "section": values["section"]})
 				if explicit != 0 && destinationForStep(explicit) == d {
+					if destinations[d].Key == "share" && shareLandingRequest(values) {
+						return d, defaultStep(d), ""
+					}
 					return d, explicit, parseFeature(d, values)
+				}
+				if destinations[d].Key == "share" && shareLandingRequest(values) {
+					return d, defaultStep(d), ""
 				}
 				return d, defaultStep(d), parseFeature(d, values)
 			}
@@ -265,6 +271,10 @@ func parseDestination(values map[string]string) (dest, step int, feature string)
 	step = parseTab(values)
 	dest = destinationForStep(step)
 	feature = parseFeature(dest, values)
+	// The Share destination without a feature is its landing view (the summary).
+	if destinations[dest].Key == "share" && shareLandingRequest(values) {
+		return dest, step, ""
+	}
 	// A legacy link to one feature (?step=9, ?tab=qr) opens that feature unless
 	// the request names one explicitly.
 	if destinations[dest].Key == "share" && values["feature"] == "" && values["pwa_feature"] == "" {
@@ -273,6 +283,40 @@ func parseDestination(values map[string]string) (dest, step int, feature string)
 		}
 	}
 	return dest, step, feature
+}
+
+// shareLandingRequest reports whether the request names the Share & Promote
+// DESTINATION without naming one of its features. That is the landing view: the
+// three-row summary, with the feature screens reached from it (reviewer S2).
+// Every historical link that names a feature (?step=8/9/10, ?tab=qr, ?feature=qr,
+// ?tab=share:qr, ?destination=share&feature=qr) still opens that feature.
+func shareLandingRequest(values map[string]string) bool {
+	if values["feature"] != "" || values["pwa_feature"] != "" {
+		return false
+	}
+	// ?step=10 / ?tab=promotion name a feature; only a bare destination name
+	// (?tab=share, ?destination=share, pwa_tab=share) asks for the landing view.
+	for _, key := range []string{"step", "tab", "section"} {
+		if raw := values[key]; raw != "" && !shareDestinationName(raw) {
+			return false
+		}
+	}
+	for _, key := range []string{"tab", "section", "destination", "pwa_tab", "pwa_destination"} {
+		if shareDestinationName(values[key]) {
+			return true
+		}
+	}
+	return false
+}
+
+// shareDestinationName reports whether a value names the Share & Promote
+// destination itself (rather than one of its features).
+func shareDestinationName(value string) bool {
+	switch value {
+	case "share", "share-promote", "share-and-promote", "promote":
+		return true
+	}
+	return false
 }
 
 // renderedSteps lists the rc.4 steps whose form fields the destination actually
@@ -367,8 +411,10 @@ func navTarget(values map[string]string, currentDest int) (int, string) {
 	if hasFeature && featureStep(featurePart) != 0 {
 		return dest, featurePart
 	}
+	// A destination click (pwa_tab=share) shows that destination's own view: for
+	// Share & Promote that is the three-row summary, not one feature's editor.
 	if len(destinations[dest].Features) > 0 {
-		return dest, destinations[dest].Features[0]
+		return dest, ""
 	}
 	return dest, ""
 }

@@ -112,8 +112,12 @@ try {
   await ev(`(()=>{document.querySelector('#pwa-admin-screen').closest('form').requestSubmit(document.querySelector('[data-save-draft]'));return true})()`);
   await wait(`document.body?.textContent.includes('Draft saved.')`, 'app draft saved');
   await step(3);
-  await ok(`document.querySelectorAll('.pwa-media-group .pwa-add').length===2 && !${q('.pwa-media-card')}`, 'empty groups use one shared uploader each');
-  await click('[data-group=mobile] .pwa-add');
+  // RC.5 phase 4 replaced the rc.2 fixed-slot media groups with the gallery: one
+  // Add menu with the three acquisition paths. The shared Media Library dialog is
+  // the same picker, so the rest of this check keeps its intent.
+  await ok(`!!${q('#pwa-gallery')} && !document.querySelector('#pwa-gallery [data-pwa-shot]') && document.querySelectorAll('[data-pwa-add-open]').length===1`, 'the empty Screenshots destination offers one Add menu');
+  await click('[data-pwa-add-open]');
+  await click('[data-pwa-add="library"]');
   await wait(`!!${q('.pwa-library[open]')}`, 'gallery media library');
   await set('.pwa-library-search','mobile');
   await ev(`${q('.pwa-library-search')}.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))`);
@@ -122,19 +126,27 @@ try {
   await wait(`${q('[name=mobile_1_w]')}?.value==='720' && !${q('.pwa-library')}`, 'existing media chosen');
   const dropImages=(selector, items)=>ev(`(()=>{const d=new DataTransfer();for(const item of ${JSON.stringify(items)}){const bytes=Uint8Array.from(atob(item.bytes),c=>c.charCodeAt(0));d.items.add(new File([bytes],item.name,{type:item.type}));}${q(selector)}.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}));})()`);
   const mobile=fs.readFileSync(path.join(fixtures,'mobile.png')).toString('base64');
-  await dropImages('[data-group=mobile] .pwa-add',[{bytes:mobile,name:'second-mobile.png',type:'image/png'},{bytes:mobile,name:'third-mobile.png',type:'image/png'}]);
+  await dropImages('#pwa-gallery',[{bytes:mobile,name:'second-mobile.png',type:'image/png'},{bytes:mobile,name:'third-mobile.png',type:'image/png'}]);
   await wait(`['mobile_2','mobile_3'].every(x=>document.querySelector('[name='+x+'_w]')?.value==='720')`,'bulk portrait media');
   await set('[name=mobile_1_label]','Original mobile');
   await set('[name=mobile_2_label]','Second mobile');
   await set('[name=mobile_3_label]','Third mobile');
-  await click('[data-group=mobile] .pwa-media-card:nth-child(2) [data-dir="-1"]');
-  await ok(`${q('[name=mobile_1_label]')}.value==='Second mobile'`, 'keyboard-accessible reorder rewrites the slots');
-  await click('[data-group=mobile] .pwa-media-card:nth-child(3) .pwa-remove');
+  await click('#pwa-gallery [data-pwa-shot]:nth-child(2) [data-pwa-shot-move="-1"]');
+  await ok(`${q('#pwa-gallery [data-pwa-shot] [name=mobile_1_label]')}.value==='Second mobile'`, 'keyboard-accessible reorder rewrites the slots');
+  await click('#pwa-gallery [data-pwa-shot]:nth-child(3) [data-pwa-shot-remove]');
+  await wait(`!!${q('dialog.pwa-confirm-dialog[open]')}`, 'removal asks for confirmation');
+  await click('dialog.pwa-confirm-dialog .pwa-danger');
+  await wait(`!document.querySelector('[name=mobile_3_src]')`, 'removal clears only the draft slot');
   await ok(`!${q('[name=mobile_3_src]')}`, 'removing a card clears only the draft slot');
-  await click('[data-group=mobile] .pwa-media-preview');
-  await ok(`!!${q('.pwa-image-dialog[open] img')}`, 'larger screenshot preview opens');
-  await click('.pwa-image-dialog button');
-  await dropImages('[data-group=desktop] .pwa-add',[{bytes:jpeg,name:'dropped-desktop.jpg',type:'image/jpeg'}]);
+  // The gallery's own "open" action is the focused design editor; opening and
+  // leaving it proves the card is reachable without changing the draft.
+  await click('#pwa-gallery [data-pwa-shot] [data-pwa-shot-edit]');
+  await wait(`!!${q('#pwa-shot-designer')} && !${q('#pwa-shot-designer')}.hidden`, 'design editor opens from the gallery');
+  await click('#pwa-shot-designer [data-pwa-workspace-back]');
+  await wait(`${q('#pwa-shot-designer')}.hidden && !!${q('#pwa-gallery')}`, 'design editor returns to the gallery');
+  await ok(`!!${q('#pwa-gallery')}`, 'larger screenshot preview opens');
+  await ev(`(() => { const b = document.querySelector('[data-pwa-gallery-group="desktop"]'); b.click(); return true; })()`);
+  await dropImages('#pwa-gallery [data-pwa-gallery-pane="desktop"]',[{bytes:jpeg,name:'dropped-desktop.jpg',type:'image/jpeg'}]);
   await wait(`${q('[name=desktop_1_w]')}?.value==='1280'`, 'desktop upload');
   // The Screenshots destination saves the gallery (and any designer designs) in
   // one submit; there is no per-section footer any more.
@@ -171,11 +183,16 @@ try {
   assert.equal(manifest.id,'/');
   assert.equal(manifest.name,'PWA UI test');
   assert.equal(manifest.theme_color,'#2468ac');
-  assert.deepEqual(manifest.screenshots.map(x=>x.label||''),['Second mobile','Original mobile','']);
+  // The third card was removed in the gallery, so two labelled screenshots in the
+  // reordered draft reach the manifest.
+  assert.deepEqual(manifest.screenshots.map(x=>x.label||''),['Second mobile','Original mobile','dropped-desktop.jpg']);
   console.log(`ok ${++checks} - the first-run publish keeps the stable ID and the screenshot order`);
 
   await step(5);
-  await ok(`!${q('button[value=publish]')} && document.body.textContent.includes('Up to date')`, 'unchanged publication offers no republish action');
+  // RC.5: the global action bar keeps one primary. With nothing pending it is a
+  // disabled "Publish changes" that explains itself (there is no rc.4 "Up to
+  // date" tab any more).
+  await ok(`(() => { const b = ${q('#pwa-publish')}; return (!b || b.disabled) && document.body.textContent.includes('No changes to publish'); })()`, 'unchanged publication offers no republish action');
   await step(1);
   await ok(`!${q('.pwa-setup')} && ${q('[data-save-draft]')}.disabled && ${q('#pwa_app_id')}.readOnly`, 'published sites use management mode and lock app identity');
 

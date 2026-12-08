@@ -1,76 +1,81 @@
-# Installation Designer
+# Installation — how visitors install your app
 
-**Where:** Web App → Promote → **Install experience** (`?step=6`, also
-`?tab=design` / `?tab=install-experience`).
+**Where:** Web App → **Installation** (`?tab=installation`, the historical
+`?step=4` and `?step=6` deep links land here).
 
-## What it does
+This screen answers one question: *how should visitors install your app?* It
+merges rc.4's "Installation options" and "Install experience" sections, so the
+choice, the button and the preview are in one place.
 
-Replaces rc.2's plain install help with a designed install interface that still
-belongs to the site and still uses the browser's own installation mechanism. It
-is a custom **install dialog**, not an imitation of browser chrome: the primary
-button reads **"Install app"** (or the custom `button_label` the administrator
-sets) and a visible **"Install via your browser"** caption sits below the button
-row, so the browser-owned step stays explicit. There is no fake browser UI.
+## The two choices
 
-Five templates plus `auto`:
+| Choice | What visitors get | Stored value |
+| --- | --- | --- |
+| **Browser installation** (recommended) | The browser's own install window with your icon, name, description and screenshots. Nothing of ours appears first. | `design.enabled = false` |
+| **Custom installation window** | A branded window that opens from your install link/button *before* the browser's own step. Always labelled "Install via your browser". | `design.enabled = true` |
 
-| Template | Surface |
-| --- | --- |
-| `minimal` | compact modal dialog |
-| `appstore` | wide modal with identity row and screenshot carousel |
-| `sheet` | bottom sheet (region, not modal) |
-| `dialog` | responsive modal |
-| `banner` | compact single-row invitation |
-| `auto` | `mobile_template` below 768 px, `desktop_template` from 768 px |
+Neither choice imitates browser chrome, and neither can install anything by
+itself: the browser owns the installation step and decides whether to offer it.
 
-The same renderer (`assets/js/renderer.js`) drives the public interface and the
-admin preview, and the promotion module reuses it.
+## Custom installation window
 
-## Enable and configure
+When the second card is selected the screen shows:
 
-1. Open **Promote → Install experience**.
-2. Enable the module, choose a template, colours, radius, alignment, which
-   content to show (screenshots, description, origin, close control), optional
-   benefits and the button label.
-3. Save the draft, then **Publish** from **Manage → Publish**.
+1. **Template gallery** — real thumbnails rendered with your own app data:
+   `minimal`, `appstore`, `sheet`, `dialog`, `banner`, plus `auto` (a
+   mobile/desktop template pair).
+2. **Appearance** — Automatic / Light / Dark.
+3. **Button text** — up to 40 characters. The default reads "Install app"; the
+   honest "Install via your browser" caption stays below the button row.
+4. **Show screenshots** and **Show description** toggles.
+5. **Benefits** — `Add benefit`, up to four, shown as a short list.
+6. **Advanced** — the individual colours, corner radius, alignment and the
+   per-template mobile/desktop overrides.
 
-Nothing is public until published. The live preview uses the draft; the public
-page uses the published copy.
+A rejected save keeps every value you submitted and reports the reason on the
+field, so nothing is lost.
 
-## Public behaviour
+## Where the install button appears
 
-* The interface opens only from an explicit click on the site's own install
-  link/shortcode/block — never automatically, never on page load.
-* If the browser fires `beforeinstallprompt`, the interface's Install button
-  calls `prompt()` synchronously in that click (the event is consumed once and
-  cannot be reused). Otherwise it shows honest manual steps for the detected
-  platform.
-* Standalone mode (already installed) renders nothing.
-* The public JSON island is emitted only while a public module is published; an
-  all-off site stays byte-identical to rc.2.
+Both choices use the same button/link, and the screen explains the four ways to
+place it:
 
-Assets: with this module published, `install.js` loads `studio-public.js`, which
-loads `renderer.js` and `studio.css`. Without it, only `install.js` +
-`install.css` are requested.
+* **Install banner** — the optional invitation configured under
+  [Share & Promote → Install banner](smart-banner.md).
+* **Add to a page** — choose a page, preview it with the button in place, then
+  confirm. The shortcode is appended through Pursae's authenticated REST API; a
+  page that already has it is refused and nothing is removed.
+* **Editor block** — insert the *Web App Install* block.
+* **Shortcode** — `[pursae_web_app_install]`.
 
-## Validation and limits
+The button label, size and style are set on this screen as well.
 
-* Colours must be `#rrggbb`; text/background contrast ≥ 4.5:1.
-* Radius 0–64 px, alignment start/centre/end, five templates, `auto` pair.
-* Up to 4 benefits (80 runes each), button label ≤ 40 runes, admin design copy
-  ≤ 2 texts of 140 runes.
-* A modal template always keeps its close control; the admin cannot disable it.
+## Preview
 
-## Accessibility
+The right column is the shared **Site Preview**. It frames a page of your site
+and renders the draft component into it, over the real theme:
 
-Focus goes to the primary action; modal templates trap Tab and restore focus to
-the trigger; Escape closes; sheet/banner are non-modal regions; touch targets are
-≥ 44 px; `prefers-reduced-motion` disables transitions. axe reports 0
-serious/critical violations on the dialog in the Phase 2 and Phase 7 harnesses.
-See [accessibility](../accessibility.md).
+* **Browser installation** → a clearly labelled *simulation* of the native
+  window (never presented as a verified result).
+* **Custom installation window** → the real designed window over the real page.
 
-## Related
+Use the preview menu (⋯) for Light/Dark, Draft/Published and "Open larger", and
+the viewport buttons for 390×844, 768×1024 and 1440×900. Nothing in the preview
+is stored or served: the draft is built in your own admin page.
 
-[Screenshot Designer](screenshot-designer.md) ·
-[Smart Install Banner](smart-banner.md) ·
-[Studio architecture](../studio/ARCHITECTURE.md)
+## Stored shape
+
+The custom window is the rc.3 `Design` section of the Studio option (unchanged
+field names, `design_*` form fields). See
+[the Studio architecture](../studio/ARCHITECTURE.md) for the storage contract.
+
+## Notes and limits
+
+* The browser decides whether installation is possible; this screen only
+  describes and dresses it. See
+  [browser compatibility](../browser-compatibility.md).
+* A page may hold the install shortcode once. `Add to a page` needs a user who
+  may edit that page; the admin reports the REST answer instead of guessing.
+* The custom window is an extra step, not a replacement: it always ends at the
+  browser's own prompt and manual instructions remain available when no prompt
+  exists.

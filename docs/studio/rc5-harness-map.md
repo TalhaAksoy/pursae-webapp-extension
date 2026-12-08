@@ -299,3 +299,129 @@ while the same behaviour passes in `rc5-screenshots-browser.mjs` checks 22–23
 is likely blocked by a nested form in the focused editor; it is not a regression
 of the stored shape (the draft list and the manifest are unchanged). This is the
 only earlier harness that does not yet pass.
+
+## RC.5 phase 6 — the reviewer's S1–S5, the §18 audit items and the final evidence set
+
+This phase fixed the five findings from the phase-5 review (S1–S5), worked the
+remaining RC.5 §18 audit items (E concurrency, F browser installation behaviour,
+G maintainability, H documentation and CI) and wired every RC.5 harness into the
+one evidence runner. Nothing here changes a stored shape except the two new QR
+fields (`qr.target = "page"`, `qr.page_path`), which are additive and documented
+for rollback.
+
+### S1 — one download group on the QR screen
+
+| Before | After |
+| --- | --- |
+| Two download groups: the draft group (PNG/SVG/Copy link) and a second published group (SVG, PNG size, PNG, Copy link, Copy image) | The draft group is the only download UI. The published code is one line of status ("Your site shows: <URL> · Level M"); a single compact **Download published code** menu appears **only when the published pattern differs from the draft** |
+
+Tests: `TestQRPublishedCodeIsOneLineUnlessItDiffers` (equal → no second group;
+differing → exactly one menu with the ids), `TestAdminQRTabRendersPreviewAndPublishedPanel`
+(equal case now asserts the absence of the published group) and
+`tests/studio-qr-browser.mjs` (ported: the equal case downloads from the draft
+group; a changed draft colour produces the one menu, whose 512/1024 PNG and SVG
+decode to the published URL).
+
+### S2 — Share & Promote structure
+
+| Before | After |
+| --- | --- |
+| The three-row summary was repeated above every feature editor | The summary is the Share **landing view** only (`?tab=share`, no feature); a feature screen starts with the sub-switch |
+| Purpose/facts sat on the page background, outside a card | Share & Promote renders inside the same `pwa-panel` card as every other destination, so the sub-switch, purpose, facts and editor share one padding edge |
+| A blue outline surrounded the whole section | The panel is a scroll target, not a control: its focus ring is suppressed (`[id^="panel-"]:focus{outline:none}`). Chrome treats script focus as `:focus-visible`, which is why the old `:not(:focus-visible)` rule did not help |
+
+The landing view needed a real URL shape: `?tab=share` / `pwa_tab=share` /
+`?destination=share` open the summary (`shareLandingRequest`), while `?step=8`,
+`?tab=landing`, `?feature=qr`, `?tab=share:qr` and every other historical value
+still open the feature they name. `parseFeature`'s first-feature fallback no
+longer applies to Share.
+
+Tests: `TestShareFeatureScreensStartWithTheSubSwitch` (summary only on the
+landing view, sub-switch before purpose on all three features, one panel card, the
+CSS rule pinned), the ported `TestNavTargetPrefersTheClickedDestination` /
+`TestEveryRc4ValueMapsToADestinationAndPanel` cases, and the screenshots in
+`.build/rc5-p6/screens/` at 1440 and 390.
+
+### S3 — every simulate button leaves a visible result in the frame
+
+`site-preview.js`'s `simulate()` now puts the **real designed install window**
+over the framed page for `Details` and `Install (simulated)` (the same element a
+visitor gets, built by the same renderer), expands the banner's own manual steps
+when the custom window is off, hides the banner plus an in-frame note for
+`Dismiss`, and labels every result as a simulation in the frame. The framed
+page's own promotion handlers are intercepted for the draft surface, so a click
+inside the frame can never open a real prompt from the admin. The two dead
+`.pwa-promo-preview-*` outline rules were removed.
+
+Tests: `tests/rc5-share-browser.mjs` (a frame-state probe after every button:
+banner visible/hidden, the simulated window's height and label, the note, and
+`promptCalls === 0`; plus a designed-window check after the custom installation
+is published).
+
+### S4 — the Add-to-draft dead end (root cause of the earlier harness failure)
+
+The suspected nested form does not exist: the page has exactly one `<form>` and
+`#pwa-shot-add-submit.form` is that form. The real chain was:
+
+1. The harness resets the draft screenshots and then adds the **first** Media
+   Library image, which is the landscape 1280×720 one, to the **Mobile** group
+   (the gallery adds to the active tab).
+2. It then exports a 720×1280 design and clicks **Add to draft**: the web.dev
+   one-shape rule refuses it — correctly.
+3. The refusal was only written into `#pwa-shot-add-status`, which lived *after*
+   the whole focused-editor layout, outside the visible area; and the message's
+   own advice ("choose the other group") pointed at a `hidden` select. From the
+   user's side the button did nothing.
+
+Fixes: the target group is a **visible** labelled control (`Save to`), the add
+status is inside the visible centre column, a refused add is repeated in the
+visible status line, and a group mismatch focuses the group control. The harness
+now picks a portrait image deliberately and asserts the visible group control.
+
+Tests: `TestEditorTargetGroupAndAddRefusalAreVisible` (fail-before: the group
+select was `hidden` and the status sat after the inspector),
+`tests/studio-screenshot-browser.mjs` (now passes on both Pursae versions).
+
+### S5 — "Another page on my site"
+
+`qr.target = "page"` + `qr.page_path` (same-site path), with a page picker
+(authenticated `wp/v2/pages`) and a typed path as the no-JS source of truth. The
+server encodes only a path that passes the shared rule; an invalid path is a field
+error and **no** code, never a silent home fallback. The Publish live check now
+covers this destination too (anonymous GET, 200, final URL equals the expected
+one; the landing target additionally needs its component marker) and blocks that
+form's publish control until it passes.
+
+Rollback: `TestRC4RollbackWithAPageTargetNeverRendersABrokenQR` freezes the rc.4
+QR struct, enum and resolver and pins the three directions (rc.4 decodes and keeps
+the artifact, an rc.4 republish resolves to the address its own UI shows, an rc.4
+rewrite drops `page_path` and rc.5 then reports the field). See
+`docs/release/upgrade-and-rollback.md#qr-page-destination`.
+
+### E, F, G, H
+
+* **E (concurrency).** `concurrency_test.go` covers two tabs, two administrators,
+  simultaneous requests (through the new write-time re-read), core and Studio
+  saves, a publication during a media upload or a screenshot export, and an
+  unpublish during a concurrent save. `docs/security.md` states what the guard is
+  and is not; nothing claims compare-and-swap.
+* **F (browser installation).** `tests/install.test.mjs` adds: prompt() inside the
+  gesture, one-shot prompt, several entry points sharing one event, honest
+  installed detection, the custom dialog not blocking the native path, and a
+  capability-first platform table (iOS Safari, Android Chrome, Samsung Internet,
+  Firefox, Edge, desktop, in-app browsers) in `install-help.js`.
+* **G (maintainability).** Removed the dead `shareSummary`, the phase-6 per-stage
+  promotion preview (and its duplicate payload attribute and renderer preload),
+  and the CSS of the replaced rc.4 layouts. `assets/js/admin-promotion.js` is 109
+  lines (from 206); the promotion screen no longer requests `renderer.js` twice.
+  The Site Preview's lazy renderer request was broken by that removal and is now
+  resolved from the script's own captured URL.
+* **H (documentation, CI, evidence).** The guides were rewritten for the new
+  destinations; the new link checker (`tests/link-check.test.mjs`) validates every
+  relative link and anchor under `docs/**` and `readme.md`; `.github/workflows/ci.yml`
+  pins action commit SHAs and runs gofmt/vet/race/node, a wasm build, a package
+  signed with a disposable in-job key, `plugin verify` and the reproducibility
+  check; `scripts/ci-sdk.sh` mirrors `make bootstrap`; and
+  `scripts/run-studio-evidence.sh` now runs the RC.5 harnesses
+  (`run-rc5-p3.sh`, `run-rc5-p4.sh`, `run-rc5-p5.sh`) and the regression audit in
+  addition to phases 2–7 and the rc.2 harnesses.

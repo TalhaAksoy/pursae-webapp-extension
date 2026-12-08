@@ -326,3 +326,128 @@ test('D2: without the rules module the safe answer is not to intercept', () => {
   const result = r.promptEvent();
   assert.equal(result.prevented, false, 'an unpublished decision suppressed the browser install UI');
 });
+
+// ---------------------------------------------------------------------------
+// RC.5 §18 F: the manual guidance is capability-first. Capability decides what is
+// possible (installed, a native share sheet); the user agent only chooses words.
+// ---------------------------------------------------------------------------
+test('F: platform guidance is capability-first for every listed browser', () => {
+  const r = setup();
+  const help = r.sandbox.window.PursaeInstallHelp;
+  const cases = [
+    // [label, caps, expected key, text that must appear]
+    ['already installed (display-mode)', { installed: true, userAgent: 'Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile', share: false }, 'installed', /already installed/i],
+    ['iOS Safari with a share sheet', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1', platform: 'iPhone', maxTouchPoints: 5, share: true }, 'ios-share', /Share → Add to Home Screen/],
+    ['iOS without a share sheet', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1', platform: 'iPhone', maxTouchPoints: 5, share: false }, 'ios-menu', /Add to Home Screen/],
+    ['touch Mac counted as iPadOS', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15', platform: 'MacIntel', maxTouchPoints: 5, share: true }, 'ios-share', /Share → Add to Home Screen/],
+    ['Android Chrome', { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36', share: true }, 'android-chrome', /Install app/],
+    ['Samsung Internet', { userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/23.0 Chrome/115.0 Mobile Safari/537.36', share: true }, 'samsung', /Install app/],
+    ['Firefox on Android', { userAgent: 'Mozilla/5.0 (Android 14; Mobile; rv:121.0) Gecko/121.0 Firefox/121.0', share: true }, 'firefox-android', /no install prompt/i],
+    ['Edge on Android', { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36 EdgA/120.0', share: true }, 'edge-android', /Add to phone/],
+    ['Edge on desktop', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36 Edg/120.0', share: false }, 'edge-desktop', /Install this site as an app/],
+    ['Firefox on desktop', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0', share: false }, 'firefox-desktop', /no install prompt on desktop/i],
+    ['Chromium on desktop', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36', share: false }, 'chromium-desktop', /install icon in the address bar/i],
+    ['Mac Safari', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15', platform: 'MacIntel', maxTouchPoints: 0, share: true }, 'safari-mac-share', /Add to Dock/],
+    ['in-app browser', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 [FBAN/FBIOS;FBAV/440.0]', platform: 'iPhone', maxTouchPoints: 5, share: true }, 'in-app', /regular browser/i],
+  ];
+  for (const [label, caps, key, text] of cases) {
+    assert.equal(help.platform(caps), key, label + ': platform key');
+    assert.match(help.fallback(caps), text, label + ': guidance text');
+  }
+  // Capability before UA: an iPhone UA with no share sheet must not name Share,
+  // and an installed app never gets install instructions at all.
+  const noShare = help.fallback({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', share: false });
+  assert.doesNotMatch(noShare, /Share →/);
+  const installed = help.fallback({ installed: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', share: true });
+  assert.doesNotMatch(installed, /Add to Home Screen/);
+});
+
+// ---------------------------------------------------------------------------
+// RC.5 §18 F: the native install path itself (activation, one-shot prompt,
+// already-installed honesty, several entry points, the designed dialog).
+// ---------------------------------------------------------------------------
+test('F: prompt() runs inside the user gesture, before any await', async () => {
+  const r = setup();
+  let insideGesture = null;
+  r.global.beforeinstallprompt({
+    preventDefault() {},
+    prompt() { insideGesture = 'called'; return Promise.resolve(); },
+    userChoice: Promise.resolve({ outcome: 'accepted' }),
+  });
+  const pending = r.click();
+  // No await yet: the call must already have happened, or the browser would have
+  // dropped the transient activation.
+  assert.equal(insideGesture, 'called', 'prompt() was not called synchronously inside the click');
+  await pending;
+  assert.equal(r.sandbox.window.PursaeWebApp.state(), 'accepted');
+});
+
+test('F: a consumed prompt is never reused and the second click explains the manual path', async () => {
+  const r = setup();
+  let calls = 0;
+  r.global.beforeinstallprompt({
+    preventDefault() {},
+    prompt() { calls += 1; return Promise.resolve(); },
+    userChoice: Promise.resolve({ outcome: 'dismissed' }),
+  });
+  await r.click();
+  assert.equal(calls, 1);
+  assert.equal(r.sandbox.window.PursaeWebApp.state(), 'dismissed');
+  await r.click();
+  assert.equal(calls, 1, 'a consumed prompt was reused');
+  assert.equal(r.sandbox.window.PursaeWebApp.state(), 'unsupported-manual');
+  // The visitor is never left without guidance: this sandbox has no
+  // HTMLDialogElement, so the help asset replaces the trigger with a status line
+  // (the rc.2 behaviour); a browser with <dialog> opens the real dialog instead.
+  const guidance = r.link.parentNode.removed || r.link.nextSibling;
+  assert.ok(guidance && guidance.textContent, 'no manual guidance was offered');
+});
+
+test('F: several entry points share one deferred event and never double-prompt', async () => {
+  const r = setup({ links: true, island: islandWith(promo({})) });
+  let calls = 0;
+  const result = r.promptEvent();
+  assert.equal(result.prevented, true);
+  r.global.beforeinstallprompt({
+    preventDefault() {},
+    prompt() { calls += 1; return Promise.resolve(); },
+    userChoice: Promise.resolve({ outcome: 'dismissed' }),
+  });
+  await r.click();
+  await r.sandbox.window.PursaeWebApp.prompt();
+  assert.equal(calls, 1, 'two entry points prompted twice');
+});
+
+test('F: an installed app reports installed honestly and never arms a prompt', () => {
+  const r = setup();
+  assert.equal(r.sandbox.window.PursaeWebApp.installed(), false);
+  r.global.beforeinstallprompt({ preventDefault() {}, prompt: async () => {}, userChoice: Promise.resolve({ outcome: 'dismissed' }) });
+  assert.equal(r.sandbox.window.PursaeWebApp.state(), 'available');
+  r.global.appinstalled();
+  assert.equal(r.sandbox.window.PursaeWebApp.installed(), true);
+  assert.equal(r.sandbox.window.PursaeWebApp.state(), 'installed-event');
+  assert.equal(r.link.hidden, true);
+  // A late event after appinstalled must not re-arm the controller.
+  let prompts = 0;
+  r.global.beforeinstallprompt({ preventDefault() {}, prompt: async () => { prompts += 1; }, userChoice: Promise.resolve({ outcome: 'accepted' }) });
+  assert.equal(r.sandbox.window.PursaeWebApp.state(), 'installed-event');
+  assert.equal(prompts, 0);
+});
+
+test('F: a configured custom installation dialog does not block the native path', async () => {
+  // The designed interface is enabled, but its module is not available in this
+  // environment: the click must fall through to the native prompt, once.
+  const r = setup({ island: islandWith(promo({}), true), loadRules: true });
+  let calls = 0;
+  r.global.beforeinstallprompt({
+    preventDefault() {},
+    prompt() { calls += 1; return Promise.resolve(); },
+    userChoice: Promise.resolve({ outcome: 'accepted' }),
+  });
+  const pending = r.click();
+  // studioReady waits for a script the sandbox never loads, so the bounded wait
+  // (2.5 s of fake time) has to expire before the fallback runs.
+  r.advance(2600);
+  await pending;
+  assert.equal(calls, 1, 'the designed dialog path swallowed the native install action');
+});

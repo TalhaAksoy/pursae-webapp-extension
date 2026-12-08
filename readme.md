@@ -13,41 +13,50 @@ no telemetry.
 
 The core (available since rc.1) configures the application identity and metadata,
 publishes the manifest, prints the manifest link, renders the install shortcode /
-block / builder widget and offers a Publish-tab live check for the public HTML,
-manifest, cached responses and images.
+block / builder widget and offers a browser-only live check of the public HTML,
+the manifest, cached responses and images.
 
-**Web App Studio** (rc.3) adds five modules that stay off until the administrator
-enables and publishes them:
+**Web App Studio** adds optional features. They all stay off until the
+administrator enables and publishes them. RC.5 organises everything into five
+destinations:
 
-| Module | What it adds |
+| Destination | What it is for |
 | --- | --- |
-| [Installation Designer](guides/installation-designer.md) | Five templates for the install interface, shown only from the site's own install link; complements the browser's install prompt. |
-| [Screenshot Designer](guides/screenshot-designer.md) | Composes phone/desktop marketing screenshots on a canvas and saves them to the Media Library. |
-| [Landing Page](guides/landing-page.md) | An app landing page rendered by the shortcode, editor block and builder widget (three templates, benefits, FAQ, QR slot). |
-| [QR Code Generator](guides/qr-code.md) | A deterministic QR code generated in Go at publish time and inlined as SVG; SVG/PNG export. |
-| [Smart Install Banner](guides/smart-banner.md) | An opt-in, rule-based, dismissible install invitation in five placements. |
+| **Overview** | "Your app at a glance": honest readiness rows, the optional features and their real state, and the diagnostics (live check, manifest, cache purge, publication details). |
+| **App** | Name, icon and appearance. |
+| **Screenshots** | The gallery, **Capture from my website** (browser-side, session-free, with the browser's own share prompt) and the focused design editor that turns a screenshot into a store-style promo image. |
+| [Installation](docs/guides/installation-designer.md) | Browser installation or a custom installation window, the install button and the four places it can appear. |
+| **Share & Promote** | Three optional features behind one sub-switch: [App download page](docs/guides/landing-page.md), [QR code](docs/guides/qr-code.md) and [Install banner](docs/guides/smart-banner.md). Every one is previewed inside your real page by the shared **Site Preview**. |
 
-With every Studio module off, the public output is byte-identical to rc.2 and the
-public page still loads exactly `install.js` + `install.css`. The Studio adds no
-permission, hook or REST route; it stores its data in its own plugin option. See
-[security](security.md) for the permission inventory and threat model.
+A single global action bar owns `Save draft` and `Publish changes`; publishing
+always opens a review sheet and never happens on navigation. The optional
+features are gates on your own content — no third-party service, no new
+permission and no REST route.
+
+With every Studio feature off, the public output is **byte-identical to rc.2**
+(`golden_test.go`) and a public page still loads exactly `install.js` +
+`install.css`. See [security](docs/security.md) for the permission inventory,
+the capture/preview review and the concurrency model.
 
 ## Install and upgrade
 
-See [docs/INSTALLATION.md](INSTALLATION.md). The current candidate is signed with
+See [docs/INSTALLATION.md](docs/INSTALLATION.md). The current candidate is signed with
 a **disposable test key** and is not a distribution build.
 
 ## Other documentation
 
-- [Browser compatibility](browser-compatibility.md) — capability-based, with
-  owner-reported rc.2 device results.
-- [Accessibility](accessibility.md) — what is tested automatically and by
-  keyboard harness, and what is not tested.
-- [Security](security.md) — permissions, CSP, SVG safety and storage.
-- [Upgrade and rollback](release/upgrade-and-rollback.md),
-  [known limitations](release/known-limitations.md).
-- [Studio architecture](studio/ARCHITECTURE.md) and the phase records
-  (`docs/studio/phase1.md` … `phase7.md`).
+- [Browser compatibility](docs/browser-compatibility.md) — capability-based,
+  including the screenshot-capture ladder per browser.
+- [Accessibility](docs/accessibility.md) — what is tested automatically and by
+  the keyboard harnesses, and the keyboard alternatives in the editor.
+- [Security](docs/security.md) — permissions, CSP, SVG safety, storage, the
+  capture/preview review and the concurrency model.
+- [Upgrade and rollback](docs/release/upgrade-and-rollback.md) — rc.4 → rc.5 and
+  rc.5 → rc.4, including `core_rev` and the QR page destination.
+- [Known limitations](docs/release/known-limitations.md).
+- [Studio architecture](docs/studio/ARCHITECTURE.md), the RC.5
+  [UX blueprint](docs/studio/rc5-ux-blueprint.md) and the
+  [harness map](docs/studio/rc5-harness-map.md).
 - Release evidence and reproducible-build tooling: `docs/release/`.
 
 `content:html` is equivalent to site control and is required by Pursae to emit

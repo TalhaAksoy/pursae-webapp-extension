@@ -68,6 +68,17 @@
 
   // -------------------------------------------------------- real thumbnails
   var thumbs = [...host.querySelectorAll('[data-pwa-template-thumb]')];
+  // Captured at load time: document.currentScript is null in an async callback.
+  var rendererURL = '';
+  (function () {
+    var self = document.currentScript;
+    if (!self || !self.src) return;
+    try {
+      var asset = new URL(self.src, location.href);
+      asset.hash = '';
+      rendererURL = asset.origin + asset.pathname.replace(/[^/]*$/, '') + 'renderer.js' + asset.search;
+    } catch { rendererURL = ''; }
+  })();
   var rendererPromise = null;
   function ensureRenderer() {
     if (root.PursaeRenderer) return Promise.resolve(root.PursaeRenderer);
@@ -80,12 +91,9 @@
         setTimeout(function () { if (root.PursaeRenderer) resolve(root.PursaeRenderer); }, 1500);
         return;
       }
-      var self = document.currentScript;
-      if (!self || !self.src) { resolve(null); return; }
-      var asset = new URL(self.src, location.href);
-      asset.hash = '';
+      if (!rendererURL) { resolve(null); return; }
       var script = document.createElement('script');
-      script.src = asset.origin + asset.pathname.replace(/[^/]*$/, '') + 'renderer.js' + asset.search;
+      script.src = rendererURL;
       script.defer = true;
       script.addEventListener('load', function () { resolve(root.PursaeRenderer || null); });
       script.addEventListener('error', function () { resolve(null); });

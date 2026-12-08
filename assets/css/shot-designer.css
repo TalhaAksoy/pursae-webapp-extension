@@ -7,42 +7,6 @@
  * overflow at 390px.
  */
 
-.pwa-shots-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-  margin-top: 16px;
-}
-
-.pwa-shots-controls,
-.pwa-shots-preview {
-  min-width: 0;
-}
-
-.pwa-shots-controls {
-  display: grid;
-  gap: 16px;
-}
-
-.pwa-shot-section {
-  border: 1px solid #dcdcde;
-  border-radius: 8px;
-  padding: 12px 16px 16px;
-  margin: 0;
-  min-width: 0;
-  background: #fff;
-}
-
-.pwa-shot-section > legend {
-  font-weight: 600;
-  padding: 0 6px;
-}
-
-.pwa-shot-section .pwa-field {
-  margin: 8px 0 0;
-}
-
 .pwa-shot-inline {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -96,68 +60,6 @@
 
 .pwa-shot-template input {
   margin: 0;
-}
-
-.pwa-shot-thumb {
-  flex: 0 0 auto;
-  width: 48px;
-  height: 36px;
-  border: 1px solid #a7aaad;
-  border-radius: 4px;
-  background: #f6f7f9;
-  position: relative;
-  overflow: hidden;
-}
-
-.pwa-shot-thumb::after {
-  content: "";
-  position: absolute;
-  background: #184dab;
-  border-radius: 2px;
-}
-
-.pwa-shot-thumb-pure::after {
-  inset: 7px 9px;
-}
-
-.pwa-shot-thumb-device::after {
-  inset: 5px 13px;
-  border-radius: 4px;
-  border: 2px solid #101318;
-  background: #184dab;
-}
-
-.pwa-shot-thumb-feature::after {
-  inset: 15px 6px 6px;
-}
-
-.pwa-shot-thumb-feature::before,
-.pwa-shot-thumb-split::before,
-.pwa-shot-thumb-fullbleed::before {
-  content: "";
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  top: 5px;
-  height: 4px;
-  border-radius: 2px;
-  background: #50575e;
-}
-
-.pwa-shot-thumb-split::after {
-  inset: 4px 5px 4px 52%;
-}
-
-.pwa-shot-thumb-fullbleed::after {
-  inset: 0;
-  border-radius: 0;
-}
-
-.pwa-shot-thumb-fullbleed::before {
-  top: auto;
-  bottom: 5px;
-  z-index: 1;
-  background: #fff;
 }
 
 .pwa-shot-fit {
@@ -276,10 +178,6 @@
 .pwa-shot-item .pwa-muted {
   grid-area: meta;
   overflow-wrap: anywhere;
-}
-
-.pwa-shot-saved-bar {
-  flex-wrap: wrap;
 }
 
 .pwa-shot-add {
@@ -496,6 +394,5 @@ html.pwa-workspace body{overflow:hidden!important}
    left dark-mode text on a white card (axe color-contrast). */
 #pwa-admin-screen .pwa-shot-item{background:var(--surface);border-color:var(--border);color:var(--ink)}
 #pwa-admin-screen .pwa-shot-item .pwa-muted{color:var(--muted)}
-#pwa-admin-screen .pwa-shot-section{background:var(--surface);border-color:var(--border);color:var(--ink)}
 #pwa-admin-screen .pwa-shot-open{color:var(--ink);background:transparent;border:1px solid var(--border);border-radius:6px;padding:4px 6px;cursor:pointer}
 #pwa-admin-screen .pwa-shot-mini{background:var(--wash)}

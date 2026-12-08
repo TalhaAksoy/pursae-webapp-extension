@@ -814,22 +814,6 @@ func (u *adminUI) reviewSheet(s config.State, st studio.State, issues []string) 
 
 // ------------------------------------------------------------------- Share
 
-// shareSummary is the three-row landing view of Share & Promote: one row per
-// feature with its state and the switch that opens its controls.
-func (u *adminUI) shareSummary(s config.State, st studio.State, feature string) {
-	u.w(`<div class="pwa-segmented pwa-feature-switch" role="group" aria-label="` + u.say("Promote feature", "Tanıtım özelliği") + `">`)
-	for _, key := range destinations[destinationIndexFor("share")].Features {
-		step := featureStep(key)
-		active := ""
-		if key == feature {
-			active = ` aria-pressed="true"`
-		}
-		u.w(controlButton("pwa_tab", "share:"+key, u.panelLabel(step), "pwa-destination pwa-feature-tab", active))
-	}
-	u.w(`</div>`)
-	u.featuresList(u.featureRows(s, st))
-}
-
 // panelLabel is the localized section label of a step.
 func (u *adminUI) panelLabel(step int) string {
 	meta := panelForStep(step)

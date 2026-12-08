@@ -221,3 +221,19 @@ incomplete-publication retry, a failed unpublish). Those are covered by the Go
 tests with an injected failing writer (`publication_test.go`); a scripted run
 through the real admin forms was not performed here, so the browser-side retry
 control has been tested at the markup/test level only.
+
+### QR page destination
+
+RC.5 adds two values **inside** the Studio `qr` section (not new top-level
+fields): `target = "page"` and `page_path` (`"page_path,omitempty"`).
+
+| Direction | What happens | Evidence |
+| --- | --- | --- |
+| rc.4 → rc.5 | rc.4 never writes `page`, so nothing changes. A stored `target=landing/home` is read as before. | `internal/studio/studio_compat_test.go`, the Go suite |
+| rc.5 → rc.4, no republish | rc.4 decodes the option (`encoding/json` ignores `page_path`), keeps the generated artifact and renders it: the public code still decodes to the page the administrator chose. rc.4's admin reports the target as an invalid choice, which is honest — the option really does hold a value rc.4 does not know. | `TestRC4RollbackWithAPageTargetNeverRendersABrokenQR` |
+| rc.5 → rc.4, republish in rc.4 | rc.4 has no resolver for `page`: its frozen `qrTargetURL` sends every non-`landing` target to the website home, and its radio card for a non-`landing` target shows **My website** as selected. Its UI therefore never claims one address while encoding another; the destination silently becomes the home page. | the frozen rc.4 resolver is reproduced in the same test (`rc4TargetURL`) |
+| rc.4 → rc.5 after a rollback | The rc.4 save dropped `page_path`. rc.5 decodes the value (no schema error), `ValidateQR` reports `qr.page_path`, and the next publish is refused until a page is chosen again — the server never encodes an address it cannot vouch for. | `TestRC4RollbackWithAPageTargetNeverRendersABrokenQR`, `TestQRPageTargetEncodesOnlyAValidatedPath` |
+
+The artifact itself is never rewritten by a rollback: only publishing
+regenerates it, and rc.4's regeneration is consistent with what rc.4 shows. If you
+rely on the page destination, re-pick the page after rolling back up.

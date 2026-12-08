@@ -418,6 +418,87 @@ try {
   await save(page);
   ok('QR draft: generated without publishing, downloaded PNG+SVG decode with zbarimg to the exact URL');
 
+  // S1: the published code is ONE line of status and does not repeat the draft
+  // download group while it is identical to the draft.
+  await go(page, '&tab=share&feature=qr');
+  const publishedLine = (await page.textContent('#pwa-qr-published')).trim();
+  assert.match(publishedLine, /Your site shows:/, 'the published code is not summarised in one line: ' + publishedLine);
+  assert.ok(publishedLine.includes(landingURL), 'the published line does not state the address: ' + publishedLine);
+  assert.match(publishedLine, /Level M/, 'the published line does not state the level: ' + publishedLine);
+  assert.equal(await page.locator('#pwa-qr-published-download').count(), 0,
+    'a second download group is shown although the published code equals the draft');
+  await page.screenshot({ path: path.join(shots, 'share-qr-single-group-1440.png') });
+  ok('QR S1: one line of published status and a single (draft) download group');
+
+  // ------------------------------------------------- QR: another page --------
+  const targetPage = await rest(page, '/wp-json/wp/v2/pages', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: 'QR target', slug: 'qr-target', status: 'publish', content: '<p>Target page.</p>' }),
+  });
+  assert.equal(targetPage.status, 201, 'creating the QR target page failed: ' + JSON.stringify(targetPage.body).slice(0, 200));
+  const targetURL = new URL('/qr-target/', base).href;
+  await go(page, '&tab=share&feature=qr');
+  assert.equal(await page.locator('input[name="qr_target"][value="page"]').count(), 1,
+    'the RC.5 spec §14 "Another page on my site" destination is missing');
+  await page.check('input[name="qr_target"][value="page"]');
+  await page.fill('#pwa_qr_page_path', '/qr-target/');
+  await save(page);
+  await page.waitForSelector('#pwa-qr-admin');
+  const pageDraft = JSON.parse(await page.textContent('#pwa-qr-draft-data'));
+  assert.equal(pageDraft.url, targetURL, 'the page destination does not encode the chosen page: ' + pageDraft.url);
+  assert.equal(pageDraft.fallback, false, 'the page destination was reported as a fallback');
+  const pagePNG = path.join(scratch, 'draft-qr-page.png');
+  const pageDownload = page.waitForEvent('download');
+  await page.click('#pwa-qr-draft-download-png');
+  await (await pageDownload).saveAs(pagePNG);
+  assert.equal(decoded(pagePNG), targetURL, 'the page destination code does not decode to the page');
+  await page.screenshot({ path: path.join(shots, 'share-qr-page-1440.png') });
+  // The address is verified the way the browser check verifies it: one anonymous
+  // same-origin GET that must answer 200 with the same final URL.
+  const targetCheck = await page.evaluate(async url => {
+    const response = await fetch(url, { credentials: 'omit', cache: 'no-store', redirect: 'follow' });
+    return { status: response.status, finalURL: response.url };
+  }, targetURL);
+  assert.equal(targetCheck.status, 200, 'the page destination does not answer 200');
+  assert.equal(targetCheck.finalURL, targetURL, 'the page destination redirects elsewhere: ' + targetCheck.finalURL);
+  ok('QR S5: "Another page on my site" encodes a page picker path that answers 200 without a redirect');
+
+  // An invalid path is refused by the server: no code is generated and nothing
+  // is silently swapped for the home page.
+  await go(page, '&tab=share&feature=qr');
+  await page.check('input[name="qr_target"][value="page"]');
+  await page.fill('#pwa_qr_page_path', '/missing/../x/');
+  await save(page);
+  await page.waitForSelector('#pwa-qr-admin');
+  const invalidState = await page.evaluate(() => ({
+    draft: document.querySelectorAll('[data-pwa-qr-preview="draft"]').length,
+    error: /same-site path/i.test(document.querySelector('#pwa-qr-admin').textContent),
+    alerts: [...document.querySelectorAll('#pwa-qr-admin .pwa-field-error')].map(node => node.textContent.trim()).slice(0, 3),
+  }));
+  assert.equal(invalidState.draft, 0, 'an invalid page path still produced a downloadable code');
+  assert.equal(invalidState.error, true, 'an invalid page path is not reported: ' + JSON.stringify(invalidState.alerts));
+  await page.screenshot({ path: path.join(shots, 'share-qr-page-invalid-1440.png') });
+  // Nothing was stored: the last valid path is still the draft.
+  await go(page, '&tab=share&feature=qr');
+  assert.equal(await page.inputValue('#pwa_qr_page_path'), '/qr-target/', 'a refused page path was stored');
+  assert.equal(JSON.parse(await page.textContent('#pwa-qr-draft-data')).url, targetURL, 'the refused save changed the encoded address');
+  ok('QR S5: an invalid or missing page path is refused and never encoded or swapped for another address');
+
+  // Publish the page destination and check the published artifact.
+  await publishApp(page);
+  await go(page, '&tab=share&feature=qr');
+  const pageIsland = JSON.parse(await page.textContent('#pwa-qr-data'));
+  assert.equal(pageIsland.url, targetURL, 'the published code does not encode the page destination: ' + pageIsland.url);
+  const publishedSvg = path.join(scratch, 'published-qr-page.svg');
+  const svgEvent = page.waitForEvent('download');
+  await page.click('#pwa-qr-draft-download-svg');
+  await (await svgEvent).saveAs(publishedSvg);
+  const publishedFromSvg = path.join(scratch, 'published-qr-page-from-svg.png');
+  svgToPNG(publishedSvg, publishedFromSvg);
+  assert.equal(decoded(publishedFromSvg), targetURL, 'the published page code does not decode to the page');
+  ok('QR S5: the published code decodes to the chosen page (zbarimg)');
+
+
   // Timing presets and the banner preview.
   await go(page, '&tab=share&feature=promotion');
   if (await page.locator('#pwa-share-setup').count()) {
@@ -470,18 +551,61 @@ try {
   assert.equal(position.placement, 'bottom', 'the preview did not render the chosen placement');
   assert.ok(position.viewport - position.bottom <= 2, 'the bottom banner is not at the bottom of the framed page');
   assert.equal(await page.locator('[data-pwa-promo-sim="install"]').count(), 1, 'the simulated Install control is missing');
-  await page.click('[data-pwa-promo-sim="install"]');
-  const promptCalls = await page.evaluate(() => {
+  // S3: every simulate button must leave a VISIBLE result inside the frame.
+  const frameState = () => page.evaluate(() => {
     const frame = document.querySelector('[data-pwa-preview-frame]');
-    return frame.contentDocument.defaultView.__promptCalls || 0;
+    const doc = frame && frame.contentDocument;
+    if (!doc) return null;
+    const win = doc.defaultView;
+    const shown = node => {
+      if (!node) return false;
+      const rect = node.getBoundingClientRect();
+      const style = win.getComputedStyle(node);
+      return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
+    };
+    const surface = doc.querySelector('[data-pwa-promo]');
+    const note = doc.querySelector('[data-pwa-preview-note]');
+    const windowNode = doc.querySelector('[data-pwa-sim-window]');
+    return {
+      banner: shown(surface),
+      bannerText: surface ? surface.innerText.slice(0, 400) : '',
+      window: shown(windowNode),
+      windowText: windowNode ? windowNode.innerText.slice(0, 400) : '',
+      note: shown(note) ? note.textContent : '',
+      promptCalls: win.__promptCalls || 0,
+    };
   });
-  assert.equal(promptCalls, 0, 'the simulated Install called the real prompt()');
+  await page.click('[data-pwa-promo-sim="install"]');
+  await page.waitForTimeout(400);
+  let state = await frameState();
+  assert.equal(state.promptCalls, 0, 'the simulated Install called the real prompt()');
+  assert.ok(state.window || (state.banner && /how to install/i.test(state.bannerText)),
+    'the simulated Install left nothing in the frame: ' + JSON.stringify(state).slice(0, 400));
+  assert.ok(state.note.length > 0, 'the simulated Install left no visible note in the frame');
   assert.match((await page.textContent('#pwa-promo-sim-status')).trim(), /simulated|not opened/i);
+  await page.screenshot({ path: path.join(shots, 'share-promotion-sim-install-1440.png') });
+
   await page.click('[data-pwa-promo-sim="dismiss"]');
+  await page.waitForTimeout(250);
+  state = await frameState();
+  assert.equal(state.banner, false, 'Dismiss left the banner visible');
+  assert.ok(state.note.length > 0, 'Dismiss left no visible result in the frame');
+
   await page.click('[data-pwa-promo-sim="manual"]');
+  await page.waitForTimeout(250);
+  state = await frameState();
+  assert.ok(state.banner && /how to install/i.test(state.bannerText), 'Manual steps did not show the steps in the frame: ' + JSON.stringify(state).slice(0, 400));
+  assert.ok(state.note.length > 0, 'Manual steps left no visible note in the frame');
+  await page.screenshot({ path: path.join(shots, 'share-promotion-sim-manual-1440.png') });
+
   await page.click('[data-pwa-promo-sim="details"]');
+  await page.waitForTimeout(400);
+  state = await frameState();
+  assert.ok(state.window || (state.banner && /how to install/i.test(state.bannerText)),
+    'Details left nothing visible in the frame: ' + JSON.stringify(state).slice(0, 400));
+  assert.ok(state.note.length > 0, 'Details left no visible note in the frame');
   await page.screenshot({ path: path.join(shots, 'share-promotion-draft-1440.png') });
-  ok('Install banner: five distinct wireframes, timing preset stored as rule fields, bottom placement measured at the frame bottom, simulated Install never prompts');
+  ok('Install banner: five distinct wireframes, timing preset stored as rule fields, bottom placement measured at the frame bottom, every simulate action leaves a visible result and never prompts');
 
   // Publish the banner with a zero delay for the public checks.
   await go(page, '&tab=share&feature=promotion');
@@ -498,6 +622,34 @@ try {
   await page.check('#pwa-install-mode input[name="design_enabled"][value="1"]');
   await save(page);
   await publishApp(page);
+  // S3: with the custom installation window on, Details shows the REAL designed
+  // window over the framed page (the same element a visitor gets), labelled as a
+  // simulation, and the banner steps aside.
+  await go(page, '&tab=share&feature=promotion');
+  await page.waitForFunction(() => {
+    const frame = document.querySelector('[data-pwa-preview-frame]');
+    return frame && frame.contentDocument && frame.contentDocument.querySelector('[data-pwa-promo]');
+  }, null, { timeout: 15000 });
+  await page.click('[data-pwa-promo-sim="details"]');
+  await page.waitForFunction(() => {
+    const frame = document.querySelector('[data-pwa-preview-frame]');
+    const node = frame && frame.contentDocument && frame.contentDocument.querySelector('[data-pwa-sim-window]');
+    return !!node && node.getBoundingClientRect().height > 40;
+  }, null, { timeout: 15000 });
+  const designed = await page.evaluate(() => {
+    const frame = document.querySelector('[data-pwa-preview-frame]');
+    const doc = frame.contentDocument;
+    const node = doc.querySelector('[data-pwa-sim-window]');
+    return {
+      height: Math.round(node.getBoundingClientRect().height),
+      install: !!node.querySelector('.pwa-studio-install, [data-pwa-studio-install]'),
+      note: (doc.querySelector('[data-pwa-preview-note]') || {}).textContent || '',
+    };
+  });
+  assert.ok(designed.height > 40, 'the simulated install window is not visible: ' + JSON.stringify(designed));
+  assert.match(designed.note, /simulat/i, 'the simulated window is not labelled as a simulation: ' + designed.note);
+  await page.screenshot({ path: path.join(shots, 'share-promotion-sim-window-1440.png') });
+  ok('Install banner S3: Details shows the designed install window over the page, labelled as a simulation');
   // Anonymous fresh context before/after: nothing draft is public.
   const anon = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const anonPage = await anon.newPage();

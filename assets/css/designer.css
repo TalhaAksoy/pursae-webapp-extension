@@ -7,16 +7,7 @@
    interface; the rules here only provide the admin shell around it and neutralise
    the public fixed positioning inside the preview stage. */
 
-#pwa-admin-screen .pwa-layout-single { grid-template-columns: minmax(0, 1fr); }
-
 #pwa-admin-screen .pwa-designer { min-width: 0; }
-
-#pwa-admin-screen .pwa-designer-layout {
-  display: grid;
-  gap: 1rem;
-  align-items: start;
-  grid-template-columns: minmax(0, 1fr);
-}
 
 @media (min-width: 1024px) {
   #pwa-admin-screen .pwa-designer-layout {
@@ -24,18 +15,12 @@
   }
 }
 
-#pwa-admin-screen .pwa-designer-controls,
-#pwa-admin-screen .pwa-designer-preview { min-width: 0; }
-
 #pwa-admin-screen .pwa-designer-preview {
   padding: 0.9rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--wash);
 }
-
-#pwa-admin-screen .pwa-designer-preview-head h3 { margin: 0; }
-#pwa-admin-screen .pwa-designer-preview-head p { margin: 0.3rem 0 0.7rem; }
 
 #pwa-admin-screen .pwa-designer-toolbar {
   display: flex;
@@ -102,37 +87,15 @@
 
 #pwa-admin-screen .pwa-designer-surface .pwa-studio-dialog::backdrop { background: none; }
 
-#pwa-admin-screen .pwa-designer-sim {
-  margin-block: 0.9rem 0.4rem;
-  padding: 0.6rem 0.8rem;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-#pwa-admin-screen .pwa-designer-sim h4 { margin: 0 0 0.25rem; }
-#pwa-admin-screen .pwa-designer-sim p { margin: 0; }
-
 /* Deliberately neutral: a placeholder, not a reproduction of any browser's
    native dialog. Two grey bars, no buttons, no wording that could be mistaken
    for the real prompt. */
-#pwa-admin-screen .pwa-designer-sim-box {
-  display: grid;
-  gap: 0.35rem;
-  margin-block-start: 0.5rem;
-  padding: 0.6rem;
-  border-radius: 6px;
-  background: #9aa0a6;
-}
-
 #pwa-admin-screen .pwa-designer-sim-box span {
   display: block;
   block-size: 0.55rem;
   border-radius: 999px;
   background: #6f757b;
 }
-
-#pwa-admin-screen .pwa-designer-sim-box span:last-child { inline-size: 55%; }
 
 /* Template picker: real radios with a visual thumbnail each, so the choice is
    keyboard operable (arrow keys) and the focus ring stays visible. */
@@ -193,15 +156,8 @@
 
 #pwa-admin-screen .pwa-template-thumb::before { inset: 7px 8px auto 8px; block-size: 6px; }
 #pwa-admin-screen .pwa-template-thumb::after { inset: auto 8px 8px 8px; block-size: 14px; opacity: 0.5; }
-#pwa-admin-screen .pwa-thumb-minimal::after { inset-inline-end: 24px; }
-#pwa-admin-screen .pwa-thumb-appstore::after { inset-inline: 6px; block-size: 18px; }
-#pwa-admin-screen .pwa-thumb-sheet { border-end-start-radius: 0; border-end-end-radius: 0; border-block-start-width: 6px; border-block-start-color: var(--border); }
-#pwa-admin-screen .pwa-thumb-sheet::before { inset-inline: 20px; block-size: 3px; }
-#pwa-admin-screen .pwa-thumb-dialog::after { inset-inline: 14px; }
 #pwa-admin-screen .pwa-thumb-banner { block-size: 26px; }
 #pwa-admin-screen .pwa-thumb-banner::after { inset: auto 26px 6px 8px; block-size: 8px; }
-#pwa-admin-screen .pwa-thumb-auto::before { inset-inline: 6px 24px; }
-#pwa-admin-screen .pwa-thumb-auto::after { inset-inline: 24px 6px; }
 
 #pwa-admin-screen .pwa-design-toggles {
   margin: 0.8rem 0;
@@ -247,9 +203,6 @@
 
 /* Narrow screens: everything stacks, the preview follows the controls and no
    element may push the page wider than 320px. */
-@media (max-width: 1023px) {
-  #pwa-admin-screen .pwa-designer-layout { grid-template-columns: minmax(0, 1fr); }
-}
 
 @media (max-width: 480px) {
   #pwa-admin-screen .pwa-designer-preview { padding: 0.6rem; }

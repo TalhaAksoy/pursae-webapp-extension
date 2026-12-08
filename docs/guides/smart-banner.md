@@ -1,75 +1,87 @@
-# Smart Install Banner
+# Install banner
 
-**Where:** Web App → Promote → **Install promotion** (`?step=10`, also
-`?tab=promotion`).
+**Where:** Web App → **Share & Promote** → **Install banner**
+(`?tab=share&feature=promotion`; the historical `?step=10` / `?tab=promotion`
+deep links land here).
 
 ## What it does
 
-An **off-by-default**, rule-based, dismissible invitation to install the app. It
-reuses the Installation Designer's renderer and honours the same honest "Install
-via your browser" label. It never opens the browser prompt by itself: `prompt()`
-runs only from a click on the promotion's own install button (or the opened
-interface's install button).
+An **off-by-default**, rule-based, dismissible invitation to install your app
+while people browse. It reuses the installation interface and the same honest
+"Install via your browser" label. It never opens the browser prompt by itself:
+`prompt()` runs only from a click on the banner's own install button (or the
+opened interface's install button).
 
-## Placements
+Visitors who cannot install see the manual steps or the plain install link
+instead; the banner never claims an installation happened.
+
+## Placement
+
+Five visual cards, each with a mini website wireframe that shows *where* the
+banner sits:
 
 | Placement | Surface |
 | --- | --- |
-| `top` | overlay line at the top, below the admin bar when present |
-| `bottom` | overlay line at the bottom, above the safe-area inset |
-| `floating` | compact pill in the bottom-end corner with a dismissal menu |
-| `inline` | card inside a `[pursae_web_app_banner]` / block / builder widget slot |
-| `sheet` | larger bottom sheet on phones; wide screens use the bottom banner |
+| `top` | a narrow line above the page content |
+| `bottom` | a narrow line at the bottom, above the safe-area inset |
+| `floating` | a small round button that opens the details |
+| `inline` | a card only where the `[pursae_web_app_banner]` shortcode/block is placed |
+| `sheet` | a larger bottom sheet on phones; wide screens use the bottom line |
 
-The inline placement is the only server-rendered one (a reserved slot). All
-surfaces use the shared renderer and `studio.css`; there is no second UI system.
+## When to show it
 
-## Display rules (all must pass)
+Presets are mapped onto the existing rule fields and the mapping is printed on
+the screen, so nothing is hidden:
 
-Enabled **and published**, after the configured delay (default 5 s), at least
-the minimum page views (1) and visits (1), the device rule (`all` / mobile /
-desktop), native-install browsers only by default, the include/exclude path
-lists, the hard exclusions (`/wp-admin`, `/wp-login`, `/login`, `/wp-json`,
-`/checkout`, `/cart`, `/account`, `/my-account`, `/lost-password`,
-`/reset-password`, `/register` and their base-path variants), the impression cap
-(3) and the dismissal cooldown (7 days).
+| Preset | Delay | Page views | Visits | Native install required |
+| --- | --- | --- | --- | --- |
+| After a few seconds | 5 s | 0 | 0 | off |
+| After a few pages | 3 s | 2 | 0 | off |
+| On a return visit | 0 s | 0 | 2 | off |
+| Only when the browser can install | 5 s | 0 | 0 | on |
+| Custom | the numbers in Advanced | | | |
 
-It also stays hidden or defers while the designed install dialog is open, while
-the visitor is typing in a field, in standalone mode, and after
-`appinstalled`.
+**Only when the browser can install** is the most conservative preset. When the
+toggle is off, browsers without an install prompt (older Safari, Firefox) also
+see the invitation, and its install button shows the manual steps.
 
-## Dismissal
+## Message and Advanced
 
-The compact `×` performs the configured `dismiss_action`:
+The message is optional (up to 140 characters); leaving it empty uses the honest
+default. Advanced holds the custom delays, the path include/exclude rules (payment,
+sign-in and account paths are always excluded), the frequency caps
+(`max impressions`), the cooldown, the device filter and the dismissal behaviour
+(`page`, `session` or `cooldown`).
 
-* `page` — hidden for this page view,
-* `session` — hidden for this browser session,
-* `cooldown` — starts the configured cooldown (default).
+## Try it
 
-A small persistent **"Don't show again"** link is always available. Floating
-keeps a three-choice menu.
+The **Try it** buttons act on the banner **inside the Site Preview** and always
+leave a visible result in the frame:
 
-## Privacy and storage
+| Button | Result in the frame |
+| --- | --- |
+| Show banner | renders the draft banner at its real position |
+| Dismiss | hides it and shows "Dismissed in the preview — nothing changes on your site." |
+| Details | opens the **real designed installation window** over the page (or the banner's manual steps when the custom window is off), labelled as a simulation |
+| Install (simulated) | the same simulated window; the real browser prompt is never called |
+| Manual steps | expands the banner's own "How to install" block |
 
-No cookies, no fingerprinting, no analytics, no network request and no
-third-party code. Suppression uses only `localStorage` key
-`pwa-studio-promo-v1` and `sessionStorage` markers for one visit and "Later",
-every access wrapped in `try/catch`; unavailable or corrupted storage falls back
-to at most one surface per page view/session. The public data is the same
-published JSON island as the rest of the Studio; no new endpoint.
+The framed page's own install handlers are intercepted in the preview, so a click
+inside the frame can never open a real install prompt from the admin.
 
-## Assets and interaction
+## Public behaviour
 
-`promotion.js` (24,408 B raw / 7,592 B gzip) is requested only when the published
-island carries an enabled promotion; it loads through the shared
-`studio-public.js` loader and reuses `renderer.js`/`studio.css`. On a site with
-the promotion off there is no promotion request at all. The banner never takes
-focus; only an explicitly opened dialog does. Reduced motion, 200 % text and
-RTL are covered by the Phase 6/7 harnesses.
+* The banner is server-rendered for the inline placement and rendered by the
+  shared renderer everywhere else.
+* It is compact, dismissible, and keyboard/button accessible; every target is at
+  least 44 px.
+* The rule engine (`assets/js/promotion-rules.js`) is requested only when a
+  published banner is enabled; an all-off site keeps exactly `install.js` +
+  `install.css`.
 
 ## Related
 
-[Installation Designer](installation-designer.md) ·
-[docs/studio/phase6.md](../studio/phase6.md) ·
-[docs/studio/phase7.md](../studio/phase7.md) ·
-[accessibility](../accessibility.md)
+* [Installation](installation-designer.md) — what the "Details" window shows.
+* [Browser compatibility](../browser-compatibility.md) — which browsers have an
+  install prompt at all.
+* [Security](../security.md) — the preview and the public surfaces.

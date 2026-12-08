@@ -168,7 +168,15 @@ async function openDesigner(page) {
         await page.click('[data-pwa-add-open]');
         await page.click('[data-pwa-add="library"]');
         await page.waitForSelector('dialog.pwa-library .pwa-library-item:not(:disabled)', { timeout: 20000 });
-        await page.locator('dialog.pwa-library .pwa-library-item:not(:disabled)').first().click();
+        // S4: pick a PORTRAIT image. The fixture library holds a 720×1280 mobile
+        // and a 1280×720 desktop image; the gallery adds to the active (Mobile)
+        // group, and the editor below exports at mobile-720. Picking whatever
+        // tile happens to be first put a landscape image in the Mobile group, so
+        // the later add was refused by the group's one-shape rule (the product
+        // bug this exposed: the refusal was invisible — fixed in the editor).
+        const portrait = page.locator('dialog.pwa-library .pwa-library-item:not(:disabled)').filter({ hasText: /7\d\d × 1[0-9]{3} px|1[0-9]{3} × 1[0-9]{3} px/ });
+        if (await portrait.count()) await portrait.first().click();
+        else await page.locator('dialog.pwa-library .pwa-library-item:not(:disabled)').first().click();
         await page.waitForTimeout(300);
         const saveButton = await page.locator('[data-save-draft]').count() ? '[data-save-draft]' : '[data-save-draft-mobile]';
         await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click(saveButton)]);
@@ -182,6 +190,11 @@ async function openDesigner(page) {
       // The chosen screenshot is decoded asynchronously; the editor is only
       // "open" for this harness once the bitmap is on the canvas.
       await page.waitForFunction(() => window.PursaeShotDesigner.state().source !== null, null, { timeout: 20000 });
+      // S4: the target group is a VISIBLE control with a visible label, so the
+      // "choose the other group" advice on a refused add can be followed.
+      const group = page.locator('#pwa-shot-group');
+      assert.equal(await group.isVisible(), true, 'the editor target group is not visible');
+      assert.ok(((await page.textContent('label[for="pwa-shot-group"]')) || '').trim().length > 0, 'the target group has no visible label');
       return;
     } catch (error) {
       console.log('editor did not become ready, retrying: ' + String(error).slice(0, 200));

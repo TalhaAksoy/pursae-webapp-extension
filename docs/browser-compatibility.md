@@ -7,7 +7,8 @@ plugin never blocks content on install support.
 Two kinds of evidence appear below and are labelled:
 
 * **Automated** — measured in this repository's harnesses with Chromium 158 on
-  Linux (headless), against a disposable Pursae 0.6.6 fixture.
+  Linux (headless), against a disposable Pursae fixture (0.6.6 **and** 0.6.9 for
+  the RC.5 harnesses; see the evidence sidecars under `.build/rc5-p6/`).
 * **Owner-reported** — reported working by the project owner on real devices/
   browsers during the rc.2 cycle. These are not laboratory measurements, no
   version numbers are claimed, and they are not a guarantee.
@@ -25,6 +26,30 @@ Two kinds of evidence appear below and are labelled:
 | SVG inline | QR code | Pass (also decoded independently with `zbarimg`) | all browsers that render inline SVG |
 | `localStorage`/`sessionStorage`, all in `try/catch` | promotion suppression | Pass (including unavailable/corrupted storage) | — |
 | Enforced CSP with `strict-dynamic` | lazy Studio assets | Pass (`csp_mode=enforce`) | — |
+
+## Capturing a screenshot from your own site (RC.5)
+
+The Screenshots destination captures a page of your own site. The active mode is
+always labelled on the screen; the ladder is capability-based and never pretends a
+lower mode is the higher one.
+
+| Mode | Detection | Chromium (158, Linux, automated) | Safari | Firefox |
+| --- | --- | --- | --- | --- |
+| 1. Element Capture | `getDisplayMedia` + `RestrictionTarget.fromElement` | **Yes** — exactly the framed area, at CSS size | No (`RestrictionTarget` is Chromium-only) | No |
+| 2. Region Capture | `getDisplayMedia` + `CropTarget` | Yes | No | No |
+| 3. Plain tab/window capture | `getDisplayMedia` only | Yes | Safari supports `getDisplayMedia` from 13; the frame is cropped by its rectangle and the area tool is offered | Yes (a tab must be shared) |
+| 4. No capture | no `getDisplayMedia`, or not a secure context | The button reads "Capture needs HTTPS — upload or paste a screenshot instead" and upload/paste is offered | Same | Same |
+
+`<iframe credentialless>` (the anonymous visitor view) is Chromium-only; where it
+is unsupported the framed page loads normally, the admin bar is hidden inside the
+frame with injected CSS, and the frame is badged **Signed-in view**. Capture is
+never available without the browser's own share prompt and a real click, and the
+capture is always at the viewport's **CSS** size: in Chromium 158 a 390×844
+frame yields 390×844 pixels even at DPR 2 (see
+[known limitations](release/known-limitations.md#rc5)).
+
+Safari and Firefox therefore use the upload/paste path or mode 3; the design
+editor (canvas) works in all current browsers.
 
 ## Known platform differences (not defects)
 

@@ -126,3 +126,118 @@ func hasCoreRev(t *testing.T, raw []byte) bool {
 	_, present := fields["core_rev"]
 	return present
 }
+
+// ---------------------------------------------------------------- RC.5 S5 ---
+//
+// The "Another page on my site" QR destination adds two things to the stored
+// option: the target value "page" and the field `qr.page_path`. Both are inside
+// the `qr` section, so the top-level rc.4 view above is unchanged; this test
+// freezes the rc.4 QR section and its target enum and pins what a rollback does.
+//
+// Frozen from `git show v0.1.0-rc.4:internal/studio/studio.go` and
+// `validate.go`: the rc.4 QR struct has no page_path field and its QRTargets list
+// is exactly {"landing","home"}.
+type rc4QR struct {
+	Enabled   bool      `json:"enabled"`
+	Level     string    `json:"level"`
+	FG        string    `json:"fg"`
+	BG        string    `json:"bg"`
+	Size      int       `json:"size"`
+	Margin    int       `json:"margin"`
+	Logo      bool      `json:"logo"`
+	Target    string    `json:"target"`
+	Generated Generated `json:"generated"`
+}
+
+var rc4QRTargets = []string{"landing", "home"}
+
+func rc4TargetAllowed(target string) bool {
+	for _, value := range rc4QRTargets {
+		if value == target {
+			return true
+		}
+	}
+	return false
+}
+
+// rc4TargesURL is the rc.4 resolver (qr.go qrTargetURL before S5): every target
+// except "landing" resolves to the website home.
+func rc4TargetURL(target, home, landing string) string {
+	if target == "landing" && landing != "" {
+		return landing
+	}
+	return home
+}
+
+func TestRC4RollbackWithAPageTargetNeverRendersABrokenQR(t *testing.T) {
+	st := rc5Option(t)
+	st.Draft.QR = QR{Enabled: true, Level: "M", FG: "#000000", BG: "#ffffff", Size: 512, Margin: 4, Target: "page", PagePath: "/contact/"}
+	encoded, err := Encode(st)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. rc.4 decodes the option and keeps the section it knows.
+	var frozen rc4State
+	if err := json.Unmarshal([]byte(encoded), &frozen); err != nil {
+		t.Fatalf("rc.4 cannot decode an rc.5 option with a page target: %v", err)
+	}
+	var draft Sections
+	if err := json.Unmarshal(frozen.Draft, &draft); err != nil {
+		t.Fatalf("rc.4 view of the draft sections: %v", err)
+	}
+	if draft.QR.Target != "page" {
+		t.Fatalf("rc.4 lost the stored target: %q", draft.QR.Target)
+	}
+	if draft.QR.PagePath != "/contact/" {
+		t.Fatalf("the rc.5 decoder lost the page path: %q", draft.QR.PagePath)
+	}
+
+	// 2. rc.4's own view of the section ignores page_path (it has no such field),
+	// and its enum does not contain "page", so its admin reports the field instead
+	// of silently republishing something else.
+	var rc4View rc4QR
+	rawQR, err := json.Marshal(draft.QR)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(rawQR, &rc4View); err != nil {
+		t.Fatal(err)
+	}
+	if rc4TargetAllowed(rc4View.Target) {
+		t.Fatal("the frozen rc.4 enum accepts the rc.5 page target; the rollback claim is wrong")
+	}
+	// The frozen rc.4 resolver can therefore never return the page path: whatever
+	// an rc.4 republish writes is the address its own radio card shows as
+	// selected ("My website"), so an rc.4 admin never claims one address and
+	// encodes another.
+	home := "https://example.test/"
+	if got := rc4TargetURL(rc4View.Target, home, ""); got != home {
+		t.Fatalf("the frozen rc.4 resolver produced %q for a page target", got)
+	}
+
+	// 3. An rc.4 save rewrites the section and drops page_path. rc.5 accepts the
+	// value (no schema error) but Validate reports the field, so the next publish
+	// asks for a page again instead of encoding an unverified destination.
+	rewritten, err := json.Marshal(rc4View)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var afterRollback QR
+	if err := json.Unmarshal(rewritten, &afterRollback); err != nil {
+		t.Fatal(err)
+	}
+	if afterRollback.PagePath != "" {
+		t.Fatalf("the rc.4 rewrite kept the unknown path: %q", afterRollback.PagePath)
+	}
+	if afterRollback.Target != "page" {
+		t.Fatalf("the rc.4 rewrite changed the stored target: %q", afterRollback.Target)
+	}
+	errs := ValidateQR(afterRollback, "https://example.test")
+	if len(errs) == 0 || errs[0].Field != "qr.page_path" {
+		t.Fatalf("a page target without a path did not report the field: %+v", errs)
+	}
+	if ValidQRPagePath(afterRollback.PagePath) {
+		t.Fatal("an empty path is reported as a valid page destination")
+	}
+}

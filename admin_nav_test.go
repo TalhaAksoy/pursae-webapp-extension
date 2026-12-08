@@ -50,8 +50,15 @@ func TestEveryRc4ValueMapsToADestinationAndPanel(t *testing.T) {
 			if got, want := panelAnchor(step), "panel-"+panelForStep(tc.step).Anchor; got != want {
 				t.Fatalf("%s=%q anchored to %q, want %q", key, tc.raw, got, want)
 			}
-			if f := featureForStep(tc.step); f != "" && feature != f {
-				t.Fatalf("%s=%q opened feature %q, want %q", key, tc.raw, feature, f)
+			// A bare destination name (?tab=share) opens the Share landing view,
+			// the three-row summary (reviewer S2); every rc.4 step/tab value that
+			// names a feature still opens that feature.
+			wantFeature := featureForStep(tc.step)
+			if shareDestinationName(tc.raw) {
+				wantFeature = ""
+			}
+			if wantFeature != "" && feature != wantFeature {
+				t.Fatalf("%s=%q opened feature %q, want %q", key, tc.raw, feature, wantFeature)
 			}
 			// The rendered page contains the anchor the value points at.
 			page := admin(wpgo.Context{}, wpgo.AdminRequest{User: user, Query: query})
@@ -93,7 +100,10 @@ func TestNavTargetPrefersTheClickedDestination(t *testing.T) {
 		dest    int
 		feature string
 	}{
-		{map[string]string{"pwa_destination": "app", "pwa_tab": "share"}, destinationIndexFor("share"), "landing"},
+		// A destination click opens that destination's own view. For Share &
+		// Promote that is the three-row summary (reviewer S2), so the feature is
+		// empty; a feature screen is only opened by naming it.
+		{map[string]string{"pwa_destination": "app", "pwa_tab": "share"}, destinationIndexFor("share"), ""},
 		{map[string]string{"pwa_destination": "app", "pwa_tab": "share:qr"}, destinationIndexFor("share"), "qr"},
 		{map[string]string{"pwa_destination": "app"}, app, ""},
 		{map[string]string{"pwa_destination": "app", "pwa_tab": "5"}, app, ""},

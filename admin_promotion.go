@@ -160,7 +160,10 @@ func (u *adminUI) promotionScreen(s config.State, st studio.State, v adminRender
 		p.DelayS, p.MinPageviews, p.MinVisits, p.OnlyNative = item.DelayS, item.MinPageviews, item.MinVisits, item.OnlyNative
 	}
 
-	u.w(`<div id="pwa-promotion-admin" class="pwa-promotion-admin" data-pwa-lang="` + l("en", "tr") + `" data-pwa-promotion-payload="` + esc(string(payload)) + `">`)
+	// The draft payload now travels only on the Site Preview container below: the
+	// phase-6 per-stage preview (and its duplicate payload attribute) was dead
+	// code after the phase-5 redesign.
+	u.w(`<div id="pwa-promotion-admin" class="pwa-promotion-admin" data-pwa-lang="` + l("en", "tr") + `">`)
 	if v.PromotionSaved {
 		u.w(`<div role="status" class="pwa-alert"><p>` + u.say("Install banner draft saved. Nothing is public until you publish.", "Kurulum banner'ı taslağı kaydedildi. Yayımlayana kadar hiçbir şey herkese açık olmaz.") + `</p></div>`)
 	}

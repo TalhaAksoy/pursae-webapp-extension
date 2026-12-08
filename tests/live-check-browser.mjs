@@ -65,8 +65,11 @@ try {
   }
   await call('Page.navigate', {url: admin});
   await wait(`!!${q('#pwa-admin-screen')} && !!window.pursaeWebAppLiveCheck`, 'admin page with the live-check module');
-  await evaluate(`${q('.pwa-tabs [value="5"]')}.click(); true`);
-  await wait(`${q('input[name=pwa_step]')}?.value === '5' && !!${q('#pwa-live-check:not([hidden])')}`, 'Publish tab live-check control');
+  // RC.5 moved the live check into the Overview's Diagnostics disclosure (the
+  // rc.4 Publish tab no longer exists). The module itself is still loaded
+  // globally (main.go enqueues it), so the control is the only thing to reach.
+  await evaluate(`(() => { const d = ${q('#pwa-admin-screen details')}; if (d) d.open = true; return true; })()`);
+  await wait(`!!${q('#pwa-live-check:not([hidden])')}`, 'Overview Diagnostics live-check control');
 
   const origin = await evaluate('location.origin');
   const before = requests.length;

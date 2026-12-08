@@ -80,6 +80,10 @@
   const setAddStatus = (text, error) => {
     addStatus.textContent = text;
     addStatus.classList.toggle('pwa-media-error', !!error);
+    // S4: a refused add is never silent. The message is repeated in the visible
+    // editor status line, and a group mismatch points at the (now visible) group
+    // control instead of leaving a dead end whose advice cannot be followed.
+    if (text && error) setStatus(text, true);
   };
 
   // ---- state ----------------------------------------------------------------
@@ -2113,7 +2117,11 @@
     const limit = group === 'mobile' ? limits.mobile : limits.desktop;
     const warning = L.displayWarning(total, limits.displayTotal || 8);
     if (existing.length >= limit) { setAddStatus(S('add_group_full'), true); return false; }
-    if (existing.length && !L.sameRatio(existing[0], meta)) { setAddStatus(S('add_group_ratio'), true); return false; }
+    if (existing.length && !L.sameRatio(existing[0], meta)) {
+      setAddStatus(S('add_group_ratio'), true);
+      if (groupSelect) groupSelect.focus();
+      return false;
+    }
     setAddStatus(warning ? S('display_warning') : '');
     return true;
   }

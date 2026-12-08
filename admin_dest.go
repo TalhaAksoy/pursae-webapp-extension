@@ -62,6 +62,44 @@ type destOutcome struct {
 	landingSaved    bool
 	qrSaved         bool
 	promotionSaved  bool
+
+	// baseRevision/baseStudioRevision are the stored revisions this request
+	// started from. stillCurrent compares them with a fresh read immediately
+	// before a write, so a request that overlapped another writer aborts instead
+	// of overwriting it. See stillCurrent for what this guard can and cannot do.
+	baseRevision       string
+	baseStudioRevision string
+}
+
+// stillCurrent re-reads both stored options and reports whether they still carry
+// the revisions this request started from.
+//
+// The host has no compare-and-swap: an option write is last-write-wins, so this is
+// the narrowest guard a plugin can build. It closes the window where two
+// overlapping requests both read the state before either wrote it (the second
+// would otherwise overwrite the first silently). It is NOT transactional: a write
+// that lands between this read and the write below still wins. docs/security.md
+// states exactly that, and no test claims otherwise.
+func (o *destOutcome) stillCurrent(writeCore, writeStudio bool, l translator) bool {
+	if writeCore && o.baseRevision != "" {
+		if current, _, err := storedCoreRevision(); err == nil && current == o.baseRevision {
+			return o.studioStillCurrent(writeStudio, l)
+		}
+		o.issues = append(o.issues, l("The saved configuration changed in another tab or session while this request was being saved. Nothing was saved. Reload the page and try again.", "Bu istek kaydedilirken kayıtlı ayarlar başka bir sekmede veya oturumda değişti. Hiçbir şey kaydedilmedi. Sayfayı yenileyip tekrar deneyin."))
+		return false
+	}
+	return o.studioStillCurrent(writeStudio, l)
+}
+
+// studioStillCurrent is the Studio half of stillCurrent.
+func (o *destOutcome) studioStillCurrent(writeStudio bool, l translator) bool {
+	if writeStudio && o.baseStudioRevision != "" {
+		if stored, err := loadStudio(); err == nil && studioRevision(stored) != o.baseStudioRevision {
+			o.issues = append(o.issues, l("The saved Studio settings changed in another tab or session while this request was being saved. Nothing was saved. Reload the page and try again.", "Bu istek kaydedilirken kayıtlı Studio ayarları başka bir sekmede veya oturumda değişti. Hiçbir şey kaydedilmedi. Sayfayı yenileyip tekrar deneyin."))
+			return false
+		}
+	}
+	return true
 }
 
 // setupPanels lists the rc.4 panels a first-run stage actually renders.
@@ -201,6 +239,9 @@ func (o *destOutcome) writeDraft(changedCore, changedStudio bool, l translator) 
 			return false
 		}
 	}
+	if !o.stillCurrent(changedCore, changedStudio, l) {
+		return false
+	}
 	if changedCore {
 		if err := writeOption(settingsKey, o.s); err != nil {
 			o.issues = append(o.issues, l("Settings could not be saved. Check plugin permissions and storage.", "Ayarlar kaydedilemedi. Eklenti izinlerini ve depolamayı kontrol edin."))
@@ -256,6 +297,10 @@ func (o *destOutcome) publishNow(form map[string]string, l translator) {
 	}
 	if generated.Fallback {
 		o.notice("info", l("The QR code encodes the website home because the download page is disabled or not published.", "İndirme sayfası kapalı veya yayımlanmamış olduğu için QR kod web sitesi ana sayfasını kodluyor."))
+	}
+	if !o.stillCurrent(true, pendingStudio || st.Live != nil, l) {
+		o.publishFailed = true
+		return
 	}
 	next := s
 	if corePending {
@@ -360,6 +405,7 @@ func handleDestination(s config.State, st studio.State, r wpgo.AdminRequest, fea
 	}
 	o := destOutcome{
 		s: s, st: st, revision: revision, step: defaultStep(target),
+		baseRevision: revision, baseStudioRevision: studioRevision(st),
 		dest: target, feature: targetFeature,
 		designView: st.Draft.Design, landingView: st.Draft.Landing,
 		qrView: st.Draft.QR, promotionView: st.Draft.Promotion,
@@ -510,6 +556,9 @@ func handleDestination(s config.State, st studio.State, r wpgo.AdminRequest, fea
 			return o
 		}
 		if o.s.Live == nil {
+			return o
+		}
+		if !o.stillCurrent(true, o.st.Live != nil || o.st.CoreRev != "", l) {
 			return o
 		}
 		next := o.s

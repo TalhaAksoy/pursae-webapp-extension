@@ -496,8 +496,15 @@ func (u *adminUI) shareEditorMiddle(feature string) {
 func (u *adminUI) shareEditorClose() { u.w(`</aside></div>`) }
 
 // shareScreen dispatches one Share feature screen.
+//
+// The Share landing view (?tab=share with no feature) is the three-row summary
+// and nothing else. A feature screen starts with the segmented sub-switch and
+// never repeats the summary above its own editor (reviewer S2).
 func (u *adminUI) shareScreen(s config.State, st studio.State, v adminRender, feature string) {
-	u.shareRows(s, st, feature)
+	if feature == "" {
+		u.shareRows(s, st, "")
+		return
+	}
 	u.shareSwitch(feature)
 	cycle := u.shareLifecycle(s, st, feature)
 	// An off feature shows the compact summary and one action instead of a wall

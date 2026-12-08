@@ -318,14 +318,41 @@ try {
   ok('publish stores and shows the generated code for the website home');
 
   // ----------------------------------------------------------- exports -----
+  // S1: while the published code equals the draft there is exactly ONE download
+  // group (the draft one), and the published code is one line of status.
+  assert.equal(await page.locator('#pwa-qr-published-download').count(), 0,
+    'the published code repeated the download group although it equals the draft');
+  assert.match((await page.textContent('#pwa-qr-published')).trim(), /Your site shows:/,
+    'the published code is not summarised in one line');
+  const draftSvgFile = await download(page, '#pwa-qr-draft-download-svg', 'qr-home-draft.svg');
+  const draftSvgText = fs.readFileSync(draftSvgFile, 'utf8');
+  assert.ok(!/<script|<foreignObject|onload=|onerror=|href="http/i.test(draftSvgText), 'the downloaded SVG contains a forbidden construction');
+  assert.ok(!draftSvgText.includes('<image'), 'the downloaded SVG contains an image although no logo square is reserved');
+  const draftSvgDecoded = decodeFile(rasterise(draftSvgFile, 512, 'svg'));
+  decoded.push({ label: 'Download SVG (home)', file: path.basename(draftSvgFile), text: draftSvgDecoded });
+  console.log('decode Download SVG (home): ' + draftSvgDecoded);
+  assert.equal(draftSvgDecoded, homeUrl, 'the downloaded SVG does not decode to the published URL');
+  const draftPng512 = await download(page, '#pwa-qr-draft-download-png', 'qr-home-512.png');
+  const draftDims = pngDimensions(draftPng512);
+  assert.deepEqual([draftDims.width, draftDims.height], [512, 512], 'the draft PNG is ' + draftDims.width + 'x' + draftDims.height);
+  assert.equal(decodeFile(draftPng512), homeUrl, 'the 512 px draft PNG does not decode to the published URL');
+  ok('with one download group, the SVG and 512 px PNG decode to the published URL');
+
+  // A draft that no longer matches the published code gets the ONE compact
+  // "Download published code" menu, and its exports still decode to the address
+  // the site actually serves.
+  await setQR(page, { fg: '#0a3d62' });
+  await saveQR(page);
+  await adminStep(page, qrStep);
+  await ensureShareEditor(page, '#pwa-qr-admin');
+  assert.equal(await page.locator('#pwa-qr-published-download').count(), 1,
+    'a differing published code has no single compact download menu');
+  await page.evaluate(() => document.querySelectorAll('#pwa-qr-published-download').forEach(node => { node.open = true; }));
   const svgFile = await download(page, '#pwa-qr-download-svg', 'qr-home.svg');
-  const svgText = fs.readFileSync(svgFile, 'utf8');
-  assert.ok(!/<script|<foreignObject|onload=|onerror=|href="http/i.test(svgText), 'the downloaded SVG contains a forbidden construction');
-  assert.ok(!svgText.includes('<image'), 'the downloaded SVG contains an image although no logo square is reserved');
   const svgDecoded = decodeFile(rasterise(svgFile, 512, 'svg'));
-  decoded.push({ label: 'Download SVG (home)', file: path.basename(svgFile), text: svgDecoded });
-  console.log('decode Download SVG (home): ' + svgDecoded);
-  assert.equal(svgDecoded, homeUrl, 'the downloaded SVG does not decode to the published URL');
+  decoded.push({ label: 'Download published SVG (home)', file: path.basename(svgFile), text: svgDecoded });
+  console.log('decode Download published SVG (home): ' + svgDecoded);
+  assert.equal(svgDecoded, homeUrl, 'the published SVG does not decode to the published URL');
   for (const size of [512, 1024]) {
     await page.selectOption('#pwa-qr-png-size', String(size));
     const pngFile = await download(page, '#pwa-qr-download-png', `qr-home-${size}.png`);
@@ -337,10 +364,11 @@ try {
     console.log(`decode Download PNG ${size} (home): ${pngDecoded}`);
     assert.equal(pngDecoded, homeUrl, `the ${size} px PNG does not decode to the published URL`);
   }
-  ok('the downloaded SVG and 512/1024 px PNG files decode to the published URL');
+  ok('the differing published code is offered in one compact menu; its SVG and 512/1024 px PNG decode to the published URL');
 
   // Copy URL through the clipboard.
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+  await page.evaluate(() => document.querySelectorAll('#pwa-qr-published-download').forEach(node => { node.open = true; }));
   await page.click('#pwa-qr-copy-url');
   await page.waitForTimeout(250);
   const clipboard = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
@@ -370,7 +398,12 @@ try {
   assert.ok(!logoIsland.svg.includes('<image'), 'the stored SVG embeds an image; the icon may only be drawn at export time');
   const logoBox = await page.locator('#pwa-qr-published').count();
   assert.equal(logoBox, 1, 'the published panel is missing after the logo publish');
-  const logoSvg = await download(page, '#pwa-qr-download-svg', 'qr-logo.svg');
+  // The published code equals the draft again after the publish (same colours,
+  // level and URL), so the single draft group is what downloads it. The stored
+  // export size is 1024 from the save above, which the PNG below proves.
+  assert.equal(await page.locator('#pwa-qr-published-download').count(), 0,
+    'the published code repeated the download group although it equals the draft');
+  const logoSvg = await download(page, '#pwa-qr-draft-download-svg', 'qr-logo.svg');
   const logoSvgText = fs.readFileSync(logoSvg, 'utf8');
   assert.ok(/<image[^>]+href="data:image\/png;base64,/.test(logoSvgText), 'the exported SVG does not embed the icon as a data: URI');
   assert.ok(!/href="(?:https?:)?\/\//.test(logoSvgText), 'the exported SVG references a remote URL');
@@ -379,8 +412,7 @@ try {
   decoded.push({ label: 'Download SVG with logo', file: path.basename(logoSvg), text: logoSvgDecoded });
   console.log('decode Download SVG with logo: ' + logoSvgDecoded);
   assert.equal(logoSvgDecoded, homeUrl, 'the exported SVG with the icon does not decode to the published URL');
-  await page.selectOption('#pwa-qr-png-size', '1024');
-  const logoPng = await download(page, '#pwa-qr-download-png', 'qr-logo-1024.png');
+  const logoPng = await download(page, '#pwa-qr-draft-download-png', 'qr-logo-1024.png');
   const logoDims = pngDimensions(logoPng);
   assert.deepEqual([logoDims.width, logoDims.height], [1024, 1024], 'the logo PNG is ' + logoDims.width + 'x' + logoDims.height);
   const logoPngDecoded = decodeFile(logoPng);
@@ -470,13 +502,23 @@ try {
   await ensureShareEditor(page, '#pwa-qr-admin');
   const fallbackIsland = await publishedData(page);
   assert.equal(fallbackIsland.url, homeUrl, 'the fallback code does not encode the website home: ' + fallbackIsland.url);
-  await page.selectOption('#pwa-qr-png-size', '512');
-  const fallbackPng = await download(page, '#pwa-qr-download-png', 'qr-fallback-home-512.png');
+  // HARDENING: the fallback code equals the draft code, so the single draft group
+  // downloads it (the stored export size is what the PNG uses).
+  if (await page.locator('#pwa-qr-published-download').count()) {
+    await page.evaluate(() => document.querySelectorAll('#pwa-qr-published-download').forEach(node => { node.open = true; }));
+  }
+  const fallbackButton = (await page.locator('#pwa-qr-published-download #pwa-qr-download-png').count())
+    ? '#pwa-qr-published-download #pwa-qr-download-png'
+    : '#pwa-qr-draft-download-png';
+  const fallbackPng = await download(page, fallbackButton, 'qr-fallback-home.png');
   const fallbackDecoded = decodeFile(fallbackPng);
-  decoded.push({ label: 'Download PNG 512 (landing disabled → home)', file: path.basename(fallbackPng), text: fallbackDecoded });
-  console.log('decode fallback PNG 512: ' + fallbackDecoded);
+  decoded.push({ label: 'Download PNG (landing disabled → home)', file: path.basename(fallbackPng), text: fallbackDecoded });
+  console.log('decode fallback PNG: ' + fallbackDecoded);
   assert.equal(fallbackDecoded, homeUrl, 'the fallback PNG does not decode to the website home');
-  assert.ok((await page.textContent('#pwa-qr-published')).includes('points at the website home'), 'the published panel lost the fallback warning');
+  // S1: the published block is one line of status plus the separate fallback
+  // warning; the warning must still be visible on the tab.
+  assert.ok((await page.textContent('#pwa-qr-admin')).includes('points at the website home'), 'the published panel lost the fallback warning');
+  assert.ok((await page.textContent('#pwa-qr-published')).includes(homeUrl), 'the published line does not state the encoded address');
   cacheFlush();
   await page.goto(homeUrl, { waitUntil: 'networkidle' });
   assert.equal(await page.locator('.pwa-landing__qr').count(), 0, 'a notice-worthy fallback still rendered a landing QR slot');

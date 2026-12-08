@@ -1,0 +1,109 @@
+# Continuous integration (RC.5 §18 H).
+#
+# Triggers: push and pull_request only. Nothing here publishes a release, tags a
+# commit, uploads a package as an artifact or touches a real signing key: the
+# package job generates a DISPOSABLE key inside the job and verifies the package
+# it just built with it. Every action is pinned to a commit SHA.
+#
+# The jobs run the same commands a developer runs locally (`make lint test`,
+# `make build`, `make package`, `make verify`, `make verify-reproducibility`),
+# after `scripts/ci-sdk.sh` obtains the pinned Pursae SDK exactly like
+# `make bootstrap` does.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: "1.27.4"
+  NODE_VERSION: "24"
+  PURSAE_REF: v0.6.6
+  PURSAE_COMMIT: 869ab73a0e28bd1f41cf3357fcf4761d766ea4d4
+  PURSAE_REPO: https://github.com/pursae/pursae.git
+
+jobs:
+  unit:
+    name: gofmt, vet, unit tests, node
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          check-latest: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Pinned Pursae SDK and CLI
+        run: bash scripts/ci-sdk.sh
+      - name: gofmt and vet
+        run: make lint GO=go NODE=node
+      - name: Go tests (race detector)
+        run: go test -race ./...
+      - name: Node syntax checks
+        run: |
+          for file in assets/js/*.js tests/*.mjs tests/release/*.mjs; do node --check "$file"; done
+          for file in scripts/*.sh tests/release/*.sh; do bash -n "$file"; done
+      - name: Node unit tests
+        run: node --test tests/*.test.mjs
+
+  build:
+    name: wasm build, package with a disposable key, verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          check-latest: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Pinned Pursae SDK and CLI
+        run: bash scripts/ci-sdk.sh
+      - name: Build plugin.wasm
+        run: make build GO=go NODE=node
+      - name: Generate a disposable signing key inside the job
+        run: |
+          key_prefix="$RUNNER_TEMP/disposable-signing-key"
+          ./.tools/bin/pursae plugin keygen -out "$key_prefix" -comment "ci disposable key, not a release key"
+          test -f "$key_prefix.key" && test -f "$key_prefix.pub"
+          echo "SIGNING_KEY=$key_prefix.key" >> "$GITHUB_ENV"
+          echo "PUBLIC_KEY=$key_prefix.pub" >> "$GITHUB_ENV"
+      - name: Package and verify
+        run: |
+          make package GO=go NODE=node SIGNING_KEY="$SIGNING_KEY"
+          make verify GO=go NODE=node PUBLIC_KEY="$PUBLIC_KEY"
+          ./.tools/bin/pursae plugin verify -pub "$PUBLIC_KEY" dist/pursae-web-app-*.zip
+      # No artifact upload and no release step: the signed ZIP exists only in this
+      # job's workspace and is discarded with the runner.
+      - name: Report the built package (never uploaded)
+        run: sha256sum dist/pursae-web-app-*.zip || true
+
+  reproducible:
+    name: reproducible wasm (two independent builds)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          check-latest: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Pinned Pursae SDK and CLI
+        run: bash scripts/ci-sdk.sh
+      - name: Build twice and compare
+        run: make verify-reproducibility GO=go NODE=node

@@ -2,6 +2,63 @@
 
 ## Unreleased
 
+### RC.5 — product experience overhaul (S1–S5, §18 E–H)
+
+- **Five destinations instead of eleven grouped sections.** Overview · App ·
+  Screenshots · Installation · Share & Promote, one global action bar
+  (`Save draft` / `Publish changes` with a review sheet), a three-stage first-run
+  flow, and one shared **Site Preview** that renders the draft component into your
+  real page in memory (never stored, never served). Every historical
+  `?step=`/`?tab=`/`?section=` value still lands on the destination that owns it.
+  See `docs/studio/rc5-ux-blueprint.md`, `docs/studio/rc5-harness-map.md` and the
+  rewritten `docs/guides/`.
+- **Screenshots destination** with a gallery (manifest order, keyboard reorder,
+  per-card web.dev problems), **Capture from my website** through the browser's
+  own share prompt (Element/Region/plain-tab ladder, credentialless visitor view,
+  area selection) and a focused design editor whose one primary is **Use in my
+  app** (export → upload → add, with a retry that resumes). Capture delivers CSS
+  pixels only; modes 2/3 are unit-tested only (`docs/release/known-limitations.md`).
+- **QR code:** the published code is one line of status; a second download group
+  appears only when the published pattern differs from the draft (one compact
+  menu). A third destination, **Another page on my site**, adds
+  `qr.target = "page"` and `qr.page_path`; the server refuses to encode an invalid
+  path and the browser verifies the address (200, no redirect) before that form
+  may publish. rc.4 rollback behaviour is pinned by a frozen compatibility test.
+- **Install banner:** every **Try it** button now leaves a visible result inside
+  the framed page — Details/Install show the real designed install window over the
+  page (labelled as a simulation), Dismiss shows a note, Manual steps expands the
+  banner's own block. A click inside the frame can never open a real prompt from
+  the admin.
+- **Share & Promote** shows the three-row summary only on its landing view; a
+  feature screen starts with the sub-switch and everything sits in the same card
+  padding as the other destinations. The deep-link focus no longer paints a blue
+  outline around a whole section.
+- **Screenshot editor add-to-draft:** the target group is a visible control and a
+  refused add is reported in the visible status line (the refusal used to be
+  rendered outside the focused workspace, so the button looked dead).
+- **Concurrent editing (§18 E).** Stale-revision refusal stays, and a write-time
+  re-read now refuses a save whose revisions changed while the request was
+  running. This narrows the lost-update window; it is **not** compare-and-swap
+  (`docs/security.md`). `concurrency_test.go` covers two tabs, two
+  administrators, simultaneous requests, core+Studio saves, publication during a
+  media upload/screenshot export, and unpublish during a save.
+- **Browser installation (§18 F).** Manual guidance is capability-first (installed
+  state, native share sheet) before the user agent, with wording for iOS Safari,
+  Android Chrome, Samsung Internet, Firefox, Edge and in-app browsers; tests cover
+  user activation, a consumed prompt, several entry points, honest
+  already-installed detection and the custom dialog not blocking the native path.
+- **Maintainability (§18 G).** Dead code from the redesign removed: the phase-6
+  per-stage promotion preview (and its duplicate payload attribute and extra
+  `renderer.js` request), the unused Share summary, and the CSS of the replaced
+  rc.4 layouts. `landing.css` shrank by ~1.3 KB accordingly.
+- **Documentation and CI (§18 H).** User guides rewritten for the new UI; a new
+  documentation link checker (`tests/link-check.test.mjs`); the capture/preview
+  security review, the capture ladder per browser and the keyboard alternatives
+  documented; `.github/workflows/ci.yml` pins action SHAs and runs the Go/Node
+  suites, a wasm build, a package signed with a **disposable in-job key**,
+  `plugin verify` and the reproducibility check; `scripts/run-studio-evidence.sh`
+  now runs every RC.5 harness plus the regression audit on both Pursae versions.
+
 - **Publication consistency (RC.5 §18 A/B).** A publish is two `UpdateOption` writes and the SDK has no multi-option transaction, so the Studio option now records the core publication it was published with (`core_rev`, a sha256 of the canonical core `Live` value; the core state itself is unchanged and rc.2/rc.4 compatibility tests keep passing). Every public Studio surface — the head island, the inline promotion slot, the landing page, the QR code and their stylesheets — renders only when the core publication exists, still validates and matches the binding; otherwise it renders exactly as if the module were off. So a publish whose second write failed, and an unpublish whose Studio clear failed, can no longer serve Studio content. A missing binding (rc.4 upgrade, or an rc.4 rewrite on rollback) is accepted while a valid core publication exists. The admin reports an incomplete publication and offers an idempotent **Retry Studio publication** action that never touches the core state (with the core withdrawn it clears the leftover Studio copy); a plain re-publish heals it too, and every publish with a live Studio copy rewrites it from the current draft so stale data cannot reappear.
 - **The QR artifact is regenerated by every publish (RC.5 §18 D).** A core-only publish, or a publish whose form did not change, used to leave a code that still encoded the old site address; an unchanged form is now a real no-op only while the artifact matches what the current settings produce.
 - **The landing destination of a QR code is verified in the administrator's browser (RC.5 §18 D).** The plugin holds no `posts:read`, so the server can only check that the stored path is a valid same-site path (and still falls back to the site home when the landing module is off or invalid). The Publish tab's live check now follows the encoded address, requires a normal 200 answer, requires the final address after redirects to equal the expected one, and requires the landing component marker; each failure names the exact state and blocks that tab's publish control until it passes. The QR tab states the exact address and where it can be verified. The block is a UI guard, not server enforcement (`docs/security.md`).

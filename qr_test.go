@@ -41,6 +41,7 @@ func TestQRTargetURL(t *testing.T) {
 		target   string
 		site     string
 		landing  studio.Landing
+		pagePath string
 		want     string
 		fallback bool
 		wantErr  bool
@@ -90,6 +91,36 @@ func TestQRTargetURL(t *testing.T) {
 			landing: studio.Landing{Enabled: true, Template: "minimal", Path: "/uygulama test/"},
 			want:    "https://example.test/uygulama%20test/",
 		},
+		{
+			name: "another page on the site", target: "page", site: "https://example.test",
+			pagePath: "/contact/", want: "https://example.test/contact/",
+		},
+		{
+			name: "another page under a subdirectory", target: "page", site: "https://example.test/sub",
+			pagePath: "/sub/contact/", want: "https://example.test/sub/contact/",
+		},
+		{
+			name: "another page that is the home page", target: "page", site: "https://example.test",
+			pagePath: "/", want: "https://example.test/",
+		},
+		{
+			name: "space is percent-encoded", target: "page", site: "https://example.test",
+			pagePath: "/iletisim formu/", want: "https://example.test/iletisim%20formu/",
+		},
+		{
+			// An invalid page path is an ERROR, never a silent fallback to home:
+			// the server must not write a code for an address it cannot vouch for.
+			name: "empty page path", target: "page", site: "https://example.test", pagePath: "", wantErr: true,
+		},
+		{
+			name: "absolute page path", target: "page", site: "https://example.test", pagePath: "https://evil.test/x", wantErr: true,
+		},
+		{
+			name: "page path with traversal", target: "page", site: "https://example.test", pagePath: "/a/../b/", wantErr: true,
+		},
+		{
+			name: "page path with a host-looking prefix", target: "page", site: "https://example.test", pagePath: "//evil.test/x", wantErr: true,
+		},
 		{name: "no scheme", target: "home", site: "example.test", wantErr: true},
 		{name: "userinfo", target: "home", site: "https://user@example.test", wantErr: true},
 		{name: "javascript scheme", target: "home", site: "javascript:alert(1)", wantErr: true},
@@ -99,7 +130,10 @@ func TestQRTargetURL(t *testing.T) {
 	for _, c := range cases {
 		sections := studio.DefaultSections()
 		sections.Landing = c.landing
-		got, fallback, err := qrTargetURL(c.target, sections, c.site)
+		sections.QR = studio.DefaultSections().QR
+		sections.QR.Target = c.target
+		sections.QR.PagePath = c.pagePath
+		got, fallback, err := qrTargetURL(sections.QR, sections, c.site)
 		if c.wantErr {
 			if err == nil {
 				t.Fatalf("%s: expected an error, got %q", c.name, got)
@@ -568,13 +602,21 @@ func TestAdminQRTabRendersPreviewAndPublishedPanel(t *testing.T) {
 		`id="pwa-qr-contrast"`, `data-pwa-qr-preview="draft"`,
 		"Draft — not on your site yet", `id="pwa-qr-draft-data"`,
 		`id="pwa-qr-draft-download-png"`, `id="pwa-qr-draft-download-svg"`,
-		`id="pwa-qr-data"`, `id="pwa-qr-download-svg"`, `id="pwa-qr-download-png"`,
-		`id="pwa-qr-png-size"`, `id="pwa-qr-copy-url"`, `id="pwa-qr-copy-image"`,
-		`id="pwa-qr-shortcode"`, "[pursae_web_app_qr]",
+		`id="pwa-qr-data"`, `id="pwa-qr-shortcode"`, "[pursae_web_app_qr]",
 	} {
 		if !strings.Contains(markup, want) {
 			t.Fatalf("QR tab missing %q", want)
 		}
+	}
+	// S1: the published code is ONE line of status. Because the published code
+	// here equals the draft, there must be no second download group at all.
+	for _, unwanted := range []string{`id="pwa-qr-download-svg"`, `id="pwa-qr-download-png"`, `id="pwa-qr-png-size"`, `id="pwa-qr-copy-url"`, `id="pwa-qr-copy-image"`} {
+		if strings.Contains(markup, unwanted) {
+			t.Fatalf("the published code repeats the draft download group: %q", unwanted)
+		}
+	}
+	if !strings.Contains(markup, "Your site shows:") {
+		t.Fatal("the published code is not summarised in one line")
 	}
 	// The draft preview is a real generated code for the draft settings.
 	if !strings.Contains(markup, `class="pwa-qr-draft"`) {
@@ -741,5 +783,118 @@ func TestQRTabExplainsTheLandingDestinationCheck(t *testing.T) {
 	}
 	if strings.Contains(markup, "https://example.test/app/") {
 		t.Fatal("a disabled landing page was presented as a destination")
+	}
+}
+
+// S1: the published code is one line of status; a second download group appears
+// ONLY when the published pattern differs from the draft, and then it is a single
+// compact "Download published code" menu.
+func TestQRPublishedCodeIsOneLineUnlessItDiffers(t *testing.T) {
+	render := func(t *testing.T, draft studio.QR, liveQR studio.QR) string {
+		t.Helper()
+		h := wpgotest.New(t)
+		h.SetOption("home", "https://example.test")
+		raw, _ := json.Marshal(publishedCore(t))
+		h.SetOption(settingsKey, json.RawMessage(raw))
+		st := studio.Defaults()
+		st.Draft.QR = draft
+		generated, err := generateQR(studio.Sections{QR: liveQR}, "https://example.test")
+		if err != nil {
+			t.Fatal(err)
+		}
+		liveQR.Generated = generated
+		st.Live = &studio.Sections{QR: liveQR}
+		seedStudio(t, h, st)
+		return admin(wpgo.Context{}, wpgo.AdminRequest{User: &wpgo.User{Caps: []string{"manage_options"}}, Query: map[string]string{"step": strconvItoa(qrStep)}}).HTML
+	}
+	base := studio.QR{Enabled: true, Target: "home", Level: "M", FG: "#000000", BG: "#ffffff", Size: 512, Margin: 4}
+
+	// Same settings: exactly one download group (the draft one).
+	markup := render(t, base, base)
+	if strings.Contains(markup, `id="pwa-qr-published-download"`) || strings.Contains(markup, `id="pwa-qr-download-svg"`) {
+		t.Fatal("the published code repeated the download buttons although it equals the draft")
+	}
+	if !strings.Contains(markup, "Your site shows:") || !strings.Contains(markup, "https://example.test/") {
+		t.Fatal("the published code is not stated in one line")
+	}
+	if !strings.Contains(markup, `id="pwa-qr-draft-download-png"`) {
+		t.Fatal("the draft download group is missing")
+	}
+
+	// A draft that no longer matches the published code: one compact menu.
+	draft := base
+	draft.FG = "#123a6b"
+	markup = render(t, draft, base)
+	if !strings.Contains(markup, `id="pwa-qr-published-download"`) || !strings.Contains(markup, "Download published code") {
+		t.Fatal("a differing published code has no single compact download menu")
+	}
+	for _, want := range []string{`id="pwa-qr-download-svg"`, `id="pwa-qr-download-png"`, `id="pwa-qr-png-size"`, `id="pwa-qr-copy-url"`} {
+		if !strings.Contains(markup, want) {
+			t.Fatalf("the published download menu is missing %q", want)
+		}
+	}
+	if strings.Count(markup, "Download PNG") > 2 {
+		t.Fatalf("the published code added a second full download group: %d Download PNG labels", strings.Count(markup, "Download PNG"))
+	}
+}
+
+// S5: "Another page on my site" encodes the stored same-site path, and an
+// invalid path is rejected instead of falling back to a different address.
+func TestQRPageTargetEncodesOnlyAValidatedPath(t *testing.T) {
+	h := wpgotest.New(t)
+	h.SetOption("home", "https://example.test")
+	raw, _ := json.Marshal(publishedCore(t))
+	h.SetOption(settingsKey, json.RawMessage(raw))
+
+	// The form reads the new field, so a save stores it.
+	form := formQR(map[string]string{"qr_enabled": "1", "qr_target": "page", "qr_page_path": "/contact/", "qr_level": "M", "qr_size": "512", "qr_margin": "4", "qr_fg": "#000000", "qr_bg": "#ffffff"}, studio.DefaultSections().QR)
+	if form.Target != "page" || form.PagePath != "/contact/" {
+		t.Fatalf("the page target was not parsed: %+v", form)
+	}
+	sections := studio.DefaultSections()
+	sections.QR = form
+	generated, err := generateQR(sections, "https://example.test")
+	if err != nil {
+		t.Fatalf("generateQR: %v", err)
+	}
+	if generated.URL != "https://example.test/contact/" || generated.Fallback {
+		t.Fatalf("the page target encoded %q (fallback %v)", generated.URL, generated.Fallback)
+	}
+	if err := qr.Verify(generated.SVG, generated.URL, qr.M); err != nil {
+		t.Fatalf("the page code does not decode to its own URL: %v", err)
+	}
+
+	// An invalid path is a validation error and no code is generated at all.
+	for _, path := range []string{"", "/a/../b/", "https://evil.test/x", "//evil.test/x", "contact/", "/" + strings.Repeat("a", 400) + "/"} {
+		sections.QR.PagePath = path
+		if errs := studio.ValidateQR(sections.QR, "https://example.test"); len(errs) == 0 {
+			t.Fatalf("an invalid page path %q passed validation", path)
+		}
+		if errs := studio.ValidateQR(sections.QR, "https://example.test"); errs[0].Field != "qr.page_path" {
+			t.Fatalf("the page path error is reported on %q", errs[0].Field)
+		}
+		if _, err := generateQR(sections, "https://example.test"); err == nil {
+			t.Fatalf("the generator encoded an invalid page path %q", path)
+		}
+	}
+
+	// The tab renders the third destination with a page picker and the path field.
+	st := studio.Defaults()
+	st.Draft.QR = studio.QR{Enabled: true, Target: "page", PagePath: "/contact/", Level: "M", FG: "#000000", BG: "#ffffff", Size: 256, Margin: 4}
+	seedStudio(t, h, st)
+	markup := admin(wpgo.Context{}, wpgo.AdminRequest{User: &wpgo.User{Caps: []string{"manage_options"}}, Query: map[string]string{"step": strconvItoa(qrStep)}}).HTML
+	for _, want := range []string{
+		`name="qr_target" value="page"`, `name="qr_page_path"`, `value="/contact/"`,
+		`data-pwa-qr-target-page`, "Another page on my site",
+		"https://example.test/contact/",
+	} {
+		if !strings.Contains(markup, want) {
+			t.Fatalf("the page destination is missing %q", want)
+		}
+	}
+	// The stored page target must be the checked radio (not "My website").
+	index := strings.Index(markup, `name="qr_target" value="page"`)
+	if index < 0 || !strings.Contains(markup[index:index+80], `checked>`) {
+		t.Fatal("the stored page target is not the checked destination")
 	}
 }

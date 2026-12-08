@@ -56,7 +56,7 @@ func TestPromotionTabRendersControlsAndPreviews(t *testing.T) {
 	markup := page.HTML
 	for _, want := range []string{
 		`id="pwa-promotion-admin"`,
-		`data-pwa-promotion-payload="`,
+		`data-pwa-preview-payload="`,
 		`name="promotion_enabled"`,
 		`name="promotion_placement" value="top"`,
 		`name="promotion_placement" value="bottom"`,
@@ -95,9 +95,13 @@ func TestPromotionTabRendersControlsAndPreviews(t *testing.T) {
 	if !strings.Contains(markup, `id="panel-promotion"`) {
 		t.Fatal("the install banner panel is missing its anchor")
 	}
-	// The payload carries the DRAFT promotion and the shared app/design model.
+	// The Site Preview payload carries the DRAFT promotion and the shared
+	// app/design model (the phase-6 duplicate attribute was dead code).
 	if !strings.Contains(markup, `&#34;message&#34;:&#34;A calm invitation&#34;`) {
-		t.Fatalf("promotion payload is missing the draft message: %s", markup[strings.Index(markup, "data-pwa-promotion-payload"):][:300])
+		t.Fatalf("the Site Preview payload is missing the draft message")
+	}
+	if strings.Contains(markup, "data-pwa-promotion-payload") {
+		t.Fatal("the dead phase-6 payload attribute is still rendered")
 	}
 	// The tab itself never writes: the stored value is unchanged after a GET.
 	if got := storedStudio(t, h); got.Draft.Promotion.Placement != "bottom" || got.Live != nil {

@@ -242,7 +242,11 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 	if dest < 0 || dest >= len(destinations) {
 		dest, step, feature = parseDestination(map[string]string{"step": strconv.Itoa(v.Step)})
 	}
-	if feature == "" {
+	// An empty feature is meaningful for Share & Promote: it is that
+	// destination's landing view (the three-row summary). The fallback exists only
+	// so a request that names no feature for a destination that cannot render
+	// without one still lands somewhere usable.
+	if feature == "" && len(destinations[dest].Features) == 0 {
 		feature = parseFeature(dest, nil)
 	}
 	setup := s.Identity == ""
@@ -340,9 +344,17 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		// anchor lives inside it, so every historical deep link still lands here.
 		u.installation(c, st, v.Design, v.FieldIssues, v.Warnings)
 	case dest == 4:
-		u.w(`<div id="` + panelAnchor(featureStep(feature)) + `" tabindex="-1">`)
+		// Share & Promote renders inside the same card surface as every other
+		// destination, so the sub-switch, the purpose line, the facts row and the
+		// editor all share one padding edge (reviewer S2). The anchor keeps the
+		// historical #panel-<feature> deep link.
+		shareAnchor := featureStep(feature)
+		if shareAnchor == 0 {
+			shareAnchor = step // the Share landing view keeps the destination anchor
+		}
+		u.w(`<section class="pwa-panel pwa-share-panel" id="` + panelAnchor(shareAnchor) + `" tabindex="-1">`)
 		u.shareScreen(s, st, v, feature)
-		u.w(`</div>`)
+		u.w(`</section>`)
 	}
 	u.w(`</div></div>`)
 	return u.String()
@@ -363,14 +375,17 @@ func (u *adminUI) screenshots(c config.Config) {
 // one anonymous same-origin GET, and the answer blocks the QR "landing" publish
 // control here.
 type liveCheckLanding struct {
-	// URL is the absolute address the QR code encodes for the landing target.
+	// URL is the absolute address the QR code encodes for the destination.
 	URL string `json:"url"`
 	// Marker is an attribute the landing component always renders, so a page
-	// that answers 200 but does not contain the component is distinguishable.
-	Marker string `json:"marker"`
+	// that answers 200 but does not contain the component is distinguishable. It
+	// is empty for the "page" target, which only has to answer normally.
+	Marker string `json:"marker,omitempty"`
 	// Scope is "published" when the live QR code already encodes this address and
 	// "draft" when the next publish would.
 	Scope string `json:"scope"`
+	// Target is "landing" or "page" (RC.5 S5).
+	Target string `json:"target,omitempty"`
 }
 
 // liveCheck is the Publish-tab snapshot for the browser-only live check: the
@@ -414,31 +429,48 @@ func liveCheckFor(published *config.Config, st studio.State, site string) (liveC
 	return check, true
 }
 
-// landingCheckTarget resolves the address the QR "landing" target encodes: the
-// draft's destination when the next publish would encode one (that is what the
-// administrator is about to publish), otherwise the published one.
+// landingCheckTarget resolves the address the QR "landing" or "page" target
+// encodes: the draft's destination when the next publish would encode one (that
+// is what the administrator is about to publish), otherwise the published one.
 func landingCheckTarget(st studio.State, site string) (liveCheckLanding, bool) {
-	landingURL := func(s *studio.Sections) string {
-		if s == nil || !s.QR.Enabled || s.QR.Target != "landing" || !s.Landing.Enabled {
-			return ""
+	destinationURL := func(s *studio.Sections) (liveCheckLanding, bool) {
+		if s == nil || !s.QR.Enabled {
+			return liveCheckLanding{}, false
 		}
-		if len(studio.ValidateLanding(s.Landing, site)) > 0 {
-			return ""
+		switch s.QR.Target {
+		case "landing":
+			if !s.Landing.Enabled || len(studio.ValidateLanding(s.Landing, site)) > 0 {
+				return liveCheckLanding{}, false
+			}
+			target, err := qrAbsoluteURL(site, s.Landing.Path)
+			if err != nil {
+				return liveCheckLanding{}, false
+			}
+			return liveCheckLanding{URL: target, Marker: landingMarker, Target: "landing"}, true
+		case "page":
+			if !studio.ValidQRPagePath(s.QR.PagePath) {
+				return liveCheckLanding{}, false
+			}
+			target, err := qrAbsoluteURL(site, s.QR.PagePath)
+			if err != nil {
+				return liveCheckLanding{}, false
+			}
+			return liveCheckLanding{URL: target, Target: "page"}, true
 		}
-		target, err := qrAbsoluteURL(site, s.Landing.Path)
-		if err != nil {
-			return ""
-		}
-		return target
+		return liveCheckLanding{}, false
 	}
-	draft, live := landingURL(&st.Draft), landingURL(st.Live)
+	draft, draftOK := destinationURL(&st.Draft)
+	live, liveOK := destinationURL(st.Live)
 	switch {
-	case draft != "" && draft == live:
-		return liveCheckLanding{URL: draft, Marker: landingMarker, Scope: "published"}, true
-	case draft != "":
-		return liveCheckLanding{URL: draft, Marker: landingMarker, Scope: "draft"}, true
-	case live != "":
-		return liveCheckLanding{URL: live, Marker: landingMarker, Scope: "published"}, true
+	case draftOK && liveOK && draft == live:
+		draft.Scope = "published"
+		return draft, true
+	case draftOK:
+		draft.Scope = "draft"
+		return draft, true
+	case liveOK:
+		live.Scope = "published"
+		return live, true
 	}
 	return liveCheckLanding{}, false
 }

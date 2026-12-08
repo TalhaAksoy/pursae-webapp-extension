@@ -7,6 +7,11 @@
 #       fixture trusts PUBLIC_KEY; PURSAE_DEV_UNSIGNED is never set) and run:
 #         * every Studio harness (tests/studio/run-phase2..7.sh) in its own
 #           disposable fixture, each writing to OUTDIR/phase<N>/;
+#         * every RC.5 harness (tests/studio/run-rc5-p3.sh for the shell and
+#           Installation, run-rc5-p4.sh for Screenshots, run-rc5-p5.sh for
+#           Share & Promote) in its own disposable fixture, plus the rc.3
+#           regression audit (tests/release/regression-rc4.sh), each writing
+#           its own log and result sidecar;
 #         * the rc.2 harnesses on a published fixture: live.py (standard,
 #           --stale, --withdraw-only), browser.mjs, live-check-browser.mjs,
 #           release/axe.mjs and admin-visual.mjs;
@@ -171,6 +176,27 @@ for phase in 2 3 4 5 6 7; do
     failed+=("phase$phase")
   fi
 done
+
+# ------------------------------------------------ RC.5 harnesses (own fixtures)
+# Each runner starts a fresh disposable fixture: the shell harness needs a
+# first-run site, the Screenshots harness publishes by itself, and the Share
+# harness needs an unpublished first run.
+rc5_runner() {
+  local name=$1 script=$2 port=$3 pgport=$4
+  echo "run-studio-evidence: $name"
+  if ! PWA_PORT="$port" PWA_PGPORT="$pgport" EVIDENCE_DIR="$out/$name" \
+    EVIDENCE_NOTE="$name on $package_kind" \
+    bash "$root/scripts/run-evidence.sh" "$name" \
+    env PWA_PORT="$port" PWA_PGPORT="$pgport" bash "$script"; then
+    fail=$((fail + 1))
+    failed+=("$name")
+  fi
+}
+
+rc5_runner rc5-p3 "$root/tests/studio/run-rc5-p3.sh" 19221 57221
+rc5_runner rc5-p4 "$root/tests/studio/run-rc5-p4.sh" 19222 57222
+rc5_runner rc5-p5 "$root/tests/studio/run-rc5-p5.sh" 19223 57223
+rc5_runner regression-audit "$root/tests/release/regression-rc4.sh" 19224 57224
 
 # ------------------------------------------------- rc.2 harnesses (published) --
 echo "run-studio-evidence: rc.2 harnesses on a published fixture"

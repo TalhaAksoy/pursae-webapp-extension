@@ -284,21 +284,28 @@
   const LANDING_STEP = 8; // landingStep in admin_landing.go
   let landingVerdict = null;
 
+  // RC.5 S5: the same browser check also covers the QR "page" target. That page
+  // has no component of its own, so only the response and the final address are
+  // required; the landing target additionally has to contain the landing marker.
   async function verifyLanding(target, signal, violations) {
     if (!target || typeof target !== 'object') return null;
     const expected = publicURL(target.url);
+    const plain = target.target === 'page';
+    const step = plain ? 9 : LANDING_STEP;
     const where = target.scope === 'draft'
       ? t('the next publish would encode', 'bir sonraki yayın şunu kodlayacak:')
       : t('the published code encodes', 'yayımlanan kod şunu kodluyor:');
     const blocked = t(' Publishing the QR code stays blocked until this is fixed.', ' Bu düzeltilene kadar QR kodunun yayımlanması engellenir.');
-    if (!expected || typeof target.marker !== 'string' || !target.marker) {
-      row('error', t('The landing page address cannot be checked here', 'Açılış sayfası adresi burada kontrol edilemiyor'),
-        t('Reload this screen and check again.', 'Ekranı yenileyip yeniden kontrol edin.') + blocked, review(LANDING_STEP));
+    if (!expected || (!plain && (typeof target.marker !== 'string' || !target.marker))) {
+      row('error', plain
+        ? t('The QR destination cannot be checked here', 'QR hedefi burada kontrol edilemiyor')
+        : t('The landing page address cannot be checked here', 'Açılış sayfası adresi burada kontrol edilemiyor'),
+      t('Reload this screen and check again.', 'Ekranı yenileyip yeniden kontrol edin.') + blocked, review(step));
       return false;
     }
     const result = await request(expected.href, LIMITS.page, signal, 'no-cache', 'follow');
     if (result.failure) {
-      requestFailure(result, violations, t('The landing page could not be loaded', 'Açılış sayfası yüklenemedi'), where + ' ' + expected.href + '.' + blocked);
+      requestFailure(result, violations, plain ? t('The QR destination could not be loaded', 'QR hedefi yüklenemedi') : t('The landing page could not be loaded', 'Açılış sayfası yüklenemedi'), where + ' ' + expected.href + '.' + blocked);
       return false;
     }
     if (result.status !== 200) {
@@ -306,16 +313,22 @@
       const detail = result.status === 404
         ? t('The page returned HTTP 404: it does not exist, is still a draft, or was deleted.', 'Sayfa HTTP 404 döndürdü: sayfa yok, hâlâ taslak ya da silinmiş.')
         : t('The page returned HTTP', 'Sayfa şu HTTP kodunu döndürdü:') + ' ' + result.status + '.';
-      row('error', t('The landing page did not respond normally', 'Açılış sayfası normal yanıt vermedi'),
+      row('error', plain ? t('The QR destination did not respond normally', 'QR hedefi normal yanıt vermedi') : t('The landing page did not respond normally', 'Açılış sayfası normal yanıt vermedi'),
         where + ' ' + expected.href + ' · ' + detail + ' ' + t('Create or publish the page and place the landing shortcode or block on it.', 'Sayfayı oluşturun veya yayımlayın ve açılış sayfası kısa kodunu ya da bloğunu sayfaya yerleştirin.') + blocked, review(LANDING_STEP));
       return false;
     }
     const finalURL = String(result.response && result.response.url ? result.response.url : expected.href);
     if (finalURL !== expected.href) {
       discard(result.response);
-      row('error', t('The landing page redirects to a different address', 'Açılış sayfası farklı bir adrese yönlendiriyor'),
+      row('error', plain ? t('The QR destination redirects to a different address', 'QR hedefi farklı bir adrese yönlendiriyor') : t('The landing page redirects to a different address', 'Açılış sayfası farklı bir adrese yönlendiriyor'),
         where + ' ' + expected.href + t(' · it ends at ', ' · ulaşılan adres: ') + finalURL + '. ' + t('A QR code must encode the address that answers without a redirect. Use the final address as the landing page path, or fix the redirect.', 'QR kod, yönlendirme olmadan yanıt veren adresi kodlamalı. Açılış sayfası yolu olarak son adresi kullanın veya yönlendirmeyi düzeltin.') + blocked, review(LANDING_STEP));
       return false;
+    }
+    if (plain) {
+      discard(result.response);
+      row('ok', t('The QR destination answers normally without a redirect', 'QR hedefi yönlendirme olmadan normal yanıt veriyor'),
+        where + ' ' + expected.href, '');
+      return true;
     }
     let page = '';
     try { page = decoder.decode(result.bytes); } catch { page = ''; }

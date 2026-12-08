@@ -620,3 +620,44 @@ func TestAddScreenshotBatchRejectsStaleCoreRevision(t *testing.T) {
 		t.Fatal("stale batch form rewrote the core state")
 	}
 }
+
+// S4: the focused editor must make both the target group and a refused "Add to
+// draft" visible. Before this fix the group select was `hidden` (so the refusal's
+// own advice — "choose the other group" — could not be followed) and the add
+// status was rendered after the whole workspace layout, outside the visible
+// centre column, so a refused add looked like a dead button.
+func TestEditorTargetGroupAndAddRefusalAreVisible(t *testing.T) {
+	h := wpgotest.New(t)
+	h.SetOption("home", "https://example.test")
+	raw, _ := json.Marshal(publishedCore(t))
+	h.SetOption(settingsKey, json.RawMessage(raw))
+	markup := shotDesignerPage(t, h, shotsStep)
+
+	centre := strings.Index(markup, `id="pwa-shot-centre"`)
+	addStatus := strings.Index(markup, `id="pwa-shot-add-status"`)
+	inspector := strings.Index(markup, `id="pwa-shot-controls"`)
+	if centre < 0 || addStatus < 0 || inspector < 0 {
+		t.Fatalf("the editor shell is incomplete (centre %d, add status %d, inspector %d)", centre, addStatus, inspector)
+	}
+	if !(centre < addStatus && addStatus < inspector) {
+		t.Fatal("the add-to-draft status is not inside the visible centre column")
+	}
+	if !strings.Contains(markup, `id="pwa-shot-add-status" role="status"`) {
+		t.Fatal("the add-to-draft status is not an announced live region")
+	}
+
+	group := strings.Index(markup, `<select id="pwa-shot-group">`)
+	if group < 0 {
+		t.Fatal("the editor target group is hidden or missing")
+	}
+	if strings.Contains(markup[group-40:group], "hidden") {
+		t.Fatal("the editor target group is still hidden")
+	}
+	label := strings.Index(markup, `for="pwa-shot-group"`)
+	if label < 0 {
+		t.Fatal("the target group has no label")
+	}
+	if strings.Contains(markup[label-40:label], "pwa-sr-only") {
+		t.Fatal("the target group label is visually hidden, so the advice cannot be followed")
+	}
+}

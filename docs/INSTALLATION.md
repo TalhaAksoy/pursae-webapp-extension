@@ -159,9 +159,30 @@ records in `docs/release/rc2/` or `release/rc.2/`.
 `tests/release/fixture.sh` and `tests/studio/run-phase*.sh` can install an
 **unsigned** working-tree build on a disposable fixture. That mode requires both
 `PURSAE_ALLOW_UNSIGNED_PLUGINS=1` and the `plugin_allow_unsigned` option, and it
-is only enabled for the fixture they start. `scripts/run-studio-evidence.sh
-PACKAGE PUBLIC_KEY OUTDIR` runs the same harnesses against a signed package
-through the normal signed path; it never signs, tags or pushes.
+is only enabled for the fixture they start.
+
+`scripts/run-studio-evidence.sh` runs the **whole** evidence set against one
+package and writes one log plus a `*.result.json` sidecar per run:
+
+```
+scripts/run-studio-evidence.sh PACKAGE PUBLIC_KEY OUTDIR   # signed package
+scripts/run-studio-evidence.sh --dev OUTDIR                # unsigned dry run
+```
+
+The set is: the Studio phase harnesses (`tests/studio/run-phase2..7.sh`), the
+RC.5 harnesses (`run-rc5-p3.sh` = shell + Installation, `run-rc5-p4.sh` =
+Screenshots + the ported designer harness, `run-rc5-p5.sh` = Share & Promote),
+the rc.3 regression audit (`tests/release/regression-rc4.sh`), the rc.2
+harnesses (`live.py` standard/stale/withdraw, `browser.mjs`,
+`live-check-browser.mjs`, `release/axe.mjs`, `admin-visual.mjs`, `admin-browser.mjs`
+and the subscriber check). Run it once per Pursae version by passing `PURSAE=`:
+
+```
+PURSAE=.tools/bin/pursae-0.6.9 scripts/run-studio-evidence.sh --dev .build/rc5-p6/evidence-dev-069
+PURSAE=.tools/bin/pursae       scripts/run-studio-evidence.sh --dev .build/rc5-p6/evidence-dev-066
+```
+
+It never signs, tags, pushes or publishes; the signing key is never read.
 
 For local tests, run the signed package in a disposable instance; see the
 prerequisites in `tests/live.py` and `tests/browser.mjs`. The reviewed core

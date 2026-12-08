@@ -31,6 +31,7 @@ func formQR(f map[string]string, current studio.QR) studio.QR {
 	q := current
 	q.Enabled = on("qr_enabled")
 	q.Target = get("qr_target")
+	q.PagePath = get("qr_page_path")
 	q.Level = get("qr_level")
 	q.FG = get("qr_fg")
 	q.BG = get("qr_bg")
@@ -197,7 +198,7 @@ func (u *adminUI) qrScreen(s config.State, st studio.State, v adminRender) {
 	u.w(`<h3 class="pwa-block-title">` + u.say("Destination", "Hedef") + `</h3>`)
 	u.w(`<fieldset class="pwa-destination-cards"><legend class="pwa-sr-only">` + u.say("What the QR code opens", "QR kodun açacağı yer") + `</legend>`)
 	// My website.
-	u.w(`<label class="pwa-choice-card"><input type="radio" name="qr_target" value="home"` + isChecked(q.Target != "landing") + `><span class="pwa-choice-text"><strong>` + u.say("My website", "Web sitem") + `</strong><span>` + u.say("Opens your home page.", "Ana sayfanızı açar.") + `</span></span></label>`)
+	u.w(`<label class="pwa-choice-card"><input type="radio" name="qr_target" value="home"` + isChecked(q.Target != "landing" && q.Target != "page") + `><span class="pwa-choice-text"><strong>` + u.say("My website", "Web sitem") + `</strong><span>` + u.say("Opens your home page.", "Ana sayfanızı açar.") + `</span></span></label>`)
 	// My app download page: recommended only when it is verified published.
 	u.w(`<label class="pwa-choice-card"><input type="radio" name="qr_target" value="landing"` + isChecked(q.Target == "landing") + `><span class="pwa-choice-text"><strong>` + u.say("My app download page", "Uygulama indirme sayfam") + ` `)
 	if landingPublished {
@@ -212,7 +213,16 @@ func (u *adminUI) qrScreen(s config.State, st studio.State, v adminRender) {
 		u.w(esc(u.say("The download page is not verified published yet, so visitors may not reach the address this code opens. The fallback is explained below before you download anything.", "İndirme sayfasının yayımlandığı henüz doğrulanmadı, bu yüzden ziyaretçiler bu kodun açtığı adrese ulaşamayabilir. Geri dönüş, indirmeden önce aşağıda açıklanır.")))
 	}
 	u.w(`</span></span></label>`)
+	// Another validated public page on this site (RC.5 spec §14). The stored path
+	// is the same-site path; the page picker only fills it from the
+	// administrator's own pages, and the browser checks the address answers
+	// before a publish is allowed (Publish → Live website check).
+	u.w(`<label class="pwa-choice-card"><input type="radio" name="qr_target" value="page"` + isChecked(q.Target == "page") + `><span class="pwa-choice-text"><strong>` + u.say("Another page on my site", "Sitemdeki başka bir sayfa") + `</strong><span>` + u.say("Opens a page you published on this site.", "Bu sitede yayımladığınız bir sayfayı açar.") + `</span></span></label>`)
 	u.w(`</fieldset>`)
+	u.w(`<div class="pwa-qr-page-target" data-pwa-qr-page-target><label for="pwa_qr_page_path">` + u.say("Page address", "Sayfa adresi") + `</label><input type="text" id="pwa_qr_page_path" name="qr_page_path" inputmode="url" autocomplete="off" spellcheck="false" value="` + esc(q.PagePath) + `" placeholder="/contact/" aria-describedby="help_qr_page_path"><p class="pwa-muted" id="help_qr_page_path">` + u.say("A same-site path that starts with /. Your browser verifies that the page answers normally, without a redirect, before this code can be published.", "\u002f ile başlayan site içi bir yol. Bu kod yayımlanabilmeden önce tarayıcınız sayfanın yönlendirme olmadan normal yanıt verdiğini doğrular.") + `</p><label for="pwa-qr-target-page">` + u.say("Pick one of your pages", "Sayfalarınızdan birini seçin") + `</label><select id="pwa-qr-target-page" data-pwa-qr-target-page><option value="">` + u.say("Loading your pages…", "Sayfalarınız yükleniyor…") + `</option></select><p class="pwa-muted" id="pwa-qr-page-status" role="status" aria-live="polite"></p></div>`)
+	// A stored path that cannot be encoded is reported by Validate (the field
+	// error above) and the preview below says the code was not generated: the
+	// server never falls back to a different address for this target.
 	u.w(`<p class="pwa-muted">` + u.say("The plugin encodes a same-site address only. A code never points at an unpublished page.", "Eklenti yalnızca site içi bir adres kodlar. Kod hiçbir zaman yayımlanmamış bir sayfayı göstermez.") + `</p>`)
 	u.w(`<input type="hidden" name="qr_target" value="home" disabled>`)
 
@@ -287,13 +297,18 @@ func (u *adminUI) qrScreen(s config.State, st studio.State, v adminRender) {
 			Margin: published.Margin, Logo: published.Logo, Icon: icon, Home: published.Home,
 		})
 		u.w(`<script type="application/json" id="pwa-qr-data">` + string(data) + `</script>`)
-		u.w(`<div class="pwa-qr-published" id="pwa-qr-published"><dl class="pwa-summary"><dt>` + u.say("Opens", "Açtığı adres") + `</dt><dd><code class="pwa-qr-url">` + esc(published.URL) + `</code></dd><dt>` + u.say("Level", "Düzey") + `</dt><dd>` + esc(published.Level) + `</dd><dt>` + u.say("Quiet zone", "Sessiz alan") + `</dt><dd>` + strconv.Itoa(published.Margin) + ` ` + u.say("modules", "modül") + `</dd></dl>`)
+		// S1: the published code is a one-line status, not a second download group.
+		// The draft group above is the primary one; a download for the published
+		// code only appears when the published pattern is actually DIFFERENT from
+		// the draft (the generator is deterministic, so comparing the SVG is exact).
+		u.w(`<p class="pwa-qr-published-line" id="pwa-qr-published"><strong>` + u.say("Your site shows:", "Siteniz şunu gösteriyor:") + `</strong> <code class="pwa-qr-url">` + esc(published.URL) + `</code> · ` + u.say("Level", "Düzey") + ` ` + esc(published.Level) + `</p>`)
 		if published.Fallback {
 			u.w(`<p class="pwa-alert pwa-warn" role="status">` + u.say("The published QR code points at the website home because the download page was disabled or not published when it was generated. Publish the download page and the app again to point the code at it.", "Yayımlanan QR kod web sitesi ana sayfasını gösteriyor; oluşturulduğunda indirme sayfası kapalıydı veya yayımlanmamıştı. Kodu ona yöneltmek için indirme sayfasını ve uygulamayı yeniden yayımlayın.") + `</p>`)
 		}
-		u.w(`<div class="pwa-toolbar"><button type="button" class="button" id="pwa-qr-download-svg" hidden>` + u.say("Download SVG", "SVG indir") + `</button><label class="pwa-qr-size-label" for="pwa-qr-png-size">` + u.say("PNG size", "PNG boyutu") + `</label><select id="pwa-qr-png-size">` + qrSizeOptions(published.Size) + `</select><button type="button" class="button" id="pwa-qr-download-png" hidden>` + u.say("Download PNG", "PNG indir") + `</button><button type="button" class="button" id="pwa-qr-copy-url" hidden>` + u.say("Copy link", "Bağlantıyı kopyala") + `</button><button type="button" class="button" id="pwa-qr-copy-image" hidden style="display:none">` + u.say("Copy image", "Görseli kopyala") + `</button></div>`)
+		if draft == nil || published.SVG != draftSVG {
+			u.w(`<details class="pwa-menu pwa-qr-published-download" id="pwa-qr-published-download"><summary class="button pwa-menu-summary">` + u.say("Download published code", "Yayımlanan kodu indir") + `</summary><div class="pwa-menu-list"><p class="pwa-muted">` + u.say("The code on your site differs from the draft above, so it is offered separately.", "Sitenizdeki kod yukarıdaki taslaktan farklı olduğu için ayrıca sunuluyor.") + `</p><div class="pwa-toolbar"><button type="button" class="button" id="pwa-qr-download-svg" hidden>` + u.say("Download SVG", "SVG indir") + `</button><label class="pwa-qr-size-label" for="pwa-qr-png-size">` + u.say("PNG size", "PNG boyutu") + `</label><select id="pwa-qr-png-size">` + qrSizeOptions(published.Size) + `</select><button type="button" class="button" id="pwa-qr-download-png" hidden>` + u.say("Download PNG", "PNG indir") + `</button><button type="button" class="button" id="pwa-qr-copy-url" hidden>` + u.say("Copy link", "Bağlantıyı kopyala") + `</button><button type="button" class="button" id="pwa-qr-copy-image" hidden style="display:none">` + u.say("Copy image", "Görseli kopyala") + `</button></div></div></details>`)
+		}
 		u.w(`<p class="pwa-muted" id="pwa-qr-status" role="status" aria-live="polite"></p>`)
-		u.w(`</div>`)
 	}
 
 	// Place it on the site: four ways, with the explicit, confirmed insert.

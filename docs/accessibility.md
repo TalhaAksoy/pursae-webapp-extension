@@ -44,6 +44,30 @@ single-line clamp is reported and excluded). Phase 7 fixed a real
   scaling, Turkish strings at 390 px without clipping, and an RTL smoke pair for
   the banner and the install dialog.
 
+## Keyboard alternatives for the screenshot editor (RC.5)
+
+The Screenshots destination is fully usable without a mouse:
+
+| Action | Pointer | Keyboard alternative |
+| --- | --- | --- |
+| Reorder a screenshot | drag the handle | the **Move up / Move down** buttons (visible on focus/hover) change the stored manifest order |
+| Select an object in the editor | click it on the canvas | the five object tabs in the inspector, each a real button with an accessible name |
+| Crop / select a capture area | drag a rectangle | arrow keys move the area by 1 px (Shift+arrow by 10 px), and the **Advanced** fields take exact numbers |
+| Pan the screenshot | drag on the canvas | arrow keys on the focused canvas move it, `+`/`-` change the scale |
+| Change the output size | preset cards | the output-size select (and the numeric fields in Advanced) |
+| Open a capture or editor | card button | Enter/Space on the focused button; `Esc` or **Back** returns to the gallery with nothing lost |
+| Reorder/organise saved designs | drag | the saved list keeps its order and each design has its own button |
+
+The focused capture workspace and the design editor trap the page scroll but not
+focus: Tab reaches every control, `Esc` leaves the workspace, and the focused
+view is announced through its heading (`role`/`aria-label` on each region).
+
+Escape/outside-click dismissal, ≥ 44 px public targets, 4.5:1 contrast in both
+themes, and the axe passes listed above apply to the new screens; the RC.5
+harnesses (`tests/rc5-shell-browser.mjs`, `rc5-installation-browser.mjs`,
+`rc5-screenshots-browser.mjs`, `rc5-share-browser.mjs`) run axe on Overview, App,
+Screenshots, Installation and Share in light and dark.
+
 ## Not tested
 
 * **Real screen-reader testing** (NVDA, JAWS, VoiceOver, TalkBack) — external,

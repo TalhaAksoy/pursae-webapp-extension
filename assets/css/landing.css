@@ -259,21 +259,11 @@
  * the public stylesheet stays scoped to .pwa-landing on the front end.
  * ------------------------------------------------------------------------- */
 
-#pwa-landing-admin .pwa-landing-layout {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-}
-
 @media (min-width: 1100px) {
   #pwa-landing-admin .pwa-landing-layout {
     grid-template-columns: minmax(0, 620px) minmax(0, 1fr);
   }
 }
-
-#pwa-landing-admin .pwa-landing-controls,
-#pwa-landing-admin .pwa-landing-preview-pane { min-width: 0; }
 
 #pwa-landing-admin .pwa-landing-templates {
   display: grid;
@@ -334,13 +324,6 @@
   border-radius: 2px;
 }
 
-#pwa-landing-admin .pwa-landing-thumb-minimal::before { inset: 8px 26px 22px 8px; }
-#pwa-landing-admin .pwa-landing-thumb-minimal::after { inset: 22px 8px 10px 26px; border-radius: 3px; }
-#pwa-landing-admin .pwa-landing-thumb-showcase::before { inset: 6px 8px 26px 8px; }
-#pwa-landing-admin .pwa-landing-thumb-showcase::after { inset: 28px 8px 8px 8px; opacity: .55; }
-#pwa-landing-admin .pwa-landing-thumb-editorial::before { inset: 8px 8px 24px 8px; border-radius: 0; }
-#pwa-landing-admin .pwa-landing-thumb-editorial::after { inset: 30px 18px 12px 8px; border-radius: 0; opacity: .55; }
-
 #pwa-landing-admin .pwa-landing-faq { border: 0; padding: 0; margin: 1rem 0; }
 #pwa-landing-admin .pwa-landing-faq > legend { font-weight: 600; }
 #pwa-landing-admin .pwa-landing-faq-row {
@@ -354,30 +337,10 @@
 #pwa-landing-admin .pwa-landing-faq-row .pwa-form-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
 #pwa-landing-admin .pwa-landing-faq-row .pwa-benefit-actions { display: flex; gap: 4px; margin-block-start: 0.3rem; }
 
-#pwa-landing-admin .pwa-landing-page-tools {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0.8rem;
-  border: 1px solid #dcdcde;
-  border-radius: 8px;
-  background: #f6f7f7;
-}
-
-#pwa-landing-admin .pwa-landing-page-tools .pwa-toolbar { flex-wrap: wrap; }
 #pwa-landing-admin #pwa-landing-page-status { margin: 0; }
 #pwa-landing-admin #pwa-landing-page-status[data-state="ok"] { color: #146c43; }
 #pwa-landing-admin #pwa-landing-page-status[data-state="warn"] { color: #8a4b00; }
 #pwa-landing-admin #pwa-landing-page-status[data-state="error"] { color: #b32d2e; }
-
-#pwa-landing-admin .pwa-landing-preview-pane {
-  padding: 0.9rem;
-  border: 1px solid #dcdcde;
-  border-radius: 8px;
-  background: #f6f7f7;
-}
-
-#pwa-landing-admin .pwa-landing-preview-head h3 { margin: 0; }
-#pwa-landing-admin .pwa-landing-preview-head p { margin: 0.3rem 0 0.7rem; }
 
 #pwa-landing-admin .pwa-landing-preview {
   max-height: 78vh;

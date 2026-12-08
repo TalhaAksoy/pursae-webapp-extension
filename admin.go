@@ -28,6 +28,21 @@ func stateRevision(s config.State) string {
 	return hex.EncodeToString(digest[:])
 }
 
+// storedCoreRevision is the revision of the stored core state exactly as the
+// admin request computes it, i.e. with the one-way media migration applied. The
+// write-time guard in admin_dest.go compares against this same value, so the two
+// can never disagree about what "the revision the request started from" means.
+func storedCoreRevision() (string, config.State, error) {
+	s, err := load()
+	if err != nil {
+		return "", config.State{}, err
+	}
+	if !s.InlineMedia {
+		migrateMedia(&s)
+	}
+	return stateRevision(s), s, nil
+}
+
 func equalPublication(a, b config.Config) bool {
 	x, _ := json.Marshal(a)
 	y, _ := json.Marshal(b)

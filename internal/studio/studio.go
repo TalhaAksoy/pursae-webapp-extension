@@ -39,6 +39,7 @@ const (
 	MaxFAQ               = 8
 	MaxLandingFullRunes  = 2000
 	MaxLandingPathRunes  = 320
+	MaxQRPagePathRunes   = 320
 	MaxSupportURLRunes   = 512
 	MaxPaths             = 16
 	MaxPathRunes         = 128
@@ -223,14 +224,18 @@ type Generated struct {
 func GeneratedEqual(a, b Generated) bool { return a == b }
 
 type QR struct {
-	Enabled   bool      `json:"enabled"`
-	Level     string    `json:"level"`
-	FG        string    `json:"fg"`
-	BG        string    `json:"bg"`
-	Size      int       `json:"size"`
-	Margin    int       `json:"margin"`
-	Logo      bool      `json:"logo"`
-	Target    string    `json:"target"`
+	Enabled bool   `json:"enabled"`
+	Level   string `json:"level"`
+	FG      string `json:"fg"`
+	BG      string `json:"bg"`
+	Size    int    `json:"size"`
+	Margin  int    `json:"margin"`
+	Logo    bool   `json:"logo"`
+	Target  string `json:"target"`
+	// PagePath is the same-site path of the "page" target (RC.5 S5). It is only
+	// encoded when it passes the same path rule as the landing page, so the
+	// server never writes a code for an address it cannot vouch for.
+	PagePath  string    `json:"page_path,omitempty"`
 	Generated Generated `json:"generated"`
 }
 
@@ -271,8 +276,11 @@ var (
 	LandingTemplates    = []string{"minimal", "showcase", "editorial"}
 	QRLevels            = []string{"L", "M", "Q", "H"}
 	QRPlacements        = []string{"top", "bottom", "floating", "inline", "sheet"}
-	QRTargets           = []string{"landing", "home"}
-	PromotionDevices    = []string{"all", "mobile", "desktop"}
+	// QRTargets are the destinations a QR code may encode. "page" (RC.5 S5) is a
+	// validated same-site path the administrator picked from their own pages; the
+	// browser verifies that it answers before a publish is allowed.
+	QRTargets        = []string{"landing", "home", "page"}
+	PromotionDevices = []string{"all", "mobile", "desktop"}
 	// PromotionDismissActions are the × dismissal behaviours (Phase 7).
 	PromotionDismissActions = []string{"page", "session", "cooldown"}
 	// PromotionPlacements are the five respectful surfaces of spec module 5:

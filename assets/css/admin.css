@@ -90,10 +90,12 @@
 #pwa-admin-screen .pwa-content{display:grid;gap:var(--space-4)}
 #pwa-admin-screen .pwa-panel{padding:var(--space-5);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);min-width:0;scroll-margin-top:calc(var(--sticky-top) + var(--space-2))}
 #pwa-admin-screen [id^="panel-"]{scroll-margin-top:calc(var(--sticky-top) + var(--space-2))}
-/* The panel receives programmatic focus for deep links. Show the ring only for
-   keyboard focus, so a link does not paint a blue border around the whole
-   panel. */
-#pwa-admin-screen [id^="panel-"]:focus:not(:focus-visible){outline:none}
+/* The panel receives programmatic focus for deep links (?step=, ?feature=). A
+   panel is a scroll/reading target, not a control: Chrome treats script focus as
+   :focus-visible and painted a blue ring around the whole section (reviewer S2).
+   Panels are never in the tab order, so nothing keyboard-reachable loses its
+   indicator here. */
+#pwa-admin-screen [id^="panel-"]:focus{outline:none}
 #pwa-admin-screen .pwa-panel-head{margin:0 0 var(--space-4);padding-bottom:var(--space-3);border-bottom:1px solid var(--border)}
 #pwa-admin-screen .pwa-panel-head p{margin:var(--space-1) 0 0;color:var(--muted);font-size:var(--font-secondary)}
 #pwa-admin-screen .pwa-block-title{margin:var(--space-5) 0 var(--space-2)}
@@ -247,7 +249,6 @@
 #pwa-admin-screen .pwa-mask-label{font-size:12px;color:var(--muted)}
 #pwa-admin-screen .pwa-icon-samples{display:flex;gap:var(--space-4);flex:none;align-items:flex-start;flex-wrap:wrap}
 #pwa-admin-screen .pwa-icon-sample{display:grid;justify-items:center;gap:var(--space-1);text-align:center}
-#pwa-admin-screen .pwa-circle{border-radius:50%}
 #pwa-admin-screen .pwa-brand-primary{display:grid;gap:var(--space-2);margin-bottom:var(--space-3)}
 #pwa-admin-screen .pwa-brand-primary>div{min-width:0}
 
@@ -363,7 +364,6 @@
 #pwa-admin-screen .pwa-icon-list .pwa-media-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--space-1) var(--space-3)}
 #pwa-admin-screen .pwa-icon-list .pwa-media-preview{grid-row:1/4;width:46px;height:46px;padding:0}
 #pwa-admin-screen .pwa-icon-list h4,#pwa-admin-screen .pwa-icon-list .pwa-media-status,#pwa-admin-screen .pwa-icon-list .pwa-shot-tools{grid-column:2;margin:0}
-#pwa-admin-screen .pwa-method{padding:var(--space-3) 0;border-bottom:1px solid var(--border)}
 #pwa-admin-screen .pwa-placement{background:var(--wash);padding:var(--space-3);border-radius:var(--radius-sm);margin:var(--space-2) 0}
 #pwa-admin-screen .pwa-shortcut{border-bottom:1px solid var(--border)}
 #pwa-admin-screen .pwa-shortcut .pwa-form-grid{padding-bottom:var(--space-2)}
@@ -371,7 +371,6 @@
 #pwa-admin-screen.pwa-enhanced .pwa-enhance-hint{display:none}
 
 /* Shared empty state and screen-reader-only text. */
-#pwa-admin-screen .pwa-empty{margin:var(--space-2) 0;padding:var(--space-3) var(--space-4);border:1px dashed var(--border);border-radius:var(--radius);background:var(--wash);color:var(--muted)}
 #pwa-admin-screen .pwa-sr-only{position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 
 /* ------------------------------------------- editor columns fill the viewport
@@ -406,8 +405,6 @@
 #pwa-admin-screen .pwa-preview-menu-panel .pwa-segmented{margin:0}
 #pwa-admin-screen .pwa-preview-menu-panel .pwa-site-preview-hint{margin:0}
 #pwa-admin-screen .pwa-site-preview-url{flex:2 1 16rem}
-#pwa-admin-screen .pwa-inline{display:flex;gap:var(--space-1)}
-#pwa-admin-screen .pwa-inline input{flex:1 1 auto;min-width:0}
 #pwa-admin-screen .pwa-site-preview-label{margin:0;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.01em}
 #pwa-admin-screen .pwa-site-preview-hint{margin:0;font-size:12px}
 #pwa-admin-screen .pwa-site-preview-stage{position:relative;flex:1 1 auto;min-height:0;display:grid;place-items:center;gap:var(--space-1);padding:var(--space-2);border-radius:var(--radius-sm);background:color-mix(in srgb,var(--accent) 5%,var(--wash));border:1px solid var(--border);overflow:hidden}
@@ -565,89 +562,33 @@ html.pwa-preview-large{overflow:hidden}
   #pwa-admin-screen .pwa-overview,#pwa-admin-screen .pwa-brand-primary{gap:var(--space-2)}
   #pwa-admin-screen .pwa-app-icon{inline-size:43px;block-size:43px}
   #pwa-admin-screen .pwa-icon-64{inline-size:56px;block-size:56px}
-  #pwa-admin-screen .pwa-reading-row{grid-template-columns:minmax(0,1fr)}
 }
 
 /* -------------------------------------------------------------------------
  * Admin "QR code" tab (Phase 5). Scoped to #pwa-qr-admin so a site that never
  * opens the tab is unaffected; the public QR styles live in install.css.
  * ------------------------------------------------------------------------- */
-#pwa-qr-admin .pwa-qr-layout{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr);align-items:start}
-@media(min-width:1100px){#pwa-qr-admin .pwa-qr-layout{grid-template-columns:minmax(0,620px) minmax(0,1fr)}}
-#pwa-qr-admin .pwa-qr-controls,#pwa-qr-admin .pwa-qr-preview-pane{min-width:0}
 #pwa-qr-admin .pwa-qr-colors{margin:1rem 0;padding:0;border:0}
 #pwa-qr-admin .pwa-qr-colors>legend{font-weight:600;padding:0}
 #pwa-qr-admin .pwa-qr-presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:.4rem 0 .8rem}
 #pwa-qr-admin .pwa-qr-presets .button{min-height:32px}
-#pwa-qr-admin .pwa-qr-preview-pane{padding:.9rem;border:1px solid #dcdcde;border-radius:8px;background:#f6f7f7}
-#pwa-qr-admin .pwa-qr-preview-head h3{margin:0}
-#pwa-qr-admin .pwa-qr-preview-head p{margin:.3rem 0 .7rem}
-#pwa-qr-admin .pwa-qr-preview{margin:0;display:grid;gap:.5rem;justify-items:center}
-#pwa-qr-admin .pwa-qr-preview__image{width:min(100%,16rem);background:#fff;border:1px solid #dcdcde;border-radius:6px;padding:4px}
-#pwa-qr-admin .pwa-qr-preview__image svg{display:block;width:100%;height:auto}
-#pwa-qr-admin .pwa-qr-preview figcaption{font-size:.8125rem;overflow-wrap:anywhere;text-align:center}
 #pwa-qr-admin .pwa-qr-published dl{margin:.2rem 0 .8rem;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.2rem .8rem}
 #pwa-qr-admin .pwa-qr-published dd{margin:0;overflow-wrap:anywhere}
+/* S1: one line of status for the published code, no second download group. */
+#pwa-admin-screen .pwa-qr-published-line{margin:var(--space-2) 0;font-size:var(--font-secondary)}
+#pwa-admin-screen .pwa-qr-published-line code{overflow-wrap:anywhere}
+#pwa-admin-screen .pwa-qr-published-download{margin:var(--space-2) 0}
+#pwa-admin-screen .pwa-qr-published-download .pwa-menu-list{margin-top:var(--space-2)}
+/* S5: the page destination's path field and page picker share the column width. */
+#pwa-admin-screen .pwa-qr-page-target{display:grid;gap:var(--space-1);margin:0 0 var(--space-2)}
+#pwa-admin-screen .pwa-qr-page-target input[type="text"],#pwa-admin-screen .pwa-qr-page-target select{inline-size:100%;max-inline-size:100%;min-width:0}
+#pwa-admin-screen .pwa-qr-page-target .pwa-muted{margin:0}
 #pwa-qr-admin .pwa-qr-size-label{align-self:center}
 #pwa-qr-admin #pwa-qr-contrast{margin:.2rem 0 0}
 
-/* ------------------------------------------------------- Phase 6 promotion
-   Admin previews render the public promotion surface, so the stage only
-   neutralises its fixed placement while keeping every internal style. */
-.pwa-promo-previews {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-  gap: 1rem;
-  margin-block: 1rem;
-}
-
-.pwa-promo-preview-stage {
-  position: relative;
-  min-block-size: 12rem;
-  padding: 0.75rem;
-  border: 1px dashed #c3c4c7;
-  border-radius: 8px;
-  background: #f6f7f7;
-  overflow: hidden;
-}
-
-.pwa-promo-preview-instance.pwa-promo {
-  position: static !important;
-  inset: auto !important;
-  inline-size: 100% !important;
-  max-inline-size: none !important;
-  margin: 0 !important;
-  animation: none !important;
-  box-shadow: none;
-}
-
-.pwa-promo-preview-instance .pwa-promo-float { align-items: flex-start; }
-.pwa-promo-preview-instance .pwa-promo-fab-dismiss { display: none; }
-
-/* Placement thumbnails drawn with CSS, native radio inputs stay in charge. */
-.pwa-promo-option .pwa-template-thumb {
-  position: relative;
-  display: block;
-  flex: none;
-  inline-size: 64px;
-  block-size: 44px;
-  border: 1px solid #8c8f94;
-  border-radius: 6px;
-  background: #fff;
-}
-
-.pwa-promo-option .pwa-template-thumb::before {
-  content: "";
-  position: absolute;
-  background: #184dab;
-  border-radius: 2px;
-}
-
-.pwa-thumb-promo-top::before { inset: 4px 4px auto 4px; block-size: 9px; }
-.pwa-thumb-promo-bottom::before { inset: auto 4px 4px 4px; block-size: 9px; }
-.pwa-thumb-promo-floating::before { inset: auto 6px 6px auto; inline-size: 18px; block-size: 18px; border-radius: 50%; }
-.pwa-thumb-promo-inline::before { inset: 10px 12px; border-radius: 4px; opacity: 0.55; }
-.pwa-thumb-promo-sheet::before { inset: auto 8px 4px 8px; block-size: 18px; border-radius: 6px 6px 2px 2px; }
+/* The phase-6 per-stage promotion previews (five rendered surfaces, one per
+   placement) were replaced by the placement wireframe cards plus the shared
+   Site Preview in RC.5 phase 5; their CSS was removed with the dead admin code. */
 
 .pwa-promotion-admin textarea {
   inline-size: 100%;
@@ -795,6 +736,6 @@ html.pwa-preview-large{overflow:hidden}
 #pwa-admin-screen .pwa-benefit-list .pwa-benefit-row{grid-template-columns:minmax(0,1fr) auto;margin:0}
 #pwa-admin-screen .pwa-benefit-list .pwa-benefit-row label{display:none}
 
-/* Simulation feedback inside the framed banner. */
-#pwa-admin-screen .pwa-promo-preview-details [data-pwa-promo-open]{outline:3px solid #8a4b00;outline-offset:2px}
-#pwa-admin-screen .pwa-promo-preview-install [data-pwa-promo-install]{outline:3px solid #146c43;outline-offset:2px}
+/* Simulation feedback lives INSIDE the framed page (site-preview.js): the admin
+   never paints styles across the frame boundary, so the two old outline rules
+   were dead code after the S3 fix and were removed. */

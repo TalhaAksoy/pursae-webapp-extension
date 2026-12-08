@@ -59,6 +59,12 @@ async function loadPlaywright() {
 // RC.5 phase 5: an off Share feature renders a compact "Off" card with ONE Set up
 // action instead of every setting. The harness opens the editor the way a site
 // owner does.
+async function ensureInstallEditor(page) {
+  // The merged Installation screen always renders its editor; a historical step
+  // deep link is enough.
+  await page.waitForSelector('#pwa-install-mode', { timeout: 15000 });
+}
+
 async function ensureShareEditor(page, selector) {
   if (await page.locator(selector).count()) return true;
   const setup = page.locator('#pwa-share-setup');
@@ -74,7 +80,10 @@ async function ensureShareEditor(page, selector) {
 let checks = 0;
 const ok = label => { checks += 1; console.log(`ok ${checks} - ${label}`); };
 const failures = [];
-const allowClip = new Set(['pwa-sr-only', 'pwa-promo-message', 'pwa-studio-message', 'pwa-studio-via']);
+// The two device frames are the documented scaling mechanism (a page rendered
+// at its exact CSS size and scaled to fit an overflow:hidden bezel), not clipped
+// text: everything inside them is checked by the Site Preview harnesses.
+const allowClip = new Set(['pwa-sr-only', 'pwa-promo-message', 'pwa-studio-message', 'pwa-studio-via', 'pwa-device-screen', 'pwa-preview-shell']);
 
 const admin = '/wp-admin/admin?page=pursae-web-app';
 const ADMIN_HTML = '#pwa-admin-screen';
@@ -129,9 +138,16 @@ async function inspectLayout(page) {
       const rect = element.getBoundingClientRect();
       if (!rect.width && !rect.height) continue;
       if (rect.right > innerWidth + 2 || rect.left < -2) {
-        // A fixed/absolute element may intentionally extend; only report when a
-        // normal-flow element pushes the layout.
-        if (style.position !== 'fixed' && style.position !== 'absolute') out.overflow.push({ element: element.tagName + '.' + element.className, right: Math.round(rect.right), left: Math.round(rect.left) });
+        // A fixed/absolute element may intentionally extend, and RC.5 made the
+        // destination row a horizontal scroll container (R5): an element inside
+        // one is reachable by scrolling, not clipping the page. Only a
+        // normal-flow element outside any scroll container pushes the layout.
+        let scrollable = false;
+        for (let parent = element.parentElement; parent && parent !== scope; parent = parent.parentElement) {
+          const overflowX = getComputedStyle(parent).overflowX;
+          if (overflowX === 'auto' || overflowX === 'scroll') { scrollable = true; break; }
+        }
+        if (!scrollable && style.position !== 'fixed' && style.position !== 'absolute') out.overflow.push({ element: element.tagName + '.' + element.className, right: Math.round(rect.right), left: Math.round(rect.left) });
       }
       const clipsX = ['hidden', 'clip'].includes(style.overflowX);
       if (!clipsX || element.scrollWidth <= element.clientWidth + 1) continue;
@@ -312,7 +328,9 @@ try {
 
   // --------------------------------------------------- enable public UI -----
   await adminStep(page, 6);
-  await page.setChecked('#pwa_design_enabled', true);
+  // RC.5 phase 3 merged Installation + Install experience: the mode is a card now.
+  await ensureInstallEditor(page);
+  await page.check('#pwa-install-mode input[name="design_enabled"][value="1"]');
   await saveTab(page);
   await page.waitForTimeout(200);
 
@@ -333,6 +351,8 @@ try {
 
   await adminStep(page, 8);
   await ensureShareEditor(page, '#pwa-landing-admin');
+  // The customization fields live behind the closed "Customize" disclosure.
+  await page.evaluate(() => document.querySelectorAll('#pwa-landing-admin details').forEach(node => { node.open = true; }));
   await page.setChecked('#pwa_landing_enabled', true);
   await page.fill('#pwa_landing_path', '/app/');
   await page.setChecked('#pwa_landing_show_qr', true);
@@ -400,7 +420,9 @@ try {
   // Dark mode is the published design theme, exactly like the Phase 6 capture;
   // the pre-rendered banner cannot invent a dark palette from prefers-color-scheme.
   await adminStep(page, 6);
-  await page.selectOption('#pwa_design_theme', 'dark');
+  // The merged Installation screen offers Appearance as a segmented control.
+  await ensureInstallEditor(page);
+  await page.check('input[name="design_theme"][value="dark"]');
   // The design palette is explicit: dark mode is a dark background with light
   // text, exactly the configuration the Phase 6 dark capture used.
   await page.evaluate(() => {

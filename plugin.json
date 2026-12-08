@@ -2,7 +2,7 @@
   "slug": "pursae-web-app",
   "name": "Pursae Web App",
   "version": "0.1.0-rc.4",
-  "description": "Publish an installable web app with browser-native screenshots and an accessible install button.",
+  "description": "Publish an installable web app: manifest, screenshots (incl. capture from your site), an install banner, a QR code and an app download page.",
   "requires": "0.6.6",
   "permissions": [
     "admin:pages",

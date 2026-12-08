@@ -405,6 +405,90 @@
     setPageStatus('ready', text.previewing);
   });
 
+  // ------------------------------------ "Another page on my site" (RC.5 S5)
+  // The destination radio stores a same-site PATH, never a full URL: the server
+  // validates the path and the browser verifies the page before a publish. The
+  // picker only fills that path from the administrator's own pages.
+  const targetPage = document.querySelector('[data-pwa-qr-target-page]');
+  const pagePath = document.querySelector('#pwa_qr_page_path');
+  const targetStatus = document.querySelector('#pwa-qr-page-status');
+  const home = (document.querySelector('#pwa-admin-screen')?.dataset.pwaHome || location.origin);
+  const targetText = {
+    en: {
+      loading: 'Loading your pages…', failed: 'Your pages could not be loaded. Type the path instead.',
+      choose: 'Choose a page or type its path.', invalid: 'Use a path that starts with / and stays on this site, for example /contact/.',
+      ready: 'The path is saved in the draft. Publish, then run the live check on the Publish screen to verify the page before the code can be published.',
+      same: 'That page is already the destination.',
+    },
+    tr: {
+      loading: 'Sayfalarınız yükleniyor…', failed: 'Sayfalarınız yüklenemedi. Yolu elle yazın.',
+      choose: 'Bir sayfa seçin veya yolunu yazın.', invalid: '/ ile başlayan ve bu sitede kalan bir yol kullanın, örneğin /iletisim/.',
+      ready: 'Yol taslağa kaydedildi. Yayımlayıp Publish ekranındaki canlı kontrolü çalıştırın; kod yayımlanabilmeden önce sayfa doğrulanır.',
+      same: 'Bu sayfa zaten hedef.',
+    },
+  }[lang];
+  function pathProblem(value) {
+    const path = String(value || '').trim();
+    if (!path) return targetText.choose;
+    if (!/^\/(?!\/)/.test(path) || /[\s\\]/.test(path) || /(^|\/)\.\.?(\/|$)/.test(path) || path.length > 320) return targetText.invalid;
+    try {
+      const url = new URL(path, home);
+      if (url.origin !== new URL(home).origin) return targetText.invalid;
+    } catch { return targetText.invalid; }
+    return '';
+  }
+  function paintTarget() {
+    if (!targetStatus) return;
+    // The path field is always rendered (the no-JS form needs it), but its
+    // feedback only applies while the "Another page on my site" target is
+    // selected: a red "choose a page" line under "My website" would be noise.
+    const selected = document.querySelector('input[name="qr_target"][value="page"]');
+    if (!selected || !selected.checked) {
+      targetStatus.textContent = '';
+      targetStatus.classList.remove('pwa-field-error');
+      return;
+    }
+    const problem = pathProblem(pagePath ? pagePath.value : '');
+    targetStatus.textContent = problem || targetText.ready;
+    targetStatus.classList.toggle('pwa-field-error', !!problem);
+  }
+  root.querySelectorAll('input[name="qr_target"]').forEach(radio => radio.addEventListener('change', paintTarget));
+  if (pagePath && targetStatus) {
+    pagePath.addEventListener('input', paintTarget);
+    paintTarget();
+  }
+  if (targetPage && pagePath && media && media.rest) {
+    targetStatus.textContent = targetText.loading;
+    api(media.rest.replace(/\/media$/, '/pages') + '?status=publish&per_page=50&orderby=title&order=asc&_fields=id,link,title')
+      .then(response => { if (!response.ok) throw Error('pages'); return response.json(); })
+      .then(rows => {
+        if (!Array.isArray(rows)) throw Error('pages');
+        const options = rows.map(row => {
+          let path = '';
+          try { path = new URL(row.link, home).pathname; } catch { path = ''; }
+          const option = document.createElement('option');
+          option.value = path;
+          option.textContent = (row.title && row.title.rendered ? row.title.rendered : row.link) + ' · ' + path;
+          return option;
+        });
+        targetPage.replaceChildren(...options);
+        if (!options.length) {
+          const option = document.createElement('option');
+          option.value = '';
+          option.textContent = targetText.choose;
+          targetPage.append(option);
+        }
+        paintTarget();
+      })
+      .catch(() => { targetStatus.textContent = targetText.failed; });
+    targetPage.addEventListener('change', () => {
+      if (!targetPage.value) return;
+      pagePath.value = targetPage.value;
+      pagePath.dispatchEvent(new Event('change', { bubbles: true }));
+      paintTarget();
+    });
+  }
+
   insertButton?.addEventListener('click', () => {
     const page = currentPage();
     if (!page || !validPage()) return;
