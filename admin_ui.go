@@ -327,12 +327,9 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		u.preview(c, u.l("Draft", "Taslak"))
 		u.w(`</aside></div>`)
 	case dest == 2:
-		u.panelOpen(3, "", "")
-		u.screenshots(c)
-		u.panelClose()
-		u.panelOpen(shotsStep, "", "")
-		u.shotDesigner(st, v.ShotIssues, v.ShotsSaved, v.ShotAdded, v.ShotsBatchAdded)
-		u.panelClose()
+		// Blueprint §6: one gallery plus two focused workspaces (capture and
+		// design editor). The rc.4 panel anchors of steps 3 and 7 are kept.
+		u.screenshotsDestination(c, st, v)
 	case dest == 3:
 		// One merged Installation screen (blueprint §9). The panel anchor of the
 		// old "Installation options" step is kept, and the install-experience

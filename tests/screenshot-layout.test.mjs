@@ -297,3 +297,28 @@ test('S3: a stored design source is validated with the shared media URL rule bef
   assert.ok(designer.match(/L\.safeSource\(media, design\.source\)/g).length >= 2,
     'the stored source is not validated with the shared rule before the fetch');
 });
+
+// RC.5 phase 4: the focused editor's double-click crop is expressed with the
+// numbers the design already stores (scale/x/y), so the stored shape is unchanged.
+test('cropTransform turns a dragged region into scale and offsets without distortion', () => {
+  const base = { srcW: 390, srcH: 844, dstW: 390, dstH: 844, fit: 'fill', scale: 100, x: 0, y: 0 };
+  // The module runs in its own vm context, so compare the plain values.
+  const plain = value => JSON.parse(JSON.stringify(value));
+  // The whole picture: no change.
+  assert.deepEqual(plain(L.cropTransform({ ...base, crop: { x: 0, y: 0, w: 390, h: 844 } })), { scale: 100, x: 0, y: 0 });
+  // The top-left quarter, cover-filled into the same box: 200 % and shifted so
+  // the crop's corner sits at the box origin.
+  const quarter = L.cropTransform({ ...base, crop: { x: 0, y: 0, w: 195, h: 422 } });
+  assert.equal(quarter.scale, 200);
+  assert.equal(quarter.x, 195);
+  assert.equal(quarter.y, 422);
+  // A region already in the centre keeps the image centred.
+  const centre = L.cropTransform({ ...base, crop: { x: 97, y: 211, w: 195, h: 422 } });
+  assert.equal(centre.scale, 200);
+  assert.ok(Math.abs(centre.x) <= 2 && Math.abs(centre.y) <= 2, JSON.stringify(centre));
+  // The scale is clamped and the offsets stay inside the stored limits.
+  const tiny = L.cropTransform({ ...base, crop: { x: 0, y: 0, w: 20, h: 40 } });
+  assert.equal(tiny.scale, L.LIMITS.maxScale);
+  assert.ok(Math.abs(tiny.x) <= L.LIMITS.maxOffset && Math.abs(tiny.y) <= L.LIMITS.maxOffset);
+  assert.ok(Number.isInteger(tiny.x) && Number.isInteger(tiny.y));
+});

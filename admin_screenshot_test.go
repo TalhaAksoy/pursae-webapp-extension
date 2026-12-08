@@ -93,9 +93,11 @@ func TestScreenshotDesignerTabRendersShellAndPayload(t *testing.T) {
 		`id="pwa-shot-group"`,
 		`id="pwa-shot-label"`,
 		`name="pwa_action" value="add_screenshot"`,
-		`id="pwa-shot-export"`,
-		`id="pwa-shot-upload"`,
-		`data-save-draft`,
+		`id="pwa-shot-add-submit"`,
+		`name="pwa_shot_items"`,
+		`id="pwa-shot-rail"`,
+		`id="pwa-shot-templates"`,
+		`id="pwa-shot-attachment"`,
 		"The visual designer needs JavaScript",
 	} {
 		if !strings.Contains(markup, want) {

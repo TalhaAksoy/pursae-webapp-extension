@@ -15,8 +15,10 @@
   // Both are admin-only and inserted only when their own markup is on the page,
   // so no visitor page and no other admin screen ever downloads them.
   const sitePreview = root.querySelector('#pwa-site-preview');
+  // RC.5 phase 4: the Screenshots gallery and its two focused workspaces.
+  const shotsGallery = root.querySelector('#pwa-gallery');
   const installationSection = root.querySelector('#pwa-design-designer');
-  if (designSection || screenshotSection || landingSection || qrSection || promotionSection || sitePreview || installationSection) {
+  if (designSection || screenshotSection || landingSection || qrSection || promotionSection || sitePreview || installationSection || shotsGallery) {
     const self = document.currentScript;
     let dir = '', query = '';
     if (self && self.src) {
@@ -57,10 +59,17 @@
         addStyle('designer.css', 'data-pwa-designer-css');
         addScript('studio-designer.js', 'data-pwa-designer');
       }
-      if (screenshotSection) {
-        // Pure helpers first, then the DOM/Canvas designer that uses them.
+      if (screenshotSection || shotsGallery) {
+        // Pure helpers first (geometry, header reader, capture/gallery/step
+        // rules), then the shared uploader, the gallery, the capture workspace
+        // and the editor. Insertion order is guaranteed by async=false.
         addStyle('shot-designer.css', 'data-pwa-shot-css');
         addScript('screenshot-layout.js', 'data-pwa-shot-layout');
+        addScript('preview-lib.js', 'data-pwa-preview-lib');
+        addScript('shot-lib.js', 'data-pwa-shot-lib');
+        addScript('shot-media.js', 'data-pwa-shot-media');
+        addScript('admin-screenshots.js', 'data-pwa-gallery-js');
+        addScript('shot-capture.js', 'data-pwa-capture-js');
         addScript('studio-screenshot-designer.js', 'data-pwa-shot-designer');
       }
       if (qrSection) {

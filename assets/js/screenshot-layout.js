@@ -142,6 +142,47 @@
     };
   }
 
+  // cropTransform turns "the user dragged this rectangle over the screenshot"
+  // into the framing numbers the design already stores (scale/x/y). The crop
+  // rectangle is in output pixels relative to the image box; the result keeps the
+  // chosen region filling the same box. It is the double-click crop of the
+  // focused editor (blueprint §6.2), expressed with the existing fields so the
+  // stored shape does not change.
+  function cropTransform(options) {
+    const o = options || {};
+    const srcW = Math.max(1, number(o.srcW, 1));
+    const srcH = Math.max(1, number(o.srcH, 1));
+    const dstW = Math.max(1, number(o.dstW, 1));
+    const dstH = Math.max(1, number(o.dstH, 1));
+    const fit = o.fit === 'fill' ? 'fill' : 'fit';
+    const scale = Math.max(LIMITS.minScale, Math.min(LIMITS.maxScale, number(o.scale, 100)));
+    const x = number(o.x, 0);
+    const y = number(o.y, 0);
+    const crop = o.crop && typeof o.crop === 'object' ? o.crop : {};
+    const cw = Math.max(1, number(crop.w, dstW));
+    const ch = Math.max(1, number(crop.h, dstH));
+    const cx = number(crop.x, 0);
+    const cy = number(crop.y, 0);
+    const base = fit === 'fill' ? Math.max(dstW / srcW, dstH / srcH) : Math.min(dstW / srcW, dstH / srcH);
+    const drawW = srcW * base * (scale / 100);
+    const drawH = srcH * base * (scale / 100);
+    const tx = (dstW - drawW) / 2 + x;
+    const ty = (dstH - drawH) / 2 + y;
+    // Cover the box with the chosen region: one uniform factor keeps the image
+    // undistorted; the extra part on the other axis is cropped by the box.
+    const grow = Math.max(dstW / cw, dstH / ch);
+    const nextScale = clamp(scale * grow, LIMITS.minScale, LIMITS.maxScale);
+    const applied = nextScale / scale;
+    const nextDrawW = drawW * applied;
+    const nextDrawH = drawH * applied;
+    return {
+      scale: Math.round(nextScale),
+      // `+ 0` turns -0 into 0 so the stored number is always a plain integer.
+      x: clamp(applied * (tx - cx) - (dstW - nextDrawW) / 2, -LIMITS.maxOffset, LIMITS.maxOffset) + 0,
+      y: clamp(applied * (ty - cy) - (dstH - nextDrawH) / 2, -LIMITS.maxOffset, LIMITS.maxOffset) + 0,
+    };
+  }
+
   // Word wrap driven by a measure callback (CanvasRenderingContext2D.measureText
   // in the browser, a deterministic stub in the tests). Long words are hard-broken
   // per code point so a URL or a long Turkish word can never overflow silently.
@@ -350,7 +391,7 @@
 
   const api = {
     LIMITS, PRESETS, TEMPLATES, FORMATS, FITS, ALIGNS, TEXT_POSITIONS, WEIGHTS, SHARED_STYLE,
-    ratioOk, validateOutput, preset, sameRatio, groupFor, fitRect, wrapText,
+    ratioOk, validateOutput, preset, sameRatio, groupFor, fitRect, cropTransform, wrapText,
     parseImageHeader, validateSource, safeSource, formatBytes, clampDesign, nextDesignId,
     createHistory, applyStyle, displayWarning, text, hex, number, clamp,
   };

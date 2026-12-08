@@ -64,9 +64,11 @@
   const statusBox = $('#pwa-shot-status');
   const exportInfo = $('#pwa-shot-export-info');
   const batchStatus = $('#pwa-shot-batch-status');
-  const downloadButton = $('#pwa-shot-download');
-  const uploadButton = $('#pwa-shot-upload');
-  const addButton = $('#pwa-shot-add');
+  // The focused editor builds its own toolbar (the server only renders the
+  // workspace shell), so these are assigned in buildControls().
+  let downloadButton = null;
+  let uploadButton = null;
+  let addButton = null;
   const addStatus = $('#pwa-shot-add-status');
   const attachment = $('#pwa-shot-attachment');
   const hiddenField = document.querySelector('[name="' + 'pwa_screenshot_designs' + '"]');
@@ -247,45 +249,94 @@
     return { element: wrapper, row, color, textInput };
   };
 
+  // ---- focused editor workspace (blueprint §6.2) ------------------------------
+  // The rail holds this form factor's screenshots and the template thumbnails
+  // (rendered with the user's own screenshot through the real canvas renderer);
+  // the centre is the canvas; the inspector shows ONLY the selected object's
+  // controls. Nothing here changes the stored shape: the same design fields are
+  // edited, just grouped behind object selection.
+  const rail = document.getElementById('pwa-shot-rail');
+  const templateBox = document.getElementById('pwa-shot-templates');
+  const inspector = controls;
   const ui = {};
+  const panels = {};
+  const objectOrder = [['screenshot', 'object_screenshot'], ['headline', 'object_headline'], ['background', 'object_background'], ['frame', 'object_frame'], ['export', 'object_export']];
+  let selectedObject = 'screenshot';
+  let zoomMode = 'fit';
+  let cropMode = false;
+  let cropDrag = null;
+  let openOptions = { source: '', group: 'mobile' };
+
+  function inspectorPanel(name) {
+    if (!panels[name]) {
+      const box = document.createElement('div');
+      box.className = 'pwa-inspector-panel';
+      box.dataset.pwaObjectPanel = name;
+      box.hidden = name !== selectedObject;
+      inspector.append(box);
+      panels[name] = box;
+    }
+    return panels[name];
+  }
+
+  function section(name, title) {
+    const box = document.createElement('section');
+    box.className = 'pwa-inspector-section';
+    const heading = document.createElement('h3');
+    heading.textContent = title;
+    box.append(heading);
+    inspectorPanel(name).append(box);
+    return box;
+  }
+
+  function selectObject(name) {
+    if (!panels[name]) return;
+    selectedObject = name;
+    for (const [key] of objectOrder) {
+      if (panels[key]) panels[key].hidden = key !== name;
+      if (ui.objectTabs && ui.objectTabs[key]) ui.objectTabs[key].setAttribute('aria-pressed', String(key === name));
+    }
+    host.dataset.pwaSelectedObject = name;
+  }
+
   function buildControls() {
     const design = activeDesign() || defaults;
-    // The server-rendered text is the no-JavaScript fallback; with this script
-    // running it would be wrong to keep telling the administrator that
-    // JavaScript is required.
     controls.replaceChildren();
     host.querySelectorAll('.pwa-enhance-hint').forEach(node => node.remove());
 
-    // 1. Source
-    const sourceSet = fieldset(S('source'), 'pwa-shot-section');
+    // Object tabs: the inspector never shows another object's controls.
+    const tabs = document.createElement('div');
+    tabs.className = 'pwa-inspector-tabs';
+    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('aria-label', S('editor_objects'));
+    ui.objectTabs = {};
+    for (const [name, key] of objectOrder) {
+      const button = actionButton('pwa-object-' + name, S(key), false);
+      button.classList.add('pwa-chip');
+      button.dataset.pwaObjectTab = name;
+      button.setAttribute('aria-pressed', String(name === selectedObject));
+      button.addEventListener('click', () => selectObject(name));
+      tabs.append(button);
+      ui.objectTabs[name] = button;
+    }
+    controls.append(tabs);
+
+    // 1. Source (screenshot object)
+    const sourceSet = section('screenshot', S('source'));
     const sourceButtons = document.createElement('div');
     sourceButtons.className = 'pwa-toolbar';
-    ui.chooseMedia = document.createElement('button');
-    ui.chooseMedia.type = 'button';
-    ui.chooseMedia.id = 'pwa-shot-choose-media';
-    ui.chooseMedia.className = 'button';
-    ui.chooseMedia.textContent = S('source_media');
-    ui.chooseFile = document.createElement('button');
-    ui.chooseFile.type = 'button';
-    ui.chooseFile.id = 'pwa-shot-choose-file';
-    ui.chooseFile.className = 'button';
-    ui.chooseFile.textContent = S('source_file');
+    ui.chooseMedia = actionButton('pwa-shot-choose-media', S('source_media'), false);
+    ui.chooseFile = actionButton('pwa-shot-choose-file', S('source_file'), false);
     ui.fileInput = input('pwa-shot-file', 'file', '', { accept: 'image/png,image/jpeg' });
     ui.fileInput.hidden = true;
     sourceButtons.append(ui.chooseMedia, ui.chooseFile, ui.fileInput);
     sourceSet.append(sourceButtons);
-
     ui.urlInput = input('pwa-shot-source-url', 'url', '', { placeholder: '/wp-content/uploads/example.png', autocomplete: 'off' });
     const urlRow = document.createElement('div');
     urlRow.className = 'pwa-shot-inline';
-    ui.useUrl = document.createElement('button');
-    ui.useUrl.type = 'button';
-    ui.useUrl.id = 'pwa-shot-use-url';
-    ui.useUrl.className = 'button';
-    ui.useUrl.textContent = S('use_url');
+    ui.useUrl = actionButton('pwa-shot-use-url', S('use_url'), false);
     urlRow.append(field(S('source_url'), ui.urlInput, {}), ui.useUrl);
     sourceSet.append(urlRow);
-
     if (Array.isArray(payload.sources) && payload.sources.length) {
       ui.draftSource = select('pwa-shot-source-draft', [['', S('source_draft')]].concat(payload.sources.map((entry, index) => [String(index), `${entry.group === 'mobile' ? S('group_mobile') : S('group_desktop')} · ${entry.width} × ${entry.height}${entry.label ? ' · ' + entry.label : ''}`])), '');
       ui.draftSource.addEventListener('change', () => {
@@ -300,81 +351,9 @@
     ui.sourceStatus.id = 'pwa-shot-source-status';
     ui.sourceStatus.setAttribute('role', 'status');
     sourceSet.append(ui.sourceStatus);
-    controls.append(sourceSet);
 
-    // 2. Output
-    const outputSet = fieldset(S('preset'), 'pwa-shot-section');
-    const presetOptions = payload.presets.map(entry => [entry.key, `${entry.w} × ${entry.h} · ${entry.group === 'mobile' ? S('group_mobile') : S('group_desktop')}`]);
-    presetOptions.push(['custom', S('preset_custom')]);
-    const currentPreset = (payload.presets || []).find(entry => entry.w === design.output.w && entry.h === design.output.h);
-    ui.preset = select('pwa_shot_preset', presetOptions, currentPreset ? currentPreset.key : 'custom');
-    // The fieldset legend already names this group; a second visible label would
-    // read "2. Output size" twice, so the select keeps an accessible name only.
-    ui.preset.setAttribute('aria-label', S('preset'));
-    outputSet.append(ui.preset);
-    ui.custom = document.createElement('div');
-    ui.custom.className = 'pwa-shot-inline';
-    ui.customW = input('pwa_shot_custom_w', 'number', design.output.w, { min: limits.minSide, max: limits.maxSide, step: 1, inputmode: 'numeric' });
-    ui.customH = input('pwa_shot_custom_h', 'number', design.output.h, { min: limits.minSide, max: limits.maxSide, step: 1, inputmode: 'numeric' });
-    ui.custom.append(field(S('width'), ui.customW, {}), field(S('height'), ui.customH, {}));
-    ui.outputError = document.createElement('p');
-    ui.outputError.className = 'pwa-field-error';
-    ui.outputError.id = 'pwa-shot-output-error';
-    ui.outputError.setAttribute('role', 'alert');
-    ui.outputError.hidden = true;
-    outputSet.append(ui.custom, ui.outputError);
-    controls.append(outputSet);
-
-    // 3. Template
-    const templateSet = fieldset(S('template'), 'pwa-shot-section pwa-shot-templates');
-    const templates = [['pure', 'tpl_pure'], ['device', 'tpl_device'], ['feature', 'tpl_feature'], ['split', 'tpl_split'], ['fullbleed', 'tpl_fullbleed']];
-    ui.template = {};
-    for (const [value, key] of templates) {
-      const label = document.createElement('label');
-      label.className = 'pwa-shot-template';
-      const radio = input('pwa_shot_template_' + value, 'radio', value);
-      radio.name = 'pwa_shot_template';
-      radio.checked = design.template === value;
-      const thumb = document.createElement('span');
-      thumb.className = 'pwa-shot-thumb pwa-shot-thumb-' + value;
-      thumb.setAttribute('aria-hidden', 'true');
-      const name = document.createElement('span');
-      name.textContent = S(key);
-      label.append(radio, thumb, name);
-      templateSet.append(label);
-      ui.template[value] = radio;
-    }
-    controls.append(templateSet);
-
-    // 4. Background and surface
-    const lookSet = fieldset(S('background'), 'pwa-shot-section');
-    const background = colorRow('pwa_shot_background', S('background'), design.background);
-    lookSet.append(background.element);
-    const gradientLabel = document.createElement('label');
-    gradientLabel.className = 'pwa-check-input';
-    ui.gradientEnabled = input('pwa_shot_gradient_enabled', 'checkbox', '', { checked: !!design.gradient });
-    ui.gradientEnabled.name = 'pwa_shot_gradient_enabled';
-    gradientLabel.append(ui.gradientEnabled, document.createTextNode(' ' + S('gradient')));
-    lookSet.append(gradientLabel);
-    const gradient = colorRow('pwa_shot_gradient', S('gradient'), design.gradient || design.background);
-    gradient.element.hidden = !design.gradient;
-    ui.gradient = gradient;
-    lookSet.append(gradient.element);
-    const numeric = document.createElement('div');
-    numeric.className = 'pwa-shot-inline';
-    ui.radius = input('pwa_shot_radius', 'number', design.radius, { min: 0, max: limits.maxRadius, step: 1 });
-    ui.shadow = select('pwa_shot_shadow', [['0', S('shadow_none')], ['1', S('shadow_soft')], ['2', S('shadow_medium')], ['3', S('shadow_strong')]], String(design.shadow));
-    numeric.append(field(S('radius'), ui.radius, {}), field(S('shadow'), ui.shadow, {}));
-    const frameLabel = document.createElement('label');
-    frameLabel.className = 'pwa-check-input';
-    ui.frame = input('pwa_shot_frame', 'checkbox', '', { checked: design.frame });
-    frameLabel.append(ui.frame, document.createTextNode(' ' + S('frame')));
-    lookSet.append(numeric, frameLabel);
-    ui.background = background;
-    controls.append(lookSet);
-
-    // 5. Framing
-    const framingSet = fieldset(S('framing'), 'pwa-shot-section');
+    // Screenshot object: fit + numeric framing behind Advanced.
+    const framingSet = section('screenshot', S('framing'));
     const fitRow = document.createElement('div');
     fitRow.className = 'pwa-shot-fit';
     ui.fit = {};
@@ -396,20 +375,21 @@
     framingNumbers.append(field(S('scale'), ui.scale, {}), field(S('offset_x'), ui.x, {}), field(S('offset_y'), ui.y, {}));
     const hint = document.createElement('p');
     hint.className = 'pwa-muted';
-    hint.textContent = S('move_hint');
-    framingSet.append(fitRow, advanced(framingNumbers, hint));
-    controls.append(framingSet);
+    hint.textContent = S('editor_resize_hint') + ' ' + S('editor_crop_hint') + ' ' + S('move_hint');
+    const cropButton = actionButton('pwa-shot-crop', S('editor_crop'), false);
+    cropButton.addEventListener('click', () => { cropMode = !cropMode; host.dataset.pwaCrop = cropMode ? 'on' : 'off'; setStatus(cropMode ? S('editor_crop_hint') : S('status_ready')); });
+    framingSet.append(fitRow, cropButton, advanced(framingNumbers, hint));
 
-    // 6. Text
-    const textSet = fieldset(S('text'), 'pwa-shot-section');
+    // 2. Text
+    const textSet = section('headline', S('text'));
     ui.headline = input('pwa_shot_headline', 'text', design.text[0]?.text || '', { maxlength: limits.textRunes || 140 });
     ui.description = input('pwa_shot_description', 'text', design.text[1]?.text || '', { maxlength: limits.textRunes || 140 });
     textSet.append(field(S('headline'), ui.headline, {}), field(S('supporting'), ui.description, {}));
-    const textNumbers = document.createElement('div');
-    textNumbers.className = 'pwa-shot-inline';
+    const typography = document.createElement('div');
+    typography.className = 'pwa-shot-inline';
     ui.fontSize = input('pwa_shot_font_size', 'number', design.font_size, { min: limits.minFontSize, max: limits.maxFontSize, step: 1 });
     ui.weight = select('pwa_shot_weight', [['400', '400'], ['600', '600'], ['700', '700']], String(design.weight));
-    textNumbers.append(field(S('font_size'), ui.fontSize, {}), field(S('weight'), ui.weight, {}));
+    typography.append(field(S('font_size'), ui.fontSize, {}), field(S('weight'), ui.weight, {}));
     const textRow = document.createElement('div');
     textRow.className = 'pwa-shot-inline';
     ui.align = select('pwa_shot_align', [['start', S('align_start')], ['center', S('align_center')], ['end', S('align_end')]], design.align);
@@ -418,12 +398,58 @@
     textRow.append(field(S('align'), ui.align, {}), field(S('text_pos'), ui.textPos, {}));
     const paddingField = field(S('padding'), ui.padding, {});
     const textColor = colorRow('pwa_shot_text_color', S('text_color'), design.text_color);
-    textSet.append(textRow, textColor.element, advanced(textNumbers, paddingField));
+    textSet.append(textRow, textColor.element, advanced(typography, paddingField));
     ui.textColor = textColor;
-    controls.append(textSet);
 
-    // 7. Export
-    const exportSet = fieldset(S('export'), 'pwa-shot-section');
+    // 3. Background
+    const lookSet = section('background', S('background'));
+    const background = colorRow('pwa_shot_background', S('background'), design.background);
+    lookSet.append(background.element);
+    const gradientLabel = document.createElement('label');
+    gradientLabel.className = 'pwa-check-input';
+    ui.gradientEnabled = input('pwa_shot_gradient_enabled', 'checkbox', '', { checked: !!design.gradient });
+    ui.gradientEnabled.name = 'pwa_shot_gradient_enabled';
+    gradientLabel.append(ui.gradientEnabled, document.createTextNode(' ' + S('gradient')));
+    lookSet.append(gradientLabel);
+    const gradient = colorRow('pwa_shot_gradient', S('gradient'), design.gradient || design.background);
+    gradient.element.hidden = !design.gradient;
+    ui.gradient = gradient;
+    lookSet.append(gradient.element);
+    ui.background = background;
+
+    // 4. Frame
+    const frameSet = section('frame', S('frame'));
+    const numeric = document.createElement('div');
+    numeric.className = 'pwa-shot-inline';
+    ui.radius = input('pwa_shot_radius', 'number', design.radius, { min: 0, max: limits.maxRadius, step: 1 });
+    ui.shadow = select('pwa_shot_shadow', [['0', S('shadow_none')], ['1', S('shadow_soft')], ['2', S('shadow_medium')], ['3', S('shadow_strong')]], String(design.shadow));
+    numeric.append(field(S('radius'), ui.radius, {}), field(S('shadow'), ui.shadow, {}));
+    const frameLabel = document.createElement('label');
+    frameLabel.className = 'pwa-check-input';
+    ui.frame = input('pwa_shot_frame', 'checkbox', '', { checked: design.frame });
+    frameLabel.append(ui.frame, document.createTextNode(' ' + S('frame')));
+    const deviceNote = document.createElement('p');
+    deviceNote.className = 'pwa-muted';
+    deviceNote.textContent = S('tpl_device');
+    frameSet.append(numeric, frameLabel, advanced(deviceNote));
+
+    // 5. Export
+    const exportSet = section('export', S('export'));
+    const presetOptions = payload.presets.map(entry => [entry.key, `${entry.w} × ${entry.h} · ${entry.group === 'mobile' ? S('group_mobile') : S('group_desktop')}`]);
+    presetOptions.push(['custom', S('preset_custom')]);
+    const currentPreset = (payload.presets || []).find(entry => entry.w === design.output.w && entry.h === design.output.h);
+    ui.preset = select('pwa_shot_preset', presetOptions, currentPreset ? currentPreset.key : 'custom');
+    ui.preset.setAttribute('aria-label', S('preset'));
+    ui.custom = document.createElement('div');
+    ui.custom.className = 'pwa-shot-inline';
+    ui.customW = input('pwa_shot_custom_w', 'number', design.output.w, { min: limits.minSide, max: limits.maxSide, step: 1, inputmode: 'numeric' });
+    ui.customH = input('pwa_shot_custom_h', 'number', design.output.h, { min: limits.minSide, max: limits.maxSide, step: 1, inputmode: 'numeric' });
+    ui.custom.append(field(S('width'), ui.customW, {}), field(S('height'), ui.customH, {}));
+    ui.outputError = document.createElement('p');
+    ui.outputError.className = 'pwa-field-error';
+    ui.outputError.id = 'pwa-shot-output-error';
+    ui.outputError.setAttribute('role', 'alert');
+    ui.outputError.hidden = true;
     const exportRow = document.createElement('div');
     exportRow.className = 'pwa-shot-inline';
     ui.format = select('pwa_shot_format', [['png', 'PNG'], ['jpeg', 'JPEG']], design.format);
@@ -436,20 +462,23 @@
     qualityField.append(ui.qualityValue);
     ui.quality.wrap = qualityField;
     exportRow.append(field(S('format'), ui.format, {}));
-    exportSet.append(exportRow, advanced(qualityField));
-    controls.append(exportSet);
+    exportSet.append(ui.preset, ui.custom, ui.outputError, exportRow, advanced(qualityField));
 
-    // Saved designs
-    const savedBar = document.createElement('div');
-    savedBar.className = 'pwa-toolbar pwa-shot-saved-bar';
-    ui.newButton = actionButton('pwa-shot-new', S('new'), false);
-    ui.duplicateButton = actionButton('pwa-shot-duplicate', S('duplicate'), false);
-    ui.deleteButton = actionButton('pwa-shot-delete', S('delete'), false);
-    ui.resetButton = actionButton('pwa-shot-reset', S('reset'), false);
+    buildToolbar();
+    buildSources();
+    buildTemplates();
+    bindControls();
+    updateSavedControls();
+    syncInputs();
+    selectObject(selectedObject);
+  }
+
+  function buildToolbar() {
+    savedControls.replaceChildren();
     ui.undoButton = actionButton('pwa-shot-undo', S('undo'), false);
     ui.redoButton = actionButton('pwa-shot-redo', S('redo'), false);
-    ui.applyButton = actionButton('pwa-shot-apply', S('apply'), false);
-    ui.selectAll = actionButton('pwa-shot-select-all', S('select_all'), false);
+    ui.zoomButton = actionButton('pwa-shot-zoom', S('editor_zoom_fit'), false);
+    ui.useButton = actionButton('pwa-shot-use', S('editor_use'), true);
     ui.batchButton = actionButton('pwa-shot-batch', S('batch'), false);
     ui.batchAddButton = actionButton('pwa-shot-batch-add', S('batch_add'), false);
     ui.batchAddButton.title = S('batch_add_hint');
@@ -457,12 +486,141 @@
     ui.cancelButton.hidden = true;
     ui.retryButton = actionButton('pwa-shot-batch-retry', S('batch'), false);
     ui.retryButton.hidden = true;
-    savedBar.append(ui.newButton, ui.duplicateButton, ui.deleteButton, ui.resetButton, ui.undoButton, ui.redoButton, ui.applyButton, ui.selectAll, ui.batchButton, ui.batchAddButton, ui.cancelButton, ui.retryButton);
-    savedControls.append(savedBar);
+    ui.selectAll = actionButton('pwa-shot-select-all', S('select_all'), false);
+    ui.applyButton = actionButton('pwa-shot-apply', S('apply'), false);
+    ui.newButton = actionButton('pwa-shot-new', S('new'), false);
+    ui.duplicateButton = actionButton('pwa-shot-duplicate', S('editor_duplicate'), false);
+    ui.deleteButton = actionButton('pwa-shot-delete', S('editor_delete'), false);
+    ui.resetButton = actionButton('pwa-shot-reset', S('reset'), false);
+    ui.downloadButton = actionButton('pwa-shot-download', S('editor_download'), false);
+    ui.uploadButton = actionButton('pwa-shot-upload', S('editor_save_media'), false);
+    ui.exportButton = actionButton('pwa-shot-export', S('export_button'), false);
+    ui.exportButton.hidden = true;
+    ui.saveButton = actionButton('pwa-shot-save-draft', S('save_draft'), false);
+    ui.addButton = actionButton('pwa-shot-add', S('add_draft'), false);
+    ui.addButton.hidden = true;
+    const overflow = document.createElement('details');
+    overflow.className = 'pwa-details pwa-toolbar-menu';
+    const summary = document.createElement('summary');
+    summary.textContent = S('editor_more');
+    const menu = document.createElement('div');
+    menu.className = 'pwa-toolbar-menu-panel';
+    menu.append(ui.saveButton, ui.downloadButton, ui.uploadButton, ui.addButton, ui.duplicateButton, ui.deleteButton, ui.batchButton, ui.batchAddButton, ui.selectAll, ui.applyButton, ui.newButton, ui.resetButton, ui.cancelButton, ui.retryButton);
+    // The focused workspace covers the global action bar, so the one global
+    // action that belongs to the editor (save this draft) is offered here with
+    // the same submit the action bar performs.
+    ui.saveButton.addEventListener('click', () => {
+      const form = host.closest('form');
+      if (!form) return;
+      const action = document.createElement('input');
+      action.type = 'hidden';
+      action.name = 'pwa_action';
+      action.value = 'save';
+      form.append(action);
+      form.requestSubmit();
+    });
+    overflow.append(summary, menu);
+    savedControls.append(ui.undoButton, ui.redoButton, ui.zoomButton, ui.useButton, overflow);
+    downloadButton = ui.downloadButton;
+    uploadButton = ui.uploadButton;
+    addButton = ui.addButton;
+  }
 
-    bindControls();
-    updateSavedControls();
+  // The rail lists this form factor's screenshots from the app itself; choosing
+  // one makes it the source the editor renders.
+  function buildSources() {
+    let box = document.getElementById('pwa-shot-sources');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'pwa-shot-sources';
+      box.className = 'pwa-shot-sources';
+      rail.prepend(box);
+    }
+    box.replaceChildren();
+    const heading = document.createElement('h3');
+    heading.textContent = S('source_draft');
+    box.append(heading);
+    const items = (Array.isArray(payload.sources) ? payload.sources : []).filter(entry => !openOptions.group || entry.group === openOptions.group);
+    if (!items.length) {
+      const empty = document.createElement('p');
+      empty.className = 'pwa-muted';
+      empty.textContent = S('no_source');
+      box.append(empty);
+      return;
+    }
+    for (const entry of items) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'pwa-source-item';
+      const image = document.createElement('img');
+      image.src = entry.src;
+      image.alt = '';
+      image.loading = 'lazy';
+      const meta = document.createElement('span');
+      meta.textContent = `${entry.width} × ${entry.height}${entry.label ? ' · ' + entry.label : ''}`;
+      button.append(image, meta);
+      button.addEventListener('click', () => { void applySource({ kind: 'url', url: entry.src }, entry.src); });
+      box.append(button);
+    }
+  }
+
+  // Template thumbnails are the user's own screenshot through the real renderer
+  // (miniature() uses renderDesign), not abstract artwork.
+  function templatePreview(mode) {
+    const design = activeDesign() || defaults;
+    if (!sourceBitmapFor(design)) {
+      const placeholder = document.createElement('span');
+      placeholder.className = 'pwa-shot-mini pwa-shot-mini-empty';
+      placeholder.setAttribute('aria-hidden', 'true');
+      placeholder.textContent = S('need_source');
+      return placeholder;
+    }
+    const base = Object.assign({}, design);
+    if (mode === 'original') {
+      Object.assign(base, { template: 'fullbleed', frame: false, radius: 0, shadow: 0, text: [], gradient: '' });
+    } else {
+      base.template = mode;
+    }
+    return miniature(base);
+  }
+
+  function buildTemplates() {
+    templateBox.replaceChildren();
+    const heading = document.createElement('h3');
+    heading.textContent = S('editor_templates');
+    const grid = document.createElement('div');
+    grid.className = 'pwa-template-grid';
+    const modes = [['original', 'editor_original'], ['pure', 'tpl_pure'], ['device', 'tpl_device'], ['feature', 'tpl_feature'], ['split', 'tpl_split'], ['fullbleed', 'tpl_fullbleed']];
+    for (const [mode, key] of modes) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'pwa-template-card';
+      button.dataset.pwaTemplate = mode;
+      button.setAttribute('aria-pressed', String((activeDesign()?.template || '') === mode));
+      button.append(templatePreview(mode));
+      const name = document.createElement('span');
+      name.textContent = S(key);
+      button.append(name);
+      button.addEventListener('click', () => applyTemplate(mode));
+      grid.append(button);
+    }
+    templateBox.append(heading, grid);
+  }
+
+  function applyTemplate(mode) {
+    const design = activeDesign();
+    if (!design) return;
+    invalidateExport();
+    if (mode === 'original') {
+      Object.assign(design, { template: 'fullbleed', frame: false, radius: 0, shadow: 0, gradient: '', text: [] });
+    } else {
+      design.template = mode;
+    }
+    setActiveDesign(L.clampDesign(design, defaults));
     syncInputs();
+    commit();
+    buildTemplates();
+    setStatus(S(mode === 'original' ? 'editor_original' : 'tpl_' + mode) + ' ✓');
   }
 
   function actionButton(id, label, primary) {
@@ -492,7 +650,6 @@
     ui.quality.wrap.hidden = ui.format.value !== 'jpeg';
 
     for (const [value, radio] of Object.entries(ui.fit)) radio.addEventListener('change', () => { readInputs(); commit(); });
-    for (const [value, radio] of Object.entries(ui.template)) radio.addEventListener('change', () => { readInputs(); commit(); });
 
     ui.background.color.addEventListener('input', () => { readInputs(); debounceCommit(); });
     ui.background.textInput.addEventListener('input', () => { readInputs(); debounceCommit(); });
@@ -530,6 +687,14 @@
       if (event.key === 'Enter') { event.preventDefault(); void useUrlInput(); }
     });
 
+    ui.zoomButton.addEventListener('click', () => {
+      zoomMode = zoomMode === 'fit' ? '100' : 'fit';
+      ui.zoomButton.textContent = zoomMode === 'fit' ? S('editor_zoom_fit') : S('editor_zoom_100');
+      host.dataset.pwaZoom = zoomMode;
+      paint();
+    });
+    ui.useButton.addEventListener('click', () => void runUseInApp());
+    ui.exportButton.addEventListener('click', () => void exportActive());
     ui.newButton.addEventListener('click', newDesign);
     ui.duplicateButton.addEventListener('click', duplicateDesign);
     ui.deleteButton.addEventListener('click', deleteDesign);
@@ -560,6 +725,7 @@
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointercancel', onPointerUp);
+    canvas.addEventListener('dblclick', onCanvasDoubleClick);
 
   }
 
@@ -572,7 +738,6 @@
       const value = Number(element.value);
       return Number.isFinite(value) ? value : fallback;
     };
-    design.template = Object.keys(ui.template).find(value => ui.template[value].checked) || design.template;
     design.fit = Object.keys(ui.fit).find(value => ui.fit[value].checked) || design.fit;
     design.background = L.hex(ui.background.textInput.value) || design.background;
     design.gradient = ui.gradientEnabled.checked ? (L.hex(ui.gradient.textInput.value) || design.background) : '';
@@ -610,7 +775,7 @@
   function syncInputs() {
     const design = activeDesign();
     if (!design) return;
-    for (const [value, radio] of Object.entries(ui.template)) radio.checked = design.template === value;
+    if (ui.objectTabs) for (const [key, button] of Object.entries(ui.objectTabs)) button.setAttribute('aria-pressed', String(key === selectedObject));
     for (const [value, radio] of Object.entries(ui.fit)) radio.checked = design.fit === value;
     ui.background.color.value = design.background;
     ui.background.textInput.value = design.background.toUpperCase();
@@ -913,6 +1078,7 @@
     activeBitmap = null;
   }
   window.addEventListener('pagehide', releaseAll);
+  window.addEventListener('resize', () => { if (!host.hidden) paint(); });
 
   // D5: a JPEG may carry several 64 KiB APP segments (Exif + XMP + ICC) before
   // its frame header, so the header is scanned from a growing buffer instead of
@@ -1095,6 +1261,26 @@
     requestAnimationFrame(() => { paintPending = false; paint(); });
   }
 
+  let lastLayout = null;
+
+  // The canvas keeps its exported pixel size and is displayed scaled-to-fit (or
+  // at 100 %) inside the centre column, so the page never scrolls and nothing is
+  // clipped.
+  function fitCanvasToStage(design) {
+    const wrap = document.getElementById('pwa-shot-canvas-wrap');
+    if (!wrap || !canvas || !design) return;
+    const availW = Math.max(120, wrap.clientWidth - 16);
+    const availH = Math.max(120, wrap.clientHeight - 16);
+    if (zoomMode === '100') {
+      canvas.style.width = design.output.w + 'px';
+      canvas.style.height = design.output.h + 'px';
+      return;
+    }
+    const scale = Math.min(availW / design.output.w, availH / design.output.h);
+    canvas.style.width = Math.max(1, Math.round(design.output.w * scale)) + 'px';
+    canvas.style.height = Math.max(1, Math.round(design.output.h * scale)) + 'px';
+  }
+
   function paint() {
     const design = activeDesign();
     if (!design || !canvas) return;
@@ -1105,15 +1291,49 @@
     }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    renderDesign(ctx, design, activeBitmap, w, h);
+    fitCanvasToStage(design);
+    lastLayout = renderDesign(ctx, design, activeBitmap, w, h);
+    drawSelection(ctx, design);
     canvas.setAttribute('aria-label', describe(design));
+    canvas.classList.toggle('pwa-shot-crop-mode', cropMode);
     refreshExportReadiness(design);
+  }
+
+  // drawSelection paints the object outlines and the resize handles on the same
+  // canvas, so the picture the user exports never contains them (a separate
+  // overlay surface would have to stay in sync with the transform instead).
+  function drawSelection(ctx, design) {
+    if (!lastLayout) return;
+    const line = Math.max(2, Math.round(Math.min(design.output.w, design.output.h) * 0.004));
+    const shot = lastLayout.image;
+    const text = lastLayout.text;
+    ctx.save();
+    ctx.setLineDash([line * 3, line * 2]);
+    if (selectedObject === 'screenshot' && shot) {
+      ctx.strokeStyle = 'rgba(34,113,177,0.95)';
+      ctx.lineWidth = line;
+      ctx.strokeRect(shot.x + 0.5, shot.y + 0.5, shot.w - 1, shot.h - 1);
+      const handle = Math.max(10, Math.round(line * 6));
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#2271b1';
+      for (const [x, y] of [[shot.x, shot.y], [shot.x + shot.w, shot.y], [shot.x, shot.y + shot.h], [shot.x + shot.w, shot.y + shot.h]]) {
+        ctx.fillRect(x - handle / 2, y - handle / 2, handle, handle);
+      }
+    }
+    if (selectedObject === 'headline' && text) {
+      ctx.strokeStyle = 'rgba(34,113,177,0.95)';
+      ctx.lineWidth = line;
+      ctx.strokeRect(text.x + 0.5, text.y + 0.5, text.w - 1, text.h - 1);
+    }
+    ctx.restore();
   }
 
   function describe(design) {
     const headline = design.text[0]?.text || '';
     return `${design.template} · ${design.output.w} × ${design.output.h} px · ${design.format.toUpperCase()}${headline ? ' · ' + headline : ''}`;
   }
+
+  let lastBoxes = null;
 
   function renderDesign(ctx, design, bitmap, W, H) {
     ctx.save();
@@ -1124,7 +1344,8 @@
     if (!bitmap) {
       drawPlaceholder(ctx, W, H, design);
       ctx.restore();
-      return;
+      lastBoxes = { image: null, text: null };
+      return lastBoxes;
     }
     const pad = Math.min(design.padding, Math.floor(Math.min(W, H) / 3));
     const inner = { x: pad, y: pad, w: Math.max(1, W - pad * 2), h: Math.max(1, H - pad * 2) };
@@ -1253,6 +1474,7 @@
       drawTextBlock(ctx, design, blocks, textBox, family);
     }
     ctx.restore();
+    return { image: imageBox, text: textBox };
   }
 
   function fillBackground(ctx, W, H, design) {
@@ -1486,25 +1708,119 @@
   }
 
   let dragging = null;
+
+  function pointInCanvas(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) * (canvas.width / Math.max(1, rect.width)),
+      y: (event.clientY - rect.top) * (canvas.height / Math.max(1, rect.height)),
+    };
+  }
+
+  function handleTolerance(design) {
+    return Math.max(14, Math.round(Math.min(design.output.w, design.output.h) * 0.012));
+  }
+
+  // hitTest answers the pointer's question: which object is under it, and is a
+  // resize handle there? The boxes come from the renderer, so a click always
+  // selects what the picture actually shows.
+  function hitTest(point, design) {
+    const layout = lastLayout;
+    if (!layout) return { object: 'background' };
+    const shot = layout.image;
+    if (shot) {
+      const tolerance = handleTolerance(design);
+      const corners = [[shot.x, shot.y], [shot.x + shot.w, shot.y], [shot.x, shot.y + shot.h], [shot.x + shot.w, shot.y + shot.h]];
+      for (const [x, y] of corners) {
+        if (Math.abs(point.x - x) <= tolerance && Math.abs(point.y - y) <= tolerance) {
+          return { object: 'screenshot', handle: [x, y] };
+        }
+      }
+      if (point.x >= shot.x && point.x <= shot.x + shot.w && point.y >= shot.y && point.y <= shot.y + shot.h) {
+        return { object: 'screenshot', inside: true };
+      }
+    }
+    const text = layout.text;
+    if (text && point.x >= text.x && point.x <= text.x + text.w && point.y >= text.y && point.y <= text.y + text.h) {
+      return { object: 'headline' };
+    }
+    return { object: 'background' };
+  }
+
   function onPointerDown(event) {
     if (event.button !== 0) return;
     const design = activeDesign();
-    if (!design) return;
+    if (!design || !lastLayout) return;
+    const point = pointInCanvas(event);
+    const hit = hitTest(point, design);
     const rect = canvas.getBoundingClientRect();
-    dragging = {
-      x: event.clientX, y: event.clientY,
-      startX: design.x, startY: design.y,
-      ratioX: design.output.w / Math.max(1, rect.width),
-      ratioY: design.output.h / Math.max(1, rect.height),
-      pointer: event.pointerId,
-    };
-    canvas.setPointerCapture?.(event.pointerId);
-    canvas.classList.add('pwa-shot-dragging');
+    const scaleRatio = design.output.w / Math.max(1, rect.width);
+
+    if (cropMode && hit.object === 'screenshot' && lastLayout.image) {
+      dragging = { mode: 'crop', start: point, pointer: event.pointerId, box: lastLayout.image };
+      cropDrag = { x: point.x, y: point.y, w: 0, h: 0 };
+      canvas.setPointerCapture?.(event.pointerId);
+      return;
+    }
+    if (hit.object === 'headline') selectObject('headline');
+    else if (hit.object === 'screenshot') selectObject('screenshot');
+
+    if (hit.handle && lastLayout.image) {
+      const centre = { x: lastLayout.image.x + lastLayout.image.w / 2, y: lastLayout.image.y + lastLayout.image.h / 2 };
+      const distance = Math.max(1, Math.hypot(point.x - centre.x, point.y - centre.y));
+      dragging = {
+        mode: 'resize', pointer: event.pointerId,
+        centre, distance,
+        startScale: design.scale, startX: design.x, startY: design.y,
+        ratio: scaleRatio,
+      };
+      canvas.setPointerCapture?.(event.pointerId);
+      canvas.classList.add('pwa-shot-dragging');
+      return;
+    }
+    if (hit.inside) {
+      dragging = {
+        mode: 'move', x: event.clientX, y: event.clientY,
+        startX: design.x, startY: design.y,
+        ratioX: design.output.w / Math.max(1, rect.width),
+        ratioY: design.output.h / Math.max(1, rect.height),
+        pointer: event.pointerId,
+      };
+      canvas.setPointerCapture?.(event.pointerId);
+      canvas.classList.add('pwa-shot-dragging');
+    }
   }
+
   function onPointerMove(event) {
-    if (!dragging || event.pointerId !== dragging.pointer) return;
     const design = activeDesign();
     if (!design) return;
+    if (!dragging) {
+      // Hover feedback for the handles and the crop mode.
+      if (!lastLayout) return;
+      const hit = hitTest(pointInCanvas(event), design);
+      canvas.style.cursor = cropMode && hit.object === 'screenshot' ? 'crosshair' : hit.handle ? 'nwse-resize' : hit.inside ? 'grab' : 'default';
+      return;
+    }
+    if (event.pointerId !== undefined && event.pointerId !== dragging.pointer) return;
+    if (dragging.mode === 'crop') {
+      const point = pointInCanvas(event);
+      const box = dragging.box;
+      const relative = L_clampCrop(L.fromDrag({ x: dragging.start.x - box.x, y: dragging.start.y - box.y }, { x: point.x - box.x, y: point.y - box.y }), box);
+      cropDrag = relative;
+      paint();
+      drawCropChrome(design);
+      return;
+    }
+    if (dragging.mode === 'resize') {
+      const point = pointInCanvas(event);
+      const distance = Math.max(1, Math.hypot(point.x - dragging.centre.x, point.y - dragging.centre.y));
+      design.scale = Math.round(dragging.startScale * (distance / dragging.distance));
+      setActiveDesign(L.clampDesign(design, defaults));
+      ui.scale.value = String(activeDesign().scale);
+      paint();
+      return;
+    }
+    // move
     design.x = Math.round(dragging.startX + (event.clientX - dragging.x) * dragging.ratioX);
     design.y = Math.round(dragging.startY + (event.clientY - dragging.y) * dragging.ratioY);
     setActiveDesign(L.clampDesign(design, defaults));
@@ -1512,11 +1828,75 @@
     ui.y.value = String(activeDesign().y);
     paint();
   }
+
+  // crop coordinates are clamped to the image box the user sees.
+  function L_clampCrop(rect, box) {
+    const x = Math.max(0, Math.min(box.w - 1, rect.x));
+    const y = Math.max(0, Math.min(box.h - 1, rect.y));
+    const w = Math.max(1, Math.min(box.w - x, rect.w));
+    const h = Math.max(1, Math.min(box.h - y, rect.h));
+    return { x, y, w, h };
+  }
+
+  function drawCropChrome(design) {
+    if (!cropDrag || !lastLayout || !lastLayout.image || !canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const box = lastLayout.image;
+    const line = Math.max(2, Math.round(Math.min(design.output.w, design.output.h) * 0.004));
+    ctx.save();
+    ctx.fillStyle = 'rgba(8,12,20,0.45)';
+    ctx.fillRect(box.x, box.y, box.w, cropDrag.y);
+    ctx.fillRect(box.x, box.y + cropDrag.y + cropDrag.h, box.w, Math.max(0, box.h - cropDrag.y - cropDrag.h));
+    ctx.fillRect(box.x, box.y + cropDrag.y, cropDrag.x, cropDrag.h);
+    ctx.fillRect(box.x + cropDrag.x + cropDrag.w, box.y + cropDrag.y, Math.max(0, box.w - cropDrag.x - cropDrag.w), cropDrag.h);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = line;
+    ctx.strokeRect(box.x + cropDrag.x, box.y + cropDrag.y, cropDrag.w, cropDrag.h);
+    ctx.restore();
+  }
+
   function onPointerUp(event) {
-    if (!dragging || (event.pointerId !== undefined && event.pointerId !== dragging.pointer)) return;
+    if (!dragging) return;
+    if (event && event.pointerId !== undefined && event.pointerId !== dragging.pointer) return;
+    const mode = dragging.mode;
+    const box = dragging.box;
     dragging = null;
     canvas.classList.remove('pwa-shot-dragging');
+    if (mode === 'crop' && cropDrag && box) {
+      const design = activeDesign();
+      const width = activeBitmap ? activeBitmap.width : design.output.w;
+      const height = activeBitmap ? activeBitmap.height : design.output.h;
+      if (cropDrag.w >= 8 && cropDrag.h >= 8) {
+        const next = L.cropTransform({
+          srcW: width, srcH: height, dstW: box.w, dstH: box.h,
+          fit: design.fit, scale: design.scale, x: design.x, y: design.y, crop: cropDrag,
+        });
+        Object.assign(design, next);
+        setActiveDesign(L.clampDesign(design, defaults));
+        syncInputs();
+        commit();
+        setStatus(S('editor_crop') + ' ✓');
+      }
+      cropDrag = null;
+      cropMode = false;
+      host.dataset.pwaCrop = 'off';
+      paint();
+      return;
+    }
     commit();
+  }
+
+  function onCanvasDoubleClick(event) {
+    const design = activeDesign();
+    if (!design || !lastLayout) return;
+    const hit = hitTest(pointInCanvas(event), design);
+    if (hit.object !== 'screenshot') return;
+    event.preventDefault();
+    cropMode = !cropMode;
+    host.dataset.pwaCrop = cropMode ? 'on' : 'off';
+    selectObject('screenshot');
+    setStatus(cropMode ? S('editor_crop_hint') : S('status_ready'));
   }
 
   // ---- export ---------------------------------------------------------------
@@ -1727,7 +2107,12 @@
     set('pwa_shot_mime', uploaded.mime);
     set('pwa_shot_label', (labelInput?.value || '').slice(0, 100));
     setAddStatus(S('add_done'));
-    return true;
+    const submit = document.getElementById('pwa-shot-add-submit');
+    if (submit && submit.form) {
+      submit.form.requestSubmit(submit);
+      return true;
+    }
+    return false;
   }
 
   // ---- batch ----------------------------------------------------------------
@@ -1849,52 +2234,249 @@
     }
   }
 
-  // ---- boot -----------------------------------------------------------------
-  // The static export buttons live in the server-rendered preview column.
-  ui.exportButton = $('#pwa-shot-export');
-  ui.exportButton.hidden = false;
-  ui.exportButton.addEventListener('click', () => void exportActive());
-  downloadButton.addEventListener('click', () => {
-    if (exported) download(exported);
-  });
-  uploadButton.addEventListener('click', () => void uploadExported());
-  addButton.addEventListener('click', event => {
-    // Validation and the hidden form fields must be ready synchronously: the
-    // browser submits the form immediately after this click handler.
-    if (!addToDraft()) event.preventDefault();
-  });
+  // ---- "Use in my app" step machine ------------------------------------------
+  // Export -> upload -> add, one progress line, and a Retry that resumes at the
+  // step that failed (an upload is never repeated by a retry). It never
+  // publishes, and a failure changes neither the source nor any published
+  // screenshot: the add request is the last step and only runs when the two
+  // before it succeeded.
+  const SL = globalThis.PursaeShotLib || null;
+  let useSteps = null;
+  let useResults = {};
+  let useProgress = null;
+  let useProgressText = null;
+  let useRetry = null;
+  let using = false;
 
+  function ensureUseProgress() {
+    if (useProgress) return useProgress;
+    useProgress = document.createElement('div');
+    useProgress.className = 'pwa-use-progress';
+    useProgress.hidden = true;
+    useProgressText = document.createElement('p');
+    useProgressText.id = 'pwa-shot-use-progress';
+    useProgressText.setAttribute('role', 'status');
+    useProgressText.setAttribute('aria-live', 'polite');
+    useRetry = actionButton('pwa-shot-use-retry', S('editor_retry'), false);
+    useRetry.hidden = true;
+    useProgress.append(useProgressText, useRetry);
+    useRetry.addEventListener('click', retryUseInApp);
+    savedControls.append(useProgress);
+    return useProgress;
+  }
+
+  function stepLabel(step) {
+    if (step.name === 'export') return S('editor_step_export');
+    if (step.name === 'upload') return S('editor_step_upload');
+    return S('editor_step_add');
+  }
+
+  function paintUseProgress(steps, failedAt) {
+    ensureUseProgress();
+    useProgress.hidden = false;
+    const total = steps.length;
+    if (failedAt >= 0) {
+      useProgressText.textContent = S('editor_failed');
+      useProgressText.classList.add('pwa-media-error');
+      useRetry.hidden = false;
+      return;
+    }
+    const running = steps.findIndex(step => step.status === 'running');
+    const done = steps.filter(step => step.status === 'done').length;
+    if (running >= 0) {
+      useProgressText.textContent = S('editor_progress').replace('{n}', String(running + 1)).replace('{total}', String(total)).replace('{step}', stepLabel(steps[running]));
+      useProgressText.classList.remove('pwa-media-error');
+      useRetry.hidden = true;
+      return;
+    }
+    useProgressText.textContent = `${S('editor_step_export')} ✓ · ${S('editor_step_upload')} ✓ · ${S('editor_step_add')} ✓`;
+    useProgressText.classList.remove('pwa-media-error');
+    useRetry.hidden = true;
+    void done;
+  }
+
+  async function runUseInApp() {
+    if (using) return null;
+    const design = activeDesign();
+    if (!design || !activeBitmap) {
+      setStatus(S('editor_need_upload'), true);
+      selectObject('screenshot');
+      return null;
+    }
+    if (!SL) {
+      setStatus(S('export_failed'), true);
+      return null;
+    }
+    using = true;
+    if (ui.useButton) ui.useButton.disabled = true;
+    if (!useSteps) {
+      useSteps = SL.createSteps(['export', 'upload', 'add']);
+      useResults = {};
+    }
+    const steps = useSteps;
+    paintUseProgress(steps, -1);
+    const result = await SL.runSteps(steps, {
+      export: async () => {
+        const produced = await doExport(activeDesign());
+        useResults.export = produced;
+        return produced;
+      },
+      upload: async () => {
+        const produced = useResults.export;
+        if (!produced) throw Error('need_source');
+        const attachment = await uploadResult(produced);
+        useResults.upload = attachment;
+        return attachment;
+      },
+      add: async () => {
+        const attachment = useResults.upload;
+        if (!attachment) throw Error('upload');
+        const group = groupSelect?.value || (attachment.width >= attachment.height ? 'desktop' : 'mobile');
+        fillAddFields(attachment, group);
+        const submit = document.getElementById('pwa-shot-add-submit');
+        const form = submit && submit.form;
+        if (!submit || !form) throw Error('noadd');
+        form.requestSubmit(submit);
+        return attachment;
+      },
+    }, {
+      results: useResults,
+      onStep: () => paintUseProgress(useSteps, -1),
+    });
+    using = false;
+    if (ui.useButton) ui.useButton.disabled = false;
+    paintUseProgress(result.steps, result.failedAt);
+    if (result.failedAt >= 0) setStatus(S('editor_failed'), true);
+    return result;
+  }
+
+  function fillAddFields(attachment, group) {
+    const set = (id, value) => { const element = document.getElementById(id); if (element) element.value = String(value); };
+    set('pwa_shot_group', group);
+    set('pwa_shot_src', attachment.url);
+    set('pwa_shot_width', attachment.width);
+    set('pwa_shot_height', attachment.height);
+    set('pwa_shot_mime', attachment.mime);
+    const label = (labelInput?.value || activeDesign()?.text?.[0]?.text || S('filename')).slice(0, 100);
+    set('pwa_shot_label', label);
+    if (labelInput && !labelInput.value) labelInput.value = label;
+  }
+
+  // A retry resumes at the failed step; completed steps keep their results.
+  function retryUseInApp() {
+    if (!useSteps) return void runUseInApp();
+    void (async () => {
+      using = true;
+      if (ui.useButton) ui.useButton.disabled = true;
+      const result = await SL.runSteps(useSteps, {
+        export: async () => { const produced = await doExport(activeDesign()); useResults.export = produced; return produced; },
+        upload: async () => { const produced = useResults.export; if (!produced) throw Error('need_source'); const attachment = await uploadResult(produced); useResults.upload = attachment; return attachment; },
+        add: async () => {
+          const attachment = useResults.upload;
+          if (!attachment) throw Error('upload');
+          const group = groupSelect?.value || (attachment.width >= attachment.height ? 'desktop' : 'mobile');
+          fillAddFields(attachment, group);
+          const submit = document.getElementById('pwa-shot-add-submit');
+          const form = submit && submit.form;
+          if (!submit || !form) throw Error('noadd');
+          form.requestSubmit(submit);
+          return attachment;
+        },
+      }, { results: useResults, onStep: () => paintUseProgress(useSteps, -1) });
+      using = false;
+      if (ui.useButton) ui.useButton.disabled = false;
+      paintUseProgress(result.steps, result.failedAt);
+      if (result.failedAt >= 0) setStatus(S('editor_failed'), true);
+    })();
+  }
+
+  // ---- focused workspace API -------------------------------------------------
+  function open(options) {
+    const o = options && typeof options === 'object' ? options : {};
+    openOptions = { source: typeof o.source === 'string' ? o.source : '', group: o.group === 'desktop' ? 'desktop' : 'mobile' };
+    host.hidden = false;
+    if (rail) rail.dataset.pwaGroup = openOptions.group;
+    buildSources();
+    buildTemplates();
+    if (openOptions.source) {
+      const design = activeDesign();
+      if (design && design.source !== openOptions.source) {
+        // The chosen screenshot becomes the source immediately, so the state and
+        // the "This form factor" list agree while the bitmap decodes.
+        design.source = openOptions.source;
+        setActiveDesign(design);
+        void applySource({ kind: 'url', url: openOptions.source }, openOptions.source).then(() => buildTemplates());
+      }
+    } else {
+      void activateSource().then(() => buildTemplates());
+    }
+    schedulePaint();
+    return state();
+  }
+
+  function close() {
+    host.hidden = true;
+    invalidateExport();
+    cropMode = false;
+    host.dataset.pwaCrop = 'off';
+  }
+
+  // ---- boot -----------------------------------------------------------------
   buildControls();
+  downloadButton = ui.downloadButton;
+  uploadButton = ui.uploadButton;
+  addButton = ui.addButton;
+  ui.downloadButton.addEventListener('click', () => {
+    if (exported) { download(exported); return; }
+    void exportActive().then(() => { if (exported) download(exported); });
+  });
+  ui.uploadButton.addEventListener('click', () => void uploadExported());
+  ui.addButton.addEventListener('click', () => { addToDraft(); });
   void resolveFont().then(() => {
     paint();
     setStatus(S('status_ready'));
     host.dataset.pwaShotsReady = 'true';
-    void activateSource();
+    void activateSource().then(() => buildTemplates());
   });
 
   // Read-only state for the browser harness and for support diagnostics. It
   // exposes nothing that is not already visible in the page.
   globalThis.PursaeShotDesigner = {
     get ready() { return host.dataset.pwaShotsReady === 'true'; },
-    state() {
-      return {
-        designs: docs.map(entry => ({
-          id: entry.id, template: entry.template, output: entry.output, format: entry.format,
-          background: entry.background, gradient: entry.gradient,
-          text: entry.text.map(block => block.text), source: entry.source,
-        })),
-        activeId,
-        exportSerial,
-        exported: exported ? { width: exported.meta.width, height: exported.meta.height, mime: exported.meta.mime, size: exported.meta.size } : null,
-        uploaded: uploaded ? Object.assign({}, uploaded) : null,
-        batching,
-        canUndo: history.canUndo(),
-        canRedo: history.canRedo(),
-        radius: activeDesign()?.radius,
-        source: activeBitmap ? { width: activeBitmap.width, height: activeBitmap.height } : null,
-        failed: failedIds.slice(),
-      };
-    },
+    open,
+    close,
+    useInApp: runUseInApp,
+    retryUseInApp,
+    export: () => exportActive(),
+    selectObject,
+    state,
     select(id) { openDesign(id); },
   };
+
+  function state() {
+    return {
+      designs: docs.map(entry => ({
+        id: entry.id, template: entry.template, output: entry.output, format: entry.format,
+        background: entry.background, gradient: entry.gradient,
+        text: entry.text.map(block => block.text), source: entry.source,
+      })),
+      activeId,
+      exportSerial,
+      exported: exported ? { width: exported.meta.width, height: exported.meta.height, mime: exported.meta.mime, size: exported.meta.size } : null,
+      uploaded: uploaded ? Object.assign({}, uploaded) : null,
+      batching,
+      canUndo: history.canUndo(),
+      canRedo: history.canRedo(),
+      radius: activeDesign()?.radius,
+      source: activeBitmap ? { width: activeBitmap.width, height: activeBitmap.height } : null,
+      failed: failedIds.slice(),
+      open: !host.hidden,
+      object: selectedObject,
+      zoom: zoomMode,
+      crop: cropMode,
+      openGroup: openOptions.group,
+      steps: useSteps ? useSteps.map(step => ({ name: step.name, status: step.status, error: step.error })) : null,
+      selected: selectedObject,
+    };
+  }
 })();

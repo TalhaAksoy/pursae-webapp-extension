@@ -137,3 +137,93 @@ save posted defaults and the design was lost silently — fixed in
    checks by name.
 3. **The fixed four benefit rows** — empty rows are no longer rendered; `Add
    benefit` creates them, so the reorder/remove checks add rows first.
+
+## RC.5 phase 4 — Screenshots destination, capture and the focused editor
+
+Phase 4 rebuilt the Screenshots destination (gallery + capture workspace + design
+editor) and compacted the shared Site Preview toolbar (P1) and fixed its bezel
+clipping (P2). The stored shape and every rc.4 field name are unchanged, so the
+existing harnesses keep their intent; what moved is recorded here.
+
+### tests/rc5-screenshots-browser.mjs (new — the phase's primary evidence)
+
+Owns, on a real Chromium through the browser's own share prompt:
+
+| check | what it proves |
+| --- | --- |
+| empty gallery | one compact bar, one sentence, the three acquisition cards, the "0 of 8 shown by browsers" counter |
+| Add menu | one primary → Capture from my website · Media Library · Upload images; Esc closes |
+| stored card | real thumbnail, label, size + MIME, plain-language problems, manifest order |
+| reorder | keyboard Move down **and** a drag of the handle change the stored order (same `mobile_N_*` fields) |
+| remove | confirmation dialog, only the draft entry removed, the original file still 200 |
+| capture workspace | focused mode, iframe exactly 390×844, `isolation:isolate`, scale note, **Element Capture** label, no page scroll |
+| visitor view | credentialless frame: no admin bar, no cookies |
+| real capture | exactly 390×844 of the **page** at DPR 1 (left-edge sample rejects the admin sidebar), one frame, every track `ended`, no open stream |
+| DPR 2 | the request is 780×1688 (CSS × DPR); Element Capture measures 390×844 CSS px and the panel reports the real size (see the deviation in the phase report) |
+| region | keyboard move + Shift-resize, numeric fields agree; a drag is validated before upload with the rule in plain words, Add stays disabled and "Use the suggested area" fixes it |
+| add to Mobile | exactly one media POST, and only after the click; the captured crop lands in the draft; nothing is published |
+| denied permission | calm inline message, no capture, no upload, no draft change (emulated with a rejecting `getDisplayMedia`) |
+| insecure context | "Capture needs HTTPS — upload or paste a screenshot instead" + upload/paste, mode detected as `unavailable/insecure` (emulated `isSecureContext=false`) |
+| editor | 240 px rail with six template thumbnails rendered from the user's own screenshot, 300 px inspector showing only the selected object, no page scroll at 1440×900 and 1024×700 |
+| templates | Original, Pure, Device, Feature, Split, Full bleed apply through the same renderer |
+| Use in my app | export → upload → add, never publishes; an injected upload failure stops the progress line at the failed step and **Retry resumes there** (export is not repeated) |
+| axe | gallery and editor, light and dark |
+| captures | gallery + capture workspace at 1920/1440/1280/1024/768/390/320 |
+
+### tests/studio-screenshot-browser.mjs (ported to the focused editor)
+
+The rc.4 harness drove the designer inline on `&step=7`. The editor is now a
+focused workspace opened by a gallery card's **Edit design**, its secondary
+operations live in the toolbar overflow, and templates are visual cards:
+
+| rc.4 check | phase-4 check |
+| --- | --- |
+| open `&step=7`, designer visible | open `&tab=screenshots`, ensure one screenshot, click **Edit design**, wait for the workspace + bitmap |
+| "the designer renders controls, preview and an empty saved list" | the workspace has a rail, canvas, inspector, six template cards and the saved-design list (same intent) |
+| `page.check('#pwa_shot_template_x')` | `page.click('[data-pwa-template="x"]')` (rendered with the user's screenshot) |
+| `#pwa-shot-export` click → exported state | `PursaeShotDesigner.export()` — the export **step** of the one primary ("Use in my app"); the same Blob is measured |
+| `#pwa-shot-download` / `-upload` / `-add` clicks | the same ids inside the toolbar overflow (opened first); the add submit is `#pwa-shot-add-submit` |
+| `#pwa-shot-*` numeric fields | the same fields, in the inspector panel of their object (screenshot/headline/background/frame/export) |
+| draft save via `[data-save-draft]` | the editor's own "Save draft" in the overflow (the focused workspace covers the global bar) — the same `pwa_action=save` submit |
+| "a local file asks to be re-selected" | the design style round-trips and the source is the gallery screenshot the editor was opened from; the stored list never contains image bytes |
+| public page loads exactly `install.css`/`install.js` | no editor/capture/gallery asset loads publicly; the public set is the documented `install`/`studio` bundle |
+| all other assertions (invalid inputs, presets, gradients, templates × presets, undo/redo, keyboard, upload failure, 403, batch, cancel, batch retry, 320px layout) | unchanged in intent; the last one measures page-level sideways scrolling instead of a container's `scrollWidth` (the component preview contains a carousel by design) |
+
+### tests/studio-designer-browser.mjs / tests/rc5-installation-browser.mjs (Site Preview P1/P2)
+
+| rc.4/phase-3 check | phase-4 check |
+| --- | --- |
+| Scheme/state/Open larger/Component preview were visible buttons | they live in the Site Preview overflow menu (`[data-pwa-preview-menu]`), which the harness opens first — the documented consequence of the one-row toolbar |
+| page picker `<select>` + address field | one address combobox (`<input list>` + `<datalist>`) |
+| — (new, P2) | in the 390×844 frame the draft dialog's box is inside the frame viewport and the scaled iframe is not clipped by the device bezel (measured) |
+| — (new) | the 360×800 capture preset is a real 360 px viewport with no horizontal overflow and no clipped frame |
+| public "no Studio island" (anonymous) | published Studio content is public by design; the check asserts the **draft** marker is absent |
+| "draft design leaked into the island" | a unique per-run marker proves the draft is not public (the fixture may already have a published design) |
+
+### Go / Node
+
+| check | change |
+| --- | --- |
+| `TestScreenshotDesignerTabRendersShellAndPayload` expected the old static buttons | now pins the workspace shell (`#pwa-shot-rail`, `#pwa-shot-templates`), the add contract (`#pwa-shot-add-submit`, `pwa_shot_items`) and the no-JS notice |
+| — (new) | `tests/shot-lib.test.mjs`: capability ladder (element/region/tab/unavailable, insecure, missing `getDisplayMedia`), constraints (CSS × DPR), stream guard (stop on success/cancel/error/unload, double stop, malformed streams), region maths (drag, keyboard move/resize + clamping, numeric, DPR), mode-3 rect × scale crop, web.dev validation + crop suggestion, gallery reorder model, "Use in my app" step machine incl. resume after a failure at each step |
+| — (new) | `tests/screenshot-layout.test.mjs`: `cropTransform` (the editor's double-click crop) keeps the stored shape |
+
+### Genuinely obsolete in this phase
+
+1. **The rc.2 fixed-slot media groups on the Screenshots destination** — replaced
+   by the gallery. The groups still render in the first-run stage 2, where they
+   belong, and the first-run harness is unchanged.
+2. **`#pwa-shot-export` as a separate primary** — the owner's "three separate
+   export operations" become one **Use in my app** (export → upload → add);
+   Download and Save to Media Library stay in the overflow.
+3. **The old designer's six stacked fieldsets** — replaced by object selection in
+   a 300 px inspector; the same stored fields.
+
+### Not ported (stated gap)
+
+`tests/release/regression-audit-rc3.mjs` is ported for its editor entry point, the
+object inspectors and the overflow menu; **D1 and D5 pass**, while **D6** (batch
+retry) does not reach its success state in this fixture and needs further porting.
+The behaviour D6 protects (all-or-nothing batch add + retry that resumes) is
+covered by `tests/studio-screenshot-browser.mjs` checks 33–35 on both host
+versions, and the renderer/export/batch code is unchanged.

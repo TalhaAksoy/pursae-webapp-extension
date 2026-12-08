@@ -112,8 +112,11 @@ const promotionDefaults = {
 };
 async function configure(overrides = {}) {
   const v = Object.assign({}, promotionDefaults, overrides);
+  // RC.5 phase 3 merged Installation: the mode is the two choice cards, which map
+  // onto design.enabled (no new stored field).
   await adminStep(6);
-  await admin.setChecked('#pwa_design_enabled', !!v.design);
+  await admin.waitForSelector('#pwa-install-mode input[name="design_enabled"]', { timeout: 15000 });
+  await admin.check(`#pwa-install-mode input[name="design_enabled"][value="${v.design ? 1 : 0}"]`);
   const designSave = await saveTab();
   await adminStep(10);
   await admin.waitForSelector('#pwa-promotion-admin');
@@ -436,14 +439,57 @@ try {
   const designer = await adminContext.newPage();
   const designerErrors = [];
   designer.on('pageerror', error => designerErrors.push(String(error)));
+  // RC.5 phase 4: the designer is a focused workspace opened from a gallery card
+  // ("Edit design"). The audit clicks the same controls; the editor and its
+  // overflow menu are opened the way a site owner opens them.
   async function openDesigner() {
-    await designer.goto(base + ADMIN + '&step=7', { waitUntil: 'load' });
-    await designer.waitForSelector('#pwa-shot-designer');
-    await designer.waitForFunction(() => document.querySelector('#pwa-shot-designer')?.dataset.pwaShotsReady === 'true', null, { timeout: 30000 });
-    await designer.evaluate(() => document.querySelectorAll('#pwa-shot-designer details').forEach(node => { node.open = true; }));
+    await designer.goto(base + ADMIN + '&tab=screenshots', { waitUntil: 'load' });
+    await designer.waitForSelector('#pwa-gallery');
+    if (!(await designer.locator('#pwa-gallery [data-pwa-shot]').count())) {
+      const saveButton = await designer.locator('[data-save-draft]').count() ? '[data-save-draft]' : '[data-save-draft-mobile]';
+      await designer.click('[data-pwa-add-open]');
+      await designer.click('[data-pwa-add="library"]');
+      await designer.waitForSelector('dialog.pwa-library .pwa-library-item:not(:disabled)', { timeout: 20000 });
+      await designer.locator('dialog.pwa-library .pwa-library-item:not(:disabled)').first().click();
+      await designer.waitForTimeout(300);
+      const posted = designer.waitForResponse(response => response.request().method() === 'POST', { timeout: 20000 }).catch(() => null);
+      await designer.click(saveButton);
+      await posted;
+      await designer.waitForLoadState('load');
+      await designer.goto(base + ADMIN + '&tab=screenshots', { waitUntil: 'load' });
+      await designer.waitForSelector('#pwa-gallery');
+    }
+    await designer.locator('#pwa-gallery [data-pwa-shot]').first().locator('[data-pwa-shot-edit]').click();
+    await designer.waitForFunction(() => {
+      const host = document.querySelector('#pwa-shot-designer');
+      return host && !host.hidden && host.dataset.pwaShotsReady === 'true';
+    }, null, { timeout: 30000 });
+    await designer.waitForFunction(() => window.PursaeShotDesigner.state().source !== null, null, { timeout: 30000 }).catch(() => null);
+  }
+  async function openDesignerMenu() {
+    await designer.evaluate(() => {
+      const menu = document.querySelector('#pwa-shot-saved-controls details.pwa-toolbar-menu');
+      if (menu) menu.open = true;
+    });
+  }
+  async function closeDesignerMenu() {
+    await designer.evaluate(() => {
+      const menu = document.querySelector('#pwa-shot-saved-controls details.pwa-toolbar-menu');
+      if (menu) menu.open = false;
+    });
+  }
+  async function menuClick(selector) {
+    await openDesignerMenu();
+    await designer.click(selector);
+    await closeDesignerMenu();
+  }
+  async function editObject(name) {
+    await designer.click(`[data-pwa-object-tab="${name}"]`);
+    await designer.evaluate(() => document.querySelectorAll('#pwa-shot-controls details').forEach(node => { node.open = true; }));
   }
   const designerState = () => designer.evaluate(() => window.PursaeShotDesigner.state());
   const pickUrl = async (url, expectWidth) => {
+    await editObject('screenshot');
     await designer.fill('#pwa-shot-source-url', url);
     await designer.click('#pwa-shot-use-url');
     // Stop at an error status too: a refused pick is exactly what D1 is about,
@@ -485,7 +531,9 @@ try {
     return Array.from(canvas.getContext('2d').getImageData(2, 2, 1, 1).data);
   });
   const p1 = await pixel();
+  await editObject('headline');
   await designer.fill('#pwa_shot_headline', 'Regression re-select');
+  await editObject('background');
   await designer.evaluate(() => {
     const hex = document.querySelector('#pwa_shot_background_hex');
     hex.value = '#00ff00';
@@ -503,13 +551,13 @@ try {
   // D1b: duplicate, then delete the original.
   await openDesigner();
   await pickUrl(mobile.url, 720);
-  await designer.click('#pwa-shot-duplicate');
+  await menuClick('#pwa-shot-duplicate');
   await designer.waitForTimeout(300);
   const ids = (await designerState()).designs.map(entry => entry.id);
   const errorsBeforeDelete = designerErrors.length;
   await designer.click(`[data-pwa-shot-open="${ids[0]}"]`);
   await designer.waitForTimeout(200);
-  await designer.click('#pwa-shot-delete');
+  await menuClick('#pwa-shot-delete');
   await designer.waitForTimeout(500);
   const afterDelete = {
     source: await designer.evaluate(() => window.PursaeShotDesigner.state().source),
@@ -597,7 +645,7 @@ try {
   if (run('D6')) {
   await openDesigner();
   await pickUrl(mobile.url, 720);
-  await designer.click('#pwa-shot-new');
+  await menuClick('#pwa-shot-new');
   await designer.waitForTimeout(300);
   const pair = (await designerState()).designs.map(entry => entry.id);
   const emptyId = pair[pair.length - 1];
@@ -612,8 +660,9 @@ try {
     return [...doc.querySelectorAll('input[name^="mobile_"][name$="_src"], input[name^="desktop_"][name$="_src"]')].filter(input => input.value).length;
   });
   const draftBefore = await draftCount();
-  await designer.click('#pwa-shot-batch-add');
+  await menuClick('#pwa-shot-batch-add');
   await designer.waitForFunction(() => /could not be uploaded|nothing was added|Batch finished/.test(document.querySelector('#pwa-shot-batch-status').textContent), null, { timeout: 120000 });
+  await openDesignerMenu();
   const failed = {
     status: (await designer.textContent('#pwa-shot-batch-status')).trim(),
     retry: await designer.isVisible('#pwa-shot-batch-retry'),
@@ -626,7 +675,7 @@ try {
   await designer.click(`[data-pwa-shot-open="${emptyId}"]`);
   await pickUrl(mobile.url, 720);
   const navigationWait = designer.waitForNavigation({ waitUntil: 'load', timeout: 60000 }).catch(() => null);
-  await designer.click('#pwa-shot-batch-retry');
+  await menuClick('#pwa-shot-batch-retry');
   const navigation = await navigationWait;
   assert.ok(navigation, 'the retry never submitted the add form (the add intent was dropped)');
   await designer.waitForSelector('#pwa-admin-screen');

@@ -159,6 +159,20 @@ async function setMode(page, mode) {
   await page.waitForTimeout(120);
 }
 
+// The phase-4 P1 toolbar is ONE row: Light/Dark, Draft/Published, Open larger and
+// Component preview live in its overflow menu, so the harness opens that menu
+// first (blueprint §8, owner complaint "280 px of chrome").
+async function openPreviewMenu(page) {
+  const closed = await page.evaluate(() => {
+    const menu = document.querySelector('[data-pwa-preview-menu]');
+    if (!menu || menu.open) return false;
+    menu.open = true;
+    return true;
+  });
+  void closed;
+  await page.waitForTimeout(80);
+}
+
 async function saveDraft(page) {
   const button = await page.locator('[data-save-draft]').count() ? '[data-save-draft]' : '[data-save-draft-mobile]';
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click(button)]);
@@ -268,6 +282,33 @@ try {
   await capture(page, 'site-preview-draft-mobile-1440-ok');
   ok('the Site Preview loads a real page in visitor view and renders the draft dialog inside it');
 
+  // P2: in the 390×844 frame the rendered dialog must stay INSIDE the iframe's
+  // own viewport, and the scaled iframe must not be clipped by the device bezel.
+  const p2 = await page.evaluate(selector => {
+    const frame = document.querySelector(selector);
+    const box = document.querySelector('[data-pwa-preview-frame-box]');
+    const screen = box.querySelector('.pwa-device-screen');
+    const doc = frame.contentDocument;
+    const dialog = doc.querySelector('dialog[data-pwa-site-draft], section[data-pwa-site-draft]');
+    const rect = dialog.getBoundingClientRect();
+    const frameRect = frame.getBoundingClientRect();
+    return {
+      viewport: { w: doc.documentElement.clientWidth, h: doc.documentElement.clientHeight },
+      dialog: { left: Math.round(rect.left), top: Math.round(rect.top), right: Math.round(rect.right), bottom: Math.round(rect.bottom) },
+      frame: { w: Math.round(frameRect.width), h: Math.round(frameRect.height) },
+      screen: { w: Math.round(screen.clientWidth), h: Math.round(screen.clientHeight) },
+      overflow: doc.documentElement.scrollWidth > doc.documentElement.clientWidth,
+      text: (doc.querySelector('.pwa-studio-description')?.textContent || '').trim(),
+    };
+  }, FRAME);
+  assert.equal(p2.viewport.w, 390, 'the framed document is not 390 CSS px wide: ' + JSON.stringify(p2.viewport));
+  assert.ok(p2.dialog.left >= 0 && p2.dialog.top >= 0, 'the draft dialog starts outside the frame viewport: ' + JSON.stringify(p2.dialog));
+  assert.ok(p2.dialog.right <= p2.viewport.w, 'the draft dialog is cut off at the right edge: ' + JSON.stringify(p2.dialog));
+  assert.ok(p2.dialog.bottom <= p2.viewport.h, 'the draft dialog is cut off at the bottom edge: ' + JSON.stringify(p2.dialog));
+  assert.equal(p2.overflow, false, 'the framed page scrolls horizontally');
+  assert.ok(p2.screen.w + 1 >= p2.frame.w && p2.screen.h + 1 >= p2.frame.h, 'the scaled iframe is clipped by the device bezel: ' + JSON.stringify(p2));
+  ok(`at 390×844 the draft dialog (${p2.dialog.right}×${p2.dialog.bottom} ≤ ${p2.viewport.w}×${p2.viewport.h}) and the whole scaled frame are inside the phone screen`);
+
   // The draft never reaches an anonymous request: a fresh context gets the page
   // as served, with no draft island and no rendered component.
   const anonymous = await browser.newContext({ viewport: { width: 800, height: 600 } });
@@ -288,12 +329,14 @@ try {
   }, base + '/');
   await anonymous.close();
   assert.equal(served.status, 200, 'the anonymous page did not load');
-  assert.equal(served.island, false, 'the anonymous page contains a Studio island');
-  assert.equal(served.draft, false, 'the anonymous page contains the draft');
-  assert.equal(served.component, false, 'the anonymous page contains the draft component');
-  ok(`an anonymous request to the same page contains no draft (served HTML ${served.bytes} bytes)`);
+  // Published Studio content is public by design, so a Studio island may exist on
+  // a fixture with a published design. What must never appear is the DRAFT: the
+  // draft marker is what this preview injects into its own frame.
+  assert.equal(served.draft, false, 'the anonymous page contains the draft component');
+  ok(`an anonymous request to the same page contains no draft island (published Studio content: ${served.island}; served HTML ${served.bytes} bytes)`);
 
   // Published mode shows the page as served.
+  await openPreviewMenu(page);
   await page.click('[data-pwa-preview-state="published"]');
   await frameReady(page);
   const publishedView = await page.evaluate(selector => {
@@ -306,6 +349,7 @@ try {
   assert.equal(publishedView.draft, 0, 'published mode still renders the draft');
   assert.equal(publishedView.label, 'Your site · published');
   await capture(page, 'site-preview-published-1440');
+  await openPreviewMenu(page);
   await page.click('[data-pwa-preview-state="draft"]');
   await frameReady(page);
   ok('Published mode shows the served page and is labelled as such');
@@ -327,15 +371,18 @@ try {
 
   // Light/Dark sets color-scheme on the framed document.
   await page.click('[data-pwa-preview-viewport="mobile"]');
+  await openPreviewMenu(page);
   await page.click('[data-pwa-preview-scheme="dark"]');
   await page.waitForTimeout(150);
   const scheme = await page.evaluate(selector => document.querySelector(selector).contentDocument.documentElement.style.colorScheme, FRAME);
   assert.equal(scheme, 'dark', 'the frame did not switch to dark');
   await capture(page, 'site-preview-draft-mobile-dark-1440');
+  await openPreviewMenu(page);
   await page.click('[data-pwa-preview-scheme="light"]');
   ok('Light/Dark sets color-scheme on the framed document');
 
   // Open larger expands the preview without reloading the frame.
+  await openPreviewMenu(page);
   await page.click('#pwa-preview-large');
   await page.waitForTimeout(250);
   assert.equal(await page.evaluate(() => document.getElementById('pwa-site-preview').classList.contains('pwa-preview-large')), true, 'Open larger did not expand the preview');
@@ -564,6 +611,7 @@ try {
     await go(darkPage, '&tab=installation');
     await setMode(darkPage, 'custom');
     await darkPage.click(`[data-pwa-preview-viewport="${viewport}"]`);
+    await openPreviewMenu(darkPage);
     await darkPage.click('[data-pwa-preview-scheme="dark"]');
     await frameReady(darkPage);
     await capture(darkPage, `preview-custom-${name}-dark-1440`);

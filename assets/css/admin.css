@@ -387,25 +387,40 @@
 
 /* ----------------------------------------------------- Site Preview (§8) */
 #pwa-admin-screen .pwa-site-preview{display:flex;flex-direction:column;min-height:0;gap:var(--space-2);padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
-#pwa-admin-screen .pwa-site-preview-toolbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--space-2)}
-#pwa-admin-screen .pwa-site-preview-toolbar .pwa-field{margin:0;flex:1 1 9rem}
-#pwa-admin-screen .pwa-site-preview-toolbar .pwa-segmented{margin:0}
+/* One compact toolbar row (phase-4 P1): address combobox, viewport segmented and
+   the overflow menu share a single line; the mode label is a badge on the frame. */
+#pwa-admin-screen .pwa-site-preview-bar{display:flex;align-items:center;gap:var(--space-1);flex:0 0 auto;min-width:0;flex-wrap:wrap}
+#pwa-admin-screen .pwa-preview-address{display:flex;align-items:center;gap:var(--space-1);flex:1 1 12rem;min-width:0}
+#pwa-admin-screen .pwa-preview-address input{flex:1 1 auto;min-width:0}
+#pwa-admin-screen .pwa-preview-address .pwa-preview-load{flex:none}
+#pwa-admin-screen .pwa-preview-sizes{flex:1 1 12rem;min-width:0;flex-wrap:wrap;margin:0}
+#pwa-admin-screen .pwa-preview-sizes .pwa-chip{flex:1 1 auto;min-width:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+#pwa-admin-screen .pwa-preview-menu{position:relative;flex:0 0 auto;margin:0}
+#pwa-admin-screen .pwa-preview-menu>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:34px;font-size:16px;line-height:1}
+#pwa-admin-screen .pwa-preview-menu>summary::-webkit-details-marker{display:none}
+#pwa-admin-screen .pwa-preview-menu-panel{position:absolute;inset-block-start:calc(100% + 6px);inset-inline-end:0;z-index:40;display:grid;gap:var(--space-2);min-inline-size:238px;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);box-shadow:0 12px 30px rgb(0 0 0 / 22%)}
+#pwa-admin-screen .pwa-preview-menu-panel .pwa-segmented{margin:0}
+#pwa-admin-screen .pwa-preview-menu-panel .pwa-site-preview-hint{margin:0}
 #pwa-admin-screen .pwa-site-preview-url{flex:2 1 16rem}
 #pwa-admin-screen .pwa-inline{display:flex;gap:var(--space-1)}
 #pwa-admin-screen .pwa-inline input{flex:1 1 auto;min-width:0}
 #pwa-admin-screen .pwa-site-preview-label{margin:0;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.01em}
 #pwa-admin-screen .pwa-site-preview-hint{margin:0;font-size:12px}
 #pwa-admin-screen .pwa-site-preview-stage{position:relative;flex:1 1 auto;min-height:0;display:grid;place-items:center;gap:var(--space-1);padding:var(--space-2);border-radius:var(--radius-sm);background:color-mix(in srgb,var(--accent) 5%,var(--wash));border:1px solid var(--border);overflow:hidden}
-#pwa-admin-screen .pwa-device-frame{position:relative;margin:auto;border:10px solid #22282d;border-radius:26px;background:#fff;box-shadow:0 10px 30px rgb(0 0 0 / 18%);overflow:hidden}
+/* The always-visible mode label sits ON the frame as a small badge (blueprint §8). */
+#pwa-admin-screen .pwa-preview-badge{position:absolute;inset-block-start:6px;inset-inline-start:6px;z-index:3;margin:0;padding:2px var(--space-2);border-radius:999px;background:rgb(16 21 23 / 82%);color:#fff;font-size:11px;font-weight:600;letter-spacing:.01em;pointer-events:none}
+#pwa-admin-screen .pwa-device-frame{position:relative;margin:auto;box-sizing:content-box;border:10px solid #22282d;border-radius:26px;background:#fff;box-shadow:0 10px 30px rgb(0 0 0 / 18%);overflow:hidden}
 #pwa-admin-screen .pwa-device-chrome{position:absolute;inset-block-start:0;inset-inline:0;block-size:0;z-index:2}
 #pwa-admin-screen .pwa-device-screen{overflow:hidden;inline-size:100%;block-size:100%}
 #pwa-admin-screen .pwa-site-frame{display:block;border:0;background:#fff;transform-origin:top left}
-#pwa-admin-screen .pwa-site-preview-scale{margin:0;font-size:12px;text-align:center}
+#pwa-admin-screen .pwa-site-preview-scale{position:absolute;inset-block-end:6px;inset-inline-end:6px;z-index:3;margin:0;padding:2px var(--space-2);border-radius:999px;background:rgb(255 255 255 / 92%);color:#1d2327;font-size:11px;font-weight:600}
 #pwa-admin-screen .pwa-site-preview-fallback{margin:0;padding:var(--space-3);font-size:var(--font-secondary)}
 #pwa-admin-screen .pwa-site-preview-fallback a{color:var(--accent)}
-#pwa-admin-screen .pwa-component-preview{display:grid;gap:var(--space-2);padding:var(--space-2);border:1px dashed var(--border);border-radius:var(--radius-sm);background:var(--wash)}
-#pwa-admin-screen .pwa-designer-stage{display:grid;place-items:center;min-height:16rem;overflow:auto;padding:var(--space-2);border-radius:var(--radius-sm);background:var(--surface)}
-#pwa-admin-screen .pwa-designer-surface{inline-size:min(100%,var(--pwa-preview-width,390px));margin:auto}
+#pwa-admin-screen .pwa-component-preview{display:grid;gap:var(--space-2);min-inline-size:0;max-inline-size:100%;padding:var(--space-2);border:1px dashed var(--border);border-radius:var(--radius-sm);background:var(--wash)}
+/* The component preview is an admin-only surface; it clips its own content (the
+   carousel scrolls inside the component) so it can never widen the screen. */
+#pwa-admin-screen .pwa-designer-stage{display:block;min-height:16rem;min-inline-size:0;max-inline-size:100%;overflow:hidden;padding:var(--space-2);border-radius:var(--radius-sm);background:var(--surface)}
+#pwa-admin-screen .pwa-designer-surface{inline-size:auto;max-inline-size:min(100%,var(--pwa-preview-width,390px));min-inline-size:0;margin-inline:auto}
 #pwa-admin-screen .pwa-anchor{display:block;block-size:0;scroll-margin-top:calc(var(--sticky-top) + var(--space-2))}
 /* "Open larger": the preview expands in place, so the frame is never re-created
    and never reloads (and the injected draft stays exactly where it was). */
@@ -413,8 +428,8 @@ html.pwa-preview-large{overflow:hidden}
 #pwa-admin-screen .pwa-site-preview.pwa-preview-large{position:fixed;inset:var(--space-3);z-index:100000;max-height:none;overflow:auto;box-shadow:0 20px 60px rgb(0 0 0 / 35%)}
 #pwa-admin-screen .pwa-preview-large-close{position:absolute;inset-block-start:var(--space-2);inset-inline-end:var(--space-2);z-index:2}
 #pwa-admin-screen .pwa-site-preview-message{margin:0;font-size:12px}
-#pwa-admin-screen .pwa-template-thumb{position:relative}
-#pwa-admin-screen .pwa-template-stage{position:absolute;inset-block-start:0;inset-inline-start:0;display:block;inline-size:390px;block-size:auto;transform:scale(.16);transform-origin:top left}
+#pwa-admin-screen .pwa-template-thumb{position:relative;overflow:hidden}
+#pwa-admin-screen .pwa-template-stage{position:absolute;inset-block-start:0;inset-inline-start:0;display:block;inline-size:390px;block-size:600px;overflow:hidden;transform:scale(.16);transform-origin:top left}
 #pwa-admin-screen .pwa-template-stage .pwa-studio-interface{position:static;inset:auto;margin:0;max-block-size:none;box-shadow:none;inline-size:100%}
 #pwa-admin-screen .pwa-site-preview-note{margin:var(--space-1) 0 0;padding:var(--space-1) var(--space-2);border-radius:6px;background:#fff6d5;color:#3c2f00;font-size:13px}
 
@@ -459,8 +474,16 @@ html.pwa-preview-large{overflow:hidden}
 #pwa-admin-screen .pwa-template-card:has(input:checked){border-color:var(--accent)}
 #pwa-admin-screen .pwa-benefits .pwa-benefit-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--space-2);margin:var(--space-2) 0}
 #pwa-admin-screen .pwa-benefit-row label{font-weight:500;font-size:var(--font-secondary);color:var(--muted)}
-#pwa-admin-screen .pwa-benefit-row input{min-height:34px}
-#pwa-admin-screen .pwa-benefit-actions{display:flex;gap:2px}
+#pwa-admin-screen .pwa-benefit-row input{min-height:34px;min-width:0}
+#pwa-admin-screen .pwa-benefits .pwa-benefit-row{grid-template-columns:minmax(0,1fr) auto}
+#pwa-admin-screen .pwa-benefits .pwa-benefit-row>label{grid-column:1/-1}
+#pwa-admin-screen .pwa-benefit-actions{display:flex;flex-wrap:wrap;gap:2px;min-width:0}
+@media(max-width:480px){
+  /* Three icon buttons plus the text field cannot share 240px: the row stacks
+     its actions under the field instead of pushing the page sideways. */
+  #pwa-admin-screen .pwa-benefits .pwa-benefit-row{grid-template-columns:minmax(0,1fr)}
+  #pwa-admin-screen .pwa-benefit-actions{justify-content:flex-start}
+}
 #pwa-admin-screen .pwa-benefit-actions .button{min-height:34px;min-inline-size:34px;padding:0}
 #pwa-admin-screen .pwa-placements{display:grid;gap:var(--space-2);margin:var(--space-2) 0 var(--space-4)}
 #pwa-admin-screen .pwa-placement-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:var(--space-2) var(--space-3);padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface)}

@@ -393,6 +393,87 @@ func shotStrings(l translator) map[string]string {
 		"keyboard_hint":     l("Every drag also has numeric controls; the preview is focusable and accepts arrow keys, + and -.", "Her sürüklemenin sayısal bir karşılığı vardır; önizleme odaklanabilir ve ok tuşları, + ve - kabul eder."),
 		"noscript":          l("The visual designer needs JavaScript. Saved designs below are read-only; no existing data is changed.", "Görsel tasarımcı JavaScript gerektirir. Aşağıdaki kayıtlı tasarımlar salt okunurdur; mevcut veriler değişmez."),
 		"filename":          l("screenshot", "ekran-goruntusu"),
+
+		// RC.5 phase 4: the Screenshots destination, the capture workspace and the
+		// focused design editor (blueprint §6). One catalogue, rendered by the
+		// server in the site language, so no script needs a translation API.
+		"gallery_remove_confirm": l("Remove this screenshot from the draft? The image file stays in the Media Library.", "Bu ekran görüntüsü taslaktan kaldırılsın mı? Görsel dosyası Medya Kitaplığı’nda kalır."),
+		"gallery_removed":        l("Removed from the draft. Save draft to apply it.", "Taslaktan kaldırıldı. Uygulamak için taslağı kaydedin."),
+		"gallery_moved":          l("Order changed. Save draft to apply it.", "Sıra değişti. Uygulamak için taslağı kaydedin."),
+		"gallery_replaced":       l("Replaced. Save draft to apply it.", "Değiştirildi. Uygulamak için taslağı kaydedin."),
+		"gallery_added":          l("Added to the draft list. Save draft to apply it.", "Taslak listesine eklendi. Uygulamak için taslağı kaydedin."),
+		"gallery_uploading":      l("Uploading…", "Yükleniyor…"),
+		"gallery_group_full":     l("This group is full. Remove a screenshot first.", "Bu grup dolu. Önce bir ekran görüntüsünü kaldırın."),
+		"gallery_group_ratio":    l("Its shape differs from the first screenshot in this group, so browsers would ignore it. Choose another image or replace the first one.", "Şekli bu gruptaki ilk ekran görüntüsünden farklı olduğu için tarayıcılar yok sayar. Başka bir görsel seçin veya ilkini değiştirin."),
+		"gallery_choose_image":   l("Choose a PNG or JPEG image between 320 and 3840 px on each side.", "Her kenarı 320–3840 piksel olan bir PNG veya JPEG görsel seçin."),
+		"gallery_paste_empty":    l("No image found on the clipboard. Copy an image first.", "Panoda görsel bulunamadı. Önce bir görsel kopyalayın."),
+		"gallery_drop":           l("Drop images here to add them.", "Eklemek için görselleri buraya bırakın."),
+		"gallery_delete":         l("Delete", "Sil"),
+		"gallery_cancel":         l("Cancel", "İptal"),
+		"gallery_remove":         l("Remove", "Kaldır"),
+
+		"capture_title":            l("Capture from my website", "Siteden ekran görüntüsü al"),
+		"capture_mode_element":     l("Element capture — exactly the frame below", "Öğe yakalama — tam olarak aşağıdaki çerçeve"),
+		"capture_mode_region":      l("Region capture — this browser crops to the frame", "Bölge yakalama — bu tarayıcı çerçeveye kırpar"),
+		"capture_mode_tab":         l("Tab capture — choose this tab, then correct the area", "Sekme yakalama — bu sekmeyi seçin, sonra alanı düzeltin"),
+		"capture_mode_unavailable": l("Capture needs HTTPS — upload or paste a screenshot instead", "Görüntü almak için HTTPS gerekir — bunun yerine görsel yükleyin veya yapıştırın"),
+		"capture_visitor":          l("Visitor view", "Ziyaretçi görünümü"),
+		"capture_signed_in":        l("Signed-in view", "Oturum açmış görünüm"),
+		"capture_target_mobile":    l("Mobile screenshots", "Mobil ekran görüntüleri"),
+		"capture_target_desktop":   l("Desktop screenshots", "Masaüstü ekran görüntüleri"),
+		"capture_idle":             l("Set the page and size, then choose Capture. Your browser asks once which tab to share; stop sharing at any time.", "Sayfayı ve boyutu ayarlayıp Görüntü al’ı seçin. Tarayıcınız hangi sekmeyi paylaşacağınızı bir kez sorar; paylaşımı istediğiniz an durdurabilirsiniz."),
+		"capture_starting":         l("Waiting for the browser's share prompt…", "Tarayıcının paylaşım penceresi bekleniyor…"),
+		"capture_denied":           l("Capture was not started, so nothing was uploaded. Choose Capture to try again.", "Görüntü alınmadı, hiçbir şey yüklenmedi. Yeniden denemek için Görüntü al’ı seçin."),
+		"capture_failed":           l("The browser could not capture this tab. Nothing was uploaded; try again or upload an image.", "Tarayıcı bu sekmeyi yakalayamadı. Hiçbir şey yüklenmedi; yeniden deneyin veya bir görsel yükleyin."),
+		"capture_stopped":          l("Screen sharing stopped.", "Ekran paylaşımı durduruldu."),
+		"capture_review":           l("Captured frame. Select an area or keep the whole picture, then add it.", "Görüntü alındı. Bir alan seçin veya tüm görüntüyü koruyun, sonra ekleyin."),
+		"capture_size":             l("Capture size", "Görüntü boyutu"),
+		"capture_shown_at":         l("Shown at {n} % (capture always uses 100 %)", "{n} % boyutunda (görüntü her zaman 100 % alınır)"),
+		"capture_area_none":        l("Whole picture", "Tüm görüntü"),
+		"capture_area_value":       l("Area {w} × {h} px at {x}, {y}", "{x}, {y} noktasında {w} × {h} piksel alan"),
+		"capture_area_css":         l("= {w} × {h} px on screen", "= ekranda {w} × {h} piksel"),
+		"capture_ratio_hint":       l("Browsers accept at most 2.3:1. Suggested crop: {w} × {h}.", "Tarayıcılar en fazla 2,3:1 kabul eder. Önerilen kırpma: {w} × {h}."),
+		"capture_apply_suggestion": l("Use the suggested area", "Önerilen alanı kullan"),
+		"capture_add":              l("Add to {group}", "{group} bölümüne ekle"),
+		"capture_added":            l("Added to the draft screenshots. Publish to include it in the manifest.", "Taslak ekran görüntülerine eklendi. Manifeste dahil etmek için yayımlayın."),
+		"capture_retake":           l("Retake", "Yeniden al"),
+		"capture_another":          l("Capture another", "Yeni görüntü al"),
+		"capture_select":           l("Select area", "Alan seç"),
+		"capture_whole":            l("Use the whole picture", "Tüm görüntüyü kullan"),
+		"capture_offsite":          l("Links that leave your site are blocked here.", "Burada sitenizden ayrılan bağlantılar engellenir."),
+
+		"editor_back":        l("Back", "Geri"),
+		"editor_zoom_fit":    l("Zoom: fit", "Yakınlaştırma: sığdır"),
+		"editor_zoom_100":    l("Zoom: 100 %", "Yakınlaştırma: 100 %"),
+		"editor_use":         l("Use in my app", "Uygulamamda kullan"),
+		"editor_download":    l("Download image", "Görseli indir"),
+		"editor_save_media":  l("Save to Media Library", "Medya Kitaplığı’na kaydet"),
+		"editor_duplicate":   l("Duplicate", "Çoğalt"),
+		"editor_delete":      l("Delete", "Sil"),
+		"editor_batch":       l("Batch…", "Toplu işlem…"),
+		"editor_more":        l("More actions", "Diğer eylemler"),
+		"editor_original":    l("Original", "Özgün"),
+		"editor_templates":   l("Templates", "Şablonlar"),
+		"editor_objects":     l("What to edit", "Neyi düzenleyeceksiniz"),
+		"object_screenshot":  l("Screenshot", "Ekran görüntüsü"),
+		"object_headline":    l("Headline", "Başlık"),
+		"object_background":  l("Background", "Arka plan"),
+		"object_frame":       l("Frame", "Çerçeve"),
+		"object_export":      l("Export", "Dışa aktarma"),
+		"editor_crop_hint":   l("Drag a rectangle over the screenshot to crop it. Esc cancels.", "Kırpmak için ekran görüntüsünün üzerine bir dikdörtgen çizin. Esc iptal eder."),
+		"editor_crop":        l("Crop", "Kırp"),
+		"editor_resize_hint": l("Drag a corner handle to resize the screenshot; drag it to move.", "Yeniden boyutlandırmak için köşe tutamacını sürükleyin; taşımak için görüntüyü sürükleyin."),
+		"editor_step_export": l("Exported", "Dışa aktarıldı"),
+		"editor_step_upload": l("Uploaded", "Yüklendi"),
+		"editor_step_add":    l("Added to the app", "Uygulamaya eklendi"),
+		"editor_progress":    l("Step {n} of {total}: {step}…", "Adım {n} / {total}: {step}…"),
+		"editor_retry":       l("Retry", "Yeniden dene"),
+		"editor_done":        l("Added to your draft screenshots. Publish to include it in the manifest.", "Taslak ekran görüntülerinize eklendi. Manifeste dahil etmek için yayımlayın."),
+		"editor_failed":      l("The last step failed, so nothing was added. Retry resumes from there.", "Son adım başarısız oldu, hiçbir şey eklenmedi. Yeniden dene oradan devam eder."),
+		"editor_need_upload": l("Choose a source screenshot first.", "Önce bir kaynak ekran görüntüsü seçin."),
+		"editor_saved_ok":    l("Saved to the Media Library.", "Medya Kitaplığı’na kaydedildi."),
+		"editor_batch_title": l("Batch", "Toplu işlem"),
+		"save_draft":         l("Save draft", "Taslağı kaydet"),
 	}
 }
 
@@ -442,22 +523,10 @@ func shotDesignerPayloadFor(st studio.State, c config.Config, site string, l tra
 	}
 }
 
-// shotDesigner renders the Phase 3 tab. The interactive controls, preview and
-// export UI are built by assets/js/studio-screenshot-designer.js; the server
-// renders the shell, the no-JavaScript notice, the saved-design list and the
-// hidden payload, so what is stored is always visible and the form round-trips
-// without JavaScript.
-func (u *adminUI) shotDesigner(st studio.State, issues []studio.FieldError, saved, added, batchAdded bool) {
-	l := u.l
-	payload := shotDesignerPayloadFor(st, u.siteConfig, u.site, l)
-	raw, _ := json.Marshal(payload)
-	designsRaw := []byte("[]")
-	if len(st.Draft.ScreenshotDesigns) > 0 {
-		designsRaw, _ = json.Marshal(st.Draft.ScreenshotDesigns)
-	}
-	u.w(`<div id="pwa-shot-designer" class="pwa-shots" data-pwa-lang="` + l("en", "tr") + `" data-pwa-shots="` + esc(string(raw)) + `">`)
-	u.para("Turn a website screenshot into a store-style promo image. The designer runs entirely in this browser: your original files are never modified, nothing is uploaded unless you choose Save to Media Library, and nothing is public until you publish. The exported pixel size and MIME are read back from the image itself.", "Bir web sitesi ekran görüntüsünü mağaza tarzı tanıtım görseline dönüştürün. Tasarımcı tamamen bu tarayıcıda çalışır: özgün dosyalarınız değiştirilmez, Medya Kitaplığı’na kaydet’i seçmedikçe hiçbir şey yüklenmez ve siz yayımlayana kadar hiçbir şey herkese açık olmaz. Dışa aktarılan piksel boyutu ve MIME görselin kendisinden yeniden okunur.")
-	u.w(`<p class="pwa-alert pwa-enhance-hint">` + u.say("The visual designer needs JavaScript. Saved designs below are read-only; no existing data is changed.", "Görsel tasarımcı JavaScript gerektirir. Aşağıdaki kayıtlı tasarımlar salt okunurdur; mevcut veriler değişmez.") + `</p>`)
+// shotNotices renders the destination-level feedback (saved/added/refused). It
+// lives above the gallery, not inside the editor, because an add request lands
+// back on the gallery view.
+func (u *adminUI) shotNotices(issues []studio.FieldError, saved, added, batchAdded bool) {
 	if saved {
 		u.w(`<div role="status" class="pwa-alert"><p>` + u.say("Screenshot designs draft saved. Nothing is public until you publish.", "Ekran görüntüsü tasarımları taslağı kaydedildi. Yayımlayana kadar hiçbir şey herkese açık olmaz.") + `</p></div>`)
 	}
@@ -468,15 +537,33 @@ func (u *adminUI) shotDesigner(st studio.State, issues []studio.FieldError, save
 		u.w(`<div role="status" class="pwa-alert"><p>` + u.say("Screenshots added to the draft in batch order. Publish to include them in the manifest.", "Ekran görüntüleri toplu işlem sırasıyla taslağa eklendi. Manifeste dahil etmek için yayımlayın.") + `</p></div>`)
 	}
 	if len(issues) > 0 {
-		u.w(`<div role="alert" class="pwa-alert pwa-error"><h3>` + u.say("Screenshot designer needs attention", "Ekran görüntüsü tasarımcısında düzeltilmesi gerekenler") + `</h3><p>` + u.say("Nothing was saved. Fix the fields marked below, then save again.", "Hiçbir şey kaydedilmedi. Aşağıda işaretli alanları düzeltip yeniden kaydedin.") + `</p><ul>`)
+		u.w(`<div role="alert" class="pwa-alert pwa-error"><h3>` + u.say("Screenshots need attention", "Ekran görüntülerinde düzeltilmesi gerekenler") + `</h3><p>` + u.say("Nothing was saved. Fix the fields marked below, then save again.", "Hiçbir şey kaydedilmedi. Aşağıda işaretli alanları düzeltip yeniden kaydedin.") + `</p><ul>`)
 		for _, e := range issues {
 			u.w(`<li><code>` + esc(e.Field) + `</code> ` + esc(e.EN) + ` / ` + esc(e.TR) + `</li>`)
 		}
 		u.w(`</ul></div>`)
 	}
-	u.w(`<div class="pwa-shots-layout"><section class="pwa-shots-controls" aria-label="` + u.say("Design controls", "Tasarım kontrolleri") + `">`)
-	u.w(`<h3>` + u.say("Design", "Tasarım") + `</h3><div id="pwa-shot-controls"><p class="pwa-muted">` + u.say("The visual controls need JavaScript. Your saved designs are listed below.", "Görsel kontroller JavaScript gerektirir. Kayıtlı tasarımlarınız aşağıda listelenir.") + `</p></div>`)
-	u.w(`<h3 class="pwa-block-title">` + u.say("Saved designs", "Kayıtlı tasarımlar") + `</h3><div id="pwa-shot-saved-controls"></div><ul id="pwa-shot-list" class="pwa-shot-list">`)
+}
+
+// shotDesigner renders the focused design editor (blueprint §6.2). The script
+// builds the rail, the canvas chrome and the inspector; the server renders the
+// workspace shell, the no-JavaScript notice, the stored design list and the
+// hidden payload, so what is stored is always visible and the form still
+// round-trips without JavaScript.
+func (u *adminUI) shotDesigner(st studio.State, issues []studio.FieldError, saved, added, batchAdded bool) {
+	l := u.l
+	payload := shotDesignerPayloadFor(st, u.siteConfig, u.site, l)
+	raw, _ := json.Marshal(payload)
+	designsRaw := []byte("[]")
+	if len(st.Draft.ScreenshotDesigns) > 0 {
+		designsRaw, _ = json.Marshal(st.Draft.ScreenshotDesigns)
+	}
+	u.w(`<div id="pwa-shot-designer" class="pwa-workspace pwa-shot-workspace" data-pwa-workspace="editor" data-pwa-lang="` + l("en", "tr") + `" data-pwa-shots="` + esc(string(raw)) + `" hidden>`)
+	u.w(`<header class="pwa-workspace-bar"><button type="button" class="button" data-pwa-workspace-back>` + u.say("← Back", "← Geri") + `</button><h2>` + u.say("Screenshot designer", "Ekran görüntüsü tasarımcısı") + `</h2><div id="pwa-shot-saved-controls" class="pwa-shot-toolbar"></div></header>`)
+	u.w(`<p class="pwa-alert pwa-enhance-hint">` + u.say("The visual designer needs JavaScript. Saved designs above are read-only; no existing data is changed.", "Görsel tasarımcı JavaScript gerektirir. Yukarıdaki kayıtlı tasarımlar salt okunurdur; mevcut veriler değişmez.") + `</p>`)
+	u.w(`<div class="pwa-shot-layout">`)
+	u.w(`<aside class="pwa-shot-rail" id="pwa-shot-rail" aria-label="` + u.say("Screenshots and templates", "Ekran görüntüleri ve şablonlar") + `">`)
+	u.w(`<h3>` + u.say("This form factor", "Bu form faktörü") + `</h3><ul id="pwa-shot-list" class="pwa-shot-list">`)
 	if len(st.Draft.ScreenshotDesigns) == 0 {
 		u.w(`<li class="pwa-muted">` + u.say("No saved designs yet. Configure a design and choose Save draft.", "Henüz kayıtlı tasarım yok. Bir tasarım hazırlayıp Taslağı kaydet’i seçin.") + `</li>`)
 	}
@@ -490,29 +577,19 @@ func (u *adminUI) shotDesigner(st studio.State, issues []studio.FieldError, save
 		}
 		u.w(`<li><strong>` + esc(d.Template) + `</strong> · ` + strconv.Itoa(d.Output.W) + ` × ` + strconv.Itoa(d.Output.H) + ` · ` + esc(strings.ToUpper(d.Format)) + `<br><span class="pwa-muted">` + esc(source) + `</span></li>`)
 	}
-	u.w(`</ul>`)
-	// The hidden field is the single source of truth the form posts. Without
+	u.w(`</ul><div id="pwa-shot-templates" class="pwa-shot-templates"></div></aside>`)
+	u.w(`<div class="pwa-shot-centre" id="pwa-shot-centre"><div class="pwa-shot-canvas-wrap" id="pwa-shot-canvas-wrap"><canvas id="pwa-shot-canvas" width="720" height="1280" tabindex="0" role="img" aria-label="` + u.say("Live preview of the promo image.", "Tanıtım görselinin canlı önizlemesi.") + `" aria-describedby="pwa-shot-canvas-alt">` + u.say("Preview needs JavaScript.", "Önizleme JavaScript gerektirir.") + `</canvas></div><p class="pwa-muted" id="pwa-shot-canvas-alt">` + u.say("The canvas is keyboard operable: arrow keys move the screenshot, + and - change the scale.", "Tuval klavyeyle kullanılabilir: ok tuşları görüntüyü taşır, + ve - ölçeği değiştirir.") + `</p><div class="pwa-shot-label-row"><label for="pwa-shot-label">` + u.say("Screenshot label", "Ekran görüntüsü etiketi") + `</label><input type="text" id="pwa-shot-label" maxlength="100" autocomplete="off"><label class="pwa-sr-only" for="pwa-shot-group">` + u.say("Form factor", "Form faktörü") + `</label><select hidden id="pwa-shot-group"><option value="mobile">` + u.say("Mobile / narrow", "Mobil / dar") + `</option><option value="desktop">` + u.say("Desktop / wide", "Masaüstü / geniş") + `</option></select></div><p class="pwa-shot-status" id="pwa-shot-status" role="status" aria-live="polite">` + u.say("Ready. Nothing has been saved or uploaded yet.", "Hazır. Henüz hiçbir şey kaydedilmedi veya yüklenmedi.") + `</p><p class="pwa-shot-info" id="pwa-shot-export-info" role="status" aria-live="polite"></p><p class="pwa-muted" id="pwa-shot-batch-status" role="status" aria-live="polite"></p></div>`)
+	u.w(`<aside class="pwa-shot-inspector" id="pwa-shot-controls" aria-label="` + u.say("Selected object", "Seçili nesne") + `"><p class="pwa-muted">` + u.say("The visual controls need JavaScript. Your saved designs are listed in the left column.", "Görsel kontroller JavaScript gerektirir. Kayıtlı tasarımlarınız sol sütunda listelenir.") + `</p></aside>`)
+	u.w(`</div>`)
+	u.w(`<a id="pwa-shot-attachment" hidden target="_blank" rel="noopener"></a>`)
+	// The add contract lives in the editor (always rendered on this destination):
+	// hidden fields, the ordered batch list and the one submit the capture
+	// workspace and "Use in my app" press after an explicit click.
+	u.shotAddFields()
+	u.w(`<p class="pwa-muted" id="pwa-shot-add-status" role="status"></p>`)
+	// hiddenField is the single source of truth the form posts. Without
 	// JavaScript it carries the stored list unchanged, so a no-JS save is a
 	// no-op instead of a destructive write.
 	u.w(`<textarea hidden name="` + shotDesignsField + `" id="` + shotDesignsField + `">` + esc(string(designsRaw)) + `</textarea>`)
-	u.w(`</section><section class="pwa-shots-preview" aria-label="` + u.say("Preview and export", "Önizleme ve dışa aktarma") + `">`)
-	u.w(`<h3 class="pwa-block-title">` + u.say("Preview", "Önizleme") + `</h3>`)
-	u.w(`<div class="pwa-shot-canvas-wrap"><canvas id="pwa-shot-canvas" width="720" height="1280" tabindex="0" role="img" aria-label="` + u.say("Live preview of the promo image.", "Tanıtım görselinin canlı önizlemesi.") + `" aria-describedby="pwa-shot-canvas-alt">` + u.say("Preview needs JavaScript.", "Önizleme JavaScript gerektirir.") + `</canvas></div>`)
-	u.w(`<p class="pwa-muted" id="pwa-shot-canvas-alt">` + u.say("The canvas preview is keyboard operable: arrow keys move the screenshot, + and - change the scale.", "Tuval önizlemesi klavyeyle kullanılabilir: ok tuşları görüntüyü taşır, + ve - ölçeği değiştirir.") + `</p>`)
-	u.w(`<p class="pwa-muted" id="pwa-shot-status" role="status" aria-live="polite">` + u.say("Ready. Nothing has been saved or uploaded yet.", "Hazır. Henüz hiçbir şey kaydedilmedi veya yüklenmedi.") + `</p>`)
-	u.w(`<p class="pwa-shot-info" id="pwa-shot-export-info" role="status" aria-live="polite"></p>`)
-	u.w(`<p class="pwa-muted" id="pwa-shot-batch-status" role="status" aria-live="polite"></p>`)
-	u.w(`<div class="pwa-toolbar"><button type="button" class="button button-primary" id="pwa-shot-export" hidden>` + u.say("Export image", "Görseli dışa aktar") + `</button><button type="button" class="button" id="pwa-shot-download" hidden disabled>` + u.say("Download", "İndir") + `</button><button type="button" class="button" id="pwa-shot-upload" hidden disabled>` + u.say("Save to Media Library", "Medya Kitaplığı’na kaydet") + `</button></div>`)
-	u.w(`<a id="pwa-shot-attachment" hidden target="_blank" rel="noopener"></a>`)
-	// The batch buttons are built by the browser script (they need the saved-design
-	// grid). The ordered list and its submitter live here so the whole batch is one
-	// normal form POST with the core revision already on the page.
-	u.w(`<textarea hidden name="` + shotItemsField + `" id="` + shotItemsField + `"></textarea><button type="submit" hidden name="pwa_action" value="add_screenshots" id="pwa-shot-add-items-submit">` + u.say("Add all to draft screenshots", "Tümünü taslak ekran görüntülerine ekle") + `</button>`)
-	u.w(`<div class="pwa-shot-add"><label for="pwa-shot-group">` + u.say("Form factor", "Form faktörü") + `</label><select id="pwa-shot-group"><option value="mobile">` + u.say("Mobile / narrow", "Mobil / dar") + `</option><option value="desktop">` + u.say("Desktop / wide", "Masaüstü / geniş") + `</option></select><label for="pwa-shot-label">` + u.say("Screenshot label", "Ekran görüntüsü etiketi") + `</label><input type="text" id="pwa-shot-label" maxlength="100"><button type="submit" class="button" name="pwa_action" value="add_screenshot" id="pwa-shot-add" hidden>` + u.say("Add to draft screenshots", "Taslak ekran görüntülerine ekle") + `</button><p class="pwa-muted" id="pwa-shot-add-status" role="status"></p></div>`)
-	// Hidden fields the Add action posts. The browser fills them from the
-	// exported Blob's read-back size and MIME, never from the preset settings.
-	for _, field := range []string{"shot_group", "shot_src", "shot_width", "shot_height", "shot_mime", "shot_label"} {
-		u.w(`<input type="hidden" name="` + field + `" id="pwa_` + field + `">`)
-	}
-	u.w(`</section></div></div>`)
+	u.w(`</div>`)
 }

@@ -41,7 +41,13 @@
   var component = host.querySelector('[data-pwa-component-preview]');
   var urlInput = host.querySelector('[data-pwa-preview-url]');
   var urlError = host.querySelector('#pwa-site-preview-url-error');
-  var pageSelect = host.querySelector('[data-pwa-preview-page]');
+  var pageList = host.querySelector('#pwa-site-preview-pages');
+  var menu = host.querySelector('[data-pwa-preview-menu]');
+  // The device frame carries a 10px bezel on every side. It is a content-box, so
+  // the box width the script sets is the exact scaled iframe width and the bezel
+  // is added around it. Without that, the bezel ate 20px of the scaled frame and
+  // clipped the right/bottom edge of the page (phase-4 P2).
+  var BEZEL = 10;
 
   // Credentialless frames load the page as an anonymous visitor (Chromium). Where
   // the attribute is unsupported the frame loads normally, so the admin bar is
@@ -79,6 +85,8 @@
   function preset() { return lib.VIEWPORTS[state.viewport] || lib.VIEWPORTS.mobile; }
 
   // fit keeps the iframe at its exact CSS size and scales the frame around it.
+  // The bezel and the stage padding are subtracted from the available space, so
+  // the scaled page always fits inside the visible screen (nothing is clipped).
   function fit() {
     var vp = preset();
     if (frame) {
@@ -87,7 +95,11 @@
     }
     if (!stage || !frameBox) return;
     var box = stage.getBoundingClientRect();
-    var scale = lib.scaleToFit(vp.width, vp.height, Math.max(box.width - 24, 120), Math.max(box.height - 40, 120));
+    var scale = lib.scaleToFit(
+      vp.width, vp.height,
+      Math.max(box.width - 24 - BEZEL * 2, 120),
+      Math.max(box.height - 40 - BEZEL * 2, 120)
+    );
     frameBox.style.width = Math.round(vp.width * scale) + 'px';
     frameBox.style.height = Math.round(vp.height * scale) + 'px';
     if (frame) frame.style.transform = 'scale(' + scale + ')';
@@ -97,6 +109,8 @@
         : t('Shown at ' + Math.round(scale * 100) + ' %', '%' + Math.round(scale * 100) + ' boyutunda');
     }
     stage.dataset.previewViewport = vp.key;
+    stage.dataset.previewScale = scale.toFixed(4);
+    stage.style.setProperty('--pwa-preview-width', Math.round(vp.width * scale) + 'px');
     designer?.setAttribute('data-pwa-preview-width', String(vp.width));
   }
 
@@ -491,18 +505,7 @@
     }
   });
 
-  host.querySelector('[data-pwa-preview-load]')?.addEventListener('click', function () {
-    var checked = lib.sameOriginURL(urlInput ? urlInput.value : '', host.dataset.pwaHome);
-    if (!checked.ok) {
-      if (urlError) {
-        urlError.hidden = false;
-        urlError.textContent = urlErrorText(checked.reason);
-      }
-      return;
-    }
-    if (urlError) urlError.hidden = true;
-    loadURL(checked.url);
-  });
+  host.querySelector('[data-pwa-preview-load]')?.addEventListener('click', applyAddress);
 
   function urlErrorText(reason) {
     var texts = {
@@ -516,49 +519,66 @@
     return t(pick[0], pick[1]);
   }
 
-  // ---------------------------------------------------------- page picker
+  // ------------------------------------------------- page/address combobox
+  // One control for both jobs: a datalist of the site's published pages plus a
+  // free-text address field, validated with the same rule as everything else.
   function pagesEndpoint() {
     if (!media || !media.rest) return '';
     return media.rest.replace(/\/media$/, '/pages');
   }
+  function fillPages(rows) {
+    if (!pageList || !Array.isArray(rows)) return;
+    var home = lib.sameOriginURL(host.dataset.pwaHome, host.dataset.pwaHome);
+    var options = [];
+    if (home.ok) {
+      var homeOption = document.createElement('option');
+      homeOption.value = home.url;
+      homeOption.label = t('Home page', 'Ana sayfa');
+      options.push(homeOption);
+    }
+    rows.forEach(function (row) {
+      if (!row || !row.link) return;
+      var checked = lib.sameOriginURL(row.link, host.dataset.pwaHome);
+      if (!checked.ok) return;
+      if (checked.url === (home.ok ? home.url : '')) return;
+      var option = document.createElement('option');
+      option.value = checked.url;
+      option.label = row.title && row.title.rendered ? row.title.rendered : checked.url;
+      options.push(option);
+    });
+    pageList.replaceChildren(...options);
+  }
   function loadPages() {
     var endpoint = pagesEndpoint();
-    if (!endpoint || !pageSelect) return;
+    if (!endpoint || !pageList) return;
     fetch(endpoint + '?status=publish&per_page=50&orderby=title&order=asc&_fields=id,link,title', {
       credentials: 'omit', cache: 'no-store', redirect: 'error',
     }).then(function (response) {
       if (!response.ok) throw Error('pages');
       return response.json();
-    }).then(function (rows) {
-      if (!Array.isArray(rows) || !rows.length) return;
-      var first = pageSelect.options[0];
-      pageSelect.replaceChildren(first);
-      var home = lib.sameOriginURL(host.dataset.pwaHome, host.dataset.pwaHome);
-      rows.forEach(function (row) {
-        if (!row || !row.link) return;
-        var checked = lib.sameOriginURL(row.link, host.dataset.pwaHome);
-        if (!checked.ok) return;
-        var option = document.createElement('option');
-        option.value = checked.url;
-        option.textContent = (row.title && row.title.rendered ? row.title.rendered : checked.url);
-        pageSelect.append(option);
-      });
-      if (home.ok && ![...pageSelect.options].some(function (option) { return option.value === home.url; })) {
-        var option = document.createElement('option');
-        option.value = home.url;
-        option.textContent = t('Home page', 'Ana sayfa');
-        pageSelect.prepend(option);
-      }
-      pageSelect.value = state.url;
-    }).catch(function () {
-      // The picker is a convenience; the address field keeps working.
-      if (pageSelect) pageSelect.hidden = false;
+    }).then(fillPages).catch(function () {
+      // The page list is a convenience; the address field keeps working.
     });
   }
-  pageSelect?.addEventListener('change', function () {
-    var checked = lib.sameOriginURL(pageSelect.value, host.dataset.pwaHome);
-    if (!checked.ok) return;
+
+  function applyAddress() {
+    var checked = lib.sameOriginURL(urlInput ? urlInput.value : '', host.dataset.pwaHome);
+    if (!checked.ok) {
+      if (urlError) {
+        urlError.hidden = false;
+        urlError.textContent = urlErrorText(checked.reason);
+      }
+      return;
+    }
+    if (urlError) urlError.hidden = true;
     loadURL(checked.url);
+  }
+
+  urlInput?.addEventListener('change', applyAddress);
+  urlInput?.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    applyAddress();
   });
 
   // ---------------------------------------------------------- form wiring

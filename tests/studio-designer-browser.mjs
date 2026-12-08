@@ -328,11 +328,21 @@ try {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.reload();
   await openComponentPreview(page);
+  // Page-level overflow. The component preview contains a horizontally scrollable
+  // screenshot carousel on purpose, so the container's own scrollWidth is not a
+  // layout bug; what must never happen is the screen or the document growing.
   const overflow = await page.evaluate(() => {
     const designer = document.querySelector('#pwa-design-designer');
-    return { designer: designer.scrollWidth - designer.clientWidth, right: Math.round(designer.getBoundingClientRect().right), width: window.innerWidth };
+    // Measure what a user can do: scroll the page sideways. Internal scroll
+    // containers (the destination row, the preview carousel) are allowed to
+    // scroll inside themselves and never move the document.
+    window.scrollTo(0, window.scrollY);
+    window.scrollTo(9999, window.scrollY);
+    const scrolled = window.scrollX;
+    window.scrollTo(0, window.scrollY);
+    return { scrolled, right: Math.round(designer.getBoundingClientRect().right), width: window.innerWidth };
   });
-  assert.ok(overflow.designer <= 0 && overflow.right <= overflow.width, 'designer overflows at 320px: ' + JSON.stringify(overflow));
+  assert.ok(overflow.scrolled === 0 && overflow.right <= overflow.width, 'designer overflows at 320px: ' + JSON.stringify(overflow));
   await page.screenshot({ path: path.join(shots, 'admin-designer-320.png'), fullPage: false });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.reload();
@@ -413,17 +423,40 @@ try {
   await page.waitForFunction(() => /Taslak kaydedildi|Draft saved/.test(document.body.textContent), null, { timeout: 15000 });
   ok('designer draft saves through the existing nonce form');
 
-  // A draft-only design must not change the public page (rc.2 behaviour).
+  // A draft-only design must not change the public page (rc.2 behaviour). The
+  // fixture may legitimately have PUBLISHED Studio content (its island is then
+  // public), so the check uses a marker that exists only in this draft.
+  // Unique per run: a previous run may have published its own marker.
+  const marker = 'Draft only ' + Math.random().toString(36).slice(2, 8);
+  await page.fill('#pwa_design_button_label', marker);
+  await page.click('[data-save-draft]');
+  await page.waitForFunction(() => /Taslak kaydedildi|Draft saved/.test(document.body.textContent), null, { timeout: 15000 });
   const publicPage = await context.newPage();
   await publicPage.goto(base + '/');
   await publicPage.waitForSelector('a.pwa-install');
-  assert.equal(await publicPage.evaluate(() => !!document.getElementById('pwa-studio-data')), false, 'draft design leaked into the island');
+  const served = await publicPage.evaluate(() => document.documentElement.outerHTML);
+  assert.equal(served.includes(marker), false, 'draft design leaked into the public page');
+  const hasPublishedStudio = await publicPage.evaluate(() => !!document.getElementById('pwa-studio-data'));
   await publicPage.click('a.pwa-install');
-  await publicPage.waitForSelector('.pwa-help[open]');
-  assert.equal(await publicPage.evaluate(() => document.querySelectorAll('.pwa-studio-interface').length), 0);
-  await publicPage.keyboard.press('Escape');
-  ok('before publish the public page still uses the rc.2 install link and help dialog');
+  if (hasPublishedStudio) {
+    // This fixture already has a published Studio design (from an earlier run),
+    // so the public button opens the PUBLISHED window; the draft marker above is
+    // what proves the new draft is not public.
+    await publicPage.waitForSelector('.pwa-studio-interface', { timeout: 15000 });
+    assert.equal(await publicPage.evaluate(text => document.body.textContent.includes(text), marker), false, 'the published window shows draft content');
+    ok('before publish the public page shows the previous published Studio window and no draft content');
+  } else {
+    await publicPage.waitForSelector('.pwa-help[open]', { timeout: 15000 });
+    assert.equal(await publicPage.evaluate(() => document.querySelectorAll('.pwa-studio-interface').length), 0);
+    await publicPage.keyboard.press('Escape');
+    ok('before publish the public page still uses the rc.2 install link and help dialog');
+  }
   await publicPage.close();
+  // Put the intended label back so the published result is the one the rest of
+  // the harness asserts (the unique marker was only for the leak check).
+  await page.fill('#pwa_design_button_label', 'Get the app');
+  await page.click('[data-save-draft]');
+  await page.waitForFunction(() => /Taslak kaydedildi|Draft saved/.test(document.body.textContent), null, { timeout: 15000 });
 
   // Publish from the existing Publish tab (same button publishes both stores).
   await page.goto(base + admin + '&step=5');

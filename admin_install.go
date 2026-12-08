@@ -309,27 +309,30 @@ func (u *adminUI) sitePreview(st studio.State, c config.Config, design studio.De
 	l := u.l
 	home := safeSiteURL(u.site)
 	u.w(`<div class="pwa-site-preview" id="pwa-site-preview" data-pwa-site-preview data-pwa-home="` + esc(home) + `" data-pwa-published="` + strconv.FormatBool(st.Live != nil) + `" data-pwa-install-mode="` + installationMode(design) + `">`)
-	u.w(`<div class="pwa-site-preview-toolbar"><div class="pwa-field pwa-site-preview-page"><label for="pwa-site-preview-page">` + u.say("Page", "Sayfa") + `</label><select id="pwa-site-preview-page" data-pwa-preview-page><option value="` + esc(home) + `">` + u.say("Home page", "Ana sayfa") + `</option></select></div>`)
-	u.w(`<div class="pwa-field pwa-site-preview-url"><label for="pwa-site-preview-url">` + u.say("Address on this site", "Bu sitedeki adres") + `</label><div class="pwa-inline"><input type="text" inputmode="url" id="pwa-site-preview-url" data-pwa-preview-url value="` + esc(home) + `"><button type="button" class="button" data-pwa-preview-load>` + u.say("Reload", "Yenile") + `</button></div><p class="pwa-muted pwa-field-error" id="pwa-site-preview-url-error" role="alert" hidden></p></div></div>`)
-
-	u.w(`<div class="pwa-site-preview-toolbar"><div class="pwa-segmented" role="group" aria-label="` + u.say("Preview size", "Önizleme boyutu") + `">`)
-	for i, x := range []struct{ key, label string }{{"mobile", l("Mobile 390 × 844", "Mobil 390 × 844")}, {"tablet", l("Tablet 768 × 1024", "Tablet 768 × 1024")}, {"desktop", l("Desktop 1440 × 900", "Masaüstü 1440 × 900")}} {
-		u.w(`<button type="button" class="button pwa-chip" data-pwa-design-size="` + x.key + `" data-pwa-preview-viewport="` + x.key + `" aria-pressed="` + strconv.FormatBool(i == 0) + `">` + esc(x.label) + `</button>`)
+	// ONE compact toolbar row (phase-4 P1): a page/address combobox, the viewport
+	// segmented control, and an overflow menu for everything else. The mode label
+	// is a badge on the frame itself and the hint lives inside the menu, so the
+	// frame starts right under the card top instead of below ~280 px of chrome.
+	u.w(`<div class="pwa-site-preview-bar" data-pwa-preview-toolbar><div class="pwa-preview-address"><label class="pwa-sr-only" for="pwa-site-preview-url">` + u.say("Page or address on this site", "Bu sitedeki sayfa veya adres") + `</label><input type="text" list="pwa-site-preview-pages" inputmode="url" autocomplete="off" spellcheck="false" id="pwa-site-preview-url" data-pwa-preview-url data-pwa-preview-page value="` + esc(home) + `"><datalist id="pwa-site-preview-pages"><option value="` + esc(home) + `">` + u.say("Home page", "Ana sayfa") + `</option></datalist><button type="button" class="button pwa-preview-load" data-pwa-preview-load>` + u.say("Reload", "Yenile") + `</button></div>`)
+	u.w(`<div class="pwa-segmented pwa-preview-sizes" role="group" aria-label="` + u.say("Preview size", "Önizleme boyutu") + `">`)
+	for i, x := range []struct{ key, label, name string }{{"mobile", "390×844", l("Mobile 390 × 844", "Mobil 390 × 844")}, {"tablet", "768×1024", l("Tablet 768 × 1024", "Tablet 768 × 1024")}, {"desktop", "1440×900", l("Desktop 1440 × 900", "Masaüstü 1440 × 900")}} {
+		u.w(`<button type="button" class="button pwa-chip" data-pwa-design-size="` + x.key + `" data-pwa-preview-viewport="` + x.key + `" aria-pressed="` + strconv.FormatBool(i == 0) + `" title="` + esc(x.name) + `"><span aria-hidden="true">` + esc(x.label) + `</span><span class="pwa-sr-only">` + esc(x.name) + `</span></button>`)
 	}
-	u.w(`</div><div class="pwa-segmented" role="group" aria-label="` + u.say("Preview appearance", "Önizleme görünümü") + `"><button type="button" class="button pwa-chip" data-pwa-preview-scheme="light" aria-pressed="true">` + u.say("Light", "Açık") + `</button><button type="button" class="button pwa-chip" data-pwa-preview-scheme="dark" aria-pressed="false">` + u.say("Dark", "Koyu") + `</button></div>`)
+	u.w(`</div>`)
+	u.w(`<details class="pwa-preview-menu" data-pwa-preview-menu><summary class="button pwa-preview-menu-toggle" aria-label="` + u.say("More preview options", "Diğer önizleme seçenekleri") + `"><span aria-hidden="true">⋯</span></summary><div class="pwa-preview-menu-panel">`)
+	u.w(`<div class="pwa-segmented" role="group" aria-label="` + u.say("Preview appearance", "Önizleme görünümü") + `"><button type="button" class="button pwa-chip" data-pwa-preview-scheme="light" aria-pressed="true">` + u.say("Light", "Açık") + `</button><button type="button" class="button pwa-chip" data-pwa-preview-scheme="dark" aria-pressed="false">` + u.say("Dark", "Koyu") + `</button></div>`)
 	u.w(`<div class="pwa-segmented" role="group" aria-label="` + u.say("Preview state", "Önizleme durumu") + `"><button type="button" class="button pwa-chip" data-pwa-preview-state="draft" aria-pressed="true">` + u.say("Draft", "Taslak") + `</button><button type="button" class="button pwa-chip" data-pwa-preview-state="published" aria-pressed="false">` + u.say("Published", "Yayında") + `</button></div>`)
 	u.w(`<button type="button" class="button" data-pwa-preview-large id="pwa-preview-large" aria-expanded="false" aria-controls="pwa-site-preview">` + u.say("Open larger", "Büyük aç") + `</button>`)
 	// The component-only preview is the documented fallback (blueprint §8) and a
 	// deliberate choice: the dialog at full size without the page around it.
 	u.w(`<button type="button" class="button" data-pwa-preview-component id="pwa-preview-component" aria-pressed="false">` + u.say("Component preview", "Bileşen önizlemesi") + `</button>`)
-	u.w(`</div>`)
-
-	u.w(`<p class="pwa-site-preview-label" data-pwa-preview-label>` + u.say("Your site · draft preview", "Siteniz · taslak önizleme") + `</p>`)
 	u.w(`<p class="pwa-muted pwa-site-preview-hint" data-pwa-preview-hint>` + u.say("The draft is rendered in this page only; it is never stored or served. Dark mode depends on your theme.", "Taslak yalnızca bu sayfada oluşturulur; hiçbir yere kaydedilmez ve sunulmaz. Koyu görünüm temanıza bağlıdır.") + `</p>`)
+	u.w(`</div></details>`)
+	u.w(`<p class="pwa-muted pwa-field-error" id="pwa-site-preview-url-error" role="alert" hidden></p></div>`)
 
 	// The device frame: the iframe keeps the preset's exact CSS size and is
-	// scaled to fit with a visible note; the frame itself fills the column.
-	u.w(`<div class="pwa-preview-device pwa-site-preview-stage" data-pwa-preview-stage data-mode="mobile"><div class="pwa-device-frame" data-pwa-preview-frame-box><div class="pwa-device-chrome" aria-hidden="true"><span class="pwa-device-notch"></span></div><div class="pwa-device-screen"><iframe class="pwa-site-frame" data-pwa-preview-frame credentialless title="` + u.say("Preview of your site", "Sitenizin önizlemesi") + `" src="` + esc(home) + `"></iframe><p class="pwa-site-preview-fallback" data-pwa-preview-fallback hidden></p></div></div><p class="pwa-muted pwa-site-preview-scale" data-pwa-preview-scale>` + u.say("Shown at 100 %", "100 % boyutunda") + `</p></div>`)
+	// scaled to fit with a visible badge; the frame itself fills the column.
+	u.w(`<div class="pwa-preview-device pwa-site-preview-stage" data-pwa-preview-stage data-mode="mobile"><p class="pwa-preview-badge" data-pwa-preview-label>` + u.say("Your site · draft preview", "Siteniz · taslak önizleme") + `</p><div class="pwa-device-frame" data-pwa-preview-frame-box><div class="pwa-device-chrome" aria-hidden="true"><span class="pwa-device-notch"></span></div><div class="pwa-device-screen"><iframe class="pwa-site-frame" data-pwa-preview-frame credentialless title="` + u.say("Preview of your site", "Sitenizin önizlemesi") + `" src="` + esc(home) + `"></iframe><p class="pwa-site-preview-fallback" data-pwa-preview-fallback hidden></p></div></div><p class="pwa-site-preview-scale" data-pwa-preview-scale>` + u.say("Shown at 100 %", "100 % boyutunda") + `</p></div>`)
 
 	// Browser mode: the labelled native-window simulation (never a frame).
 	u.nativeInstallSimulation(c)
