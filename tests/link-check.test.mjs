@@ -62,6 +62,10 @@ test('every relative documentation link resolves', () => {
       if (link.startsWith('/')) continue; // a documented site path, not a repo file
       const [target, fragment] = link.split('#');
       const resolved = target === '' ? file : path.resolve(path.dirname(file), decodeURIComponent(target));
+      // Build outputs (dist/, .build/) are gitignored: a clean checkout such as CI
+      // never has them, so a link to a package is checked by `make verify`, not here.
+      const rel = path.relative(root, resolved).split(path.sep)[0];
+      if (rel === 'dist' || rel === '.build') continue;
       if (!fs.existsSync(resolved)) {
         problems.push(`${relative}: missing target ${target}`);
         continue;
