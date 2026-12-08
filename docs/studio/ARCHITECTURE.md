@@ -99,7 +99,7 @@ What does work per request (verified): emit markup from the `wp_head`/`wp_footer
 | `wp_head` and `wp_footer` fire for the theme's public pages; the filter value is the markup printed so far and there are **no extra arguments** | `../pursae/internal/server/site_head.go:19-131` (`wp_head`), `:141-157` (`wp_footer`) |
 | Permission `content:filter`; with `content:html` the plugin's additions are printed raw, otherwise only the changed part is KSES-sanitised (scripts/styles dropped) | `../pursae/internal/plugins/permissions.go:186-188`, `:204-215`; `../pursae/internal/plugins/sanitize.go:45-58` |
 | Order inside one request: head first, then content, then footer — so a footer filter cannot influence the head and a shortcode cannot influence either | `../pursae/internal/server/site_view.go:326-328` |
-| This plugin injects the manifest link from the `wp_head` filter: registered `main.go:85`, implemented `main.go:107-121`, duplicate suppression `main.go:123-131` (`linkedManifest`) | `main.go:85,107-131` |
+| This plugin injects the manifest link from the `wp_head` filter: registered `main.go:85`, implemented in `coreHead`, duplicate suppression `linkedManifest` (a narrow HTML tokenizer since rc.5, `headscan.go`, see §11.3) | `main.go:85,107-131`, `headscan.go` |
 | Measured effect: `<link rel="manifest" href="/wp-json/pursae-web-app/v1/manifest">` in the head of every public page while published, plus `<link rel="apple-touch-icon">` when configured | captured pages `baseline/page-published.html` (published) and `baseline/page-unpublished.html` (no manifest link) |
 
 ### e. Request information available to a plugin callback
@@ -343,7 +343,8 @@ Adjustments, each with evidence:
 ```
 settings key                                  contents
 plugin_pursae_web_app_state   (rc.2, unchanged) {schema:1, draft, live, identity, updated}
-plugin_pursae_web_app_studio  (new)             {studio_schema:1, draft:{…}, live:{…}, updated}
+plugin_pursae_web_app_studio  (rc.3+)           {studio_schema:1, draft:{…}, live:{…},
+                                                core_rev:"<sha256 of the core live>", updated}
 ```
 
 `plugin_pursae_web_app_studio` (draft and published copy in one option, mirroring the existing
@@ -548,3 +549,131 @@ own state and that the Studio option survives an RC.2 save.
 7. **Strings:** public UI strings travel in the per-request JSON of decision 3 (translated with `wpgo.T`); admin strings are embedded by the server-rendered admin page (JSON in a data attribute). The 16 KiB `Data` blob is not used for new strings.
 8. **Permissions:** unchanged (no `posts:write`, no `storage`, no `http:outbound`).
 9. **Version:** next candidate is `0.1.0-rc.3` (new features after rc.2; still pre-1.0). rc.3 is signed with the existing rc.2 test key (no new key).
+
+---
+
+## 11. RC.5 §18: server-side integrity fixes
+
+Four bounded fixes, each with a regression test that was observed failing before
+the change and passing after it. Nothing in this section changes the rc.2 core
+state, adds a permission, a hook, a route or a dependency.
+
+### 11.1 Publication consistency (A) and failed unpublication (B)
+
+**The limitation, stated honestly.** A publish writes two options through the
+SDK: `plugin_pursae_web_app_state` (core) and `plugin_pursae_web_app_studio`
+(Studio). The SDK exposes one host call per option — `UpdateOption`
+(`../pursae/sdk/go/wpgo/api.go:82`) — and the ABI has no multi-option or
+transactional variant (`../pursae/internal/plugins/abi*.go` has only
+`get_option`/`update_option`/`delete_option`). **The two writes are not atomic,
+and this plugin does not claim that they are.** What it guarantees instead:
+
+1. **Write order.** Core first, Studio second (`publish.go`). If the second write
+   fails, the site keeps serving a complete, valid app with the *previous*
+   Studio publication — never new Studio data against an old manifest.
+2. **A binding.** The Studio option records `core_rev`: a sha256 over the
+   canonical (normalized) JSON encoding of the core `Live` value
+   (`publication.go` `coreBinding`). It lives **only** in the Studio option, so
+   the core state stays byte-identical to rc.2
+   (`internal/config/config_compat_test.go` keeps passing unchanged).
+3. **Every public Studio surface is gated.** `studioHead` (JSON island),
+   `promotionPlaceholder` (shortcode/block/widget), `landingHTML`
+   (shortcode/block/widget) and `qrHTML` (shortcode/block/widget) all read the
+   live copy through one accessor, `publishedStudio()`, which requires
+   (a) a stored core publication, (b) a core value that still normalizes, and
+   (c) a Studio live copy whose `core_rev` matches — or that has no binding at
+   all. Anything else renders exactly as if the Studio module were off; the
+   stylesheet `<link>` tags travel with that markup, so they disappear too.
+4. **Compatibility rule for the missing binding.** rc.4 wrote no `core_rev`, and
+   rc.4 drops an unknown field when it rewrites the option on a rollback. A
+   *missing* binding is therefore accepted while a valid core publication
+   exists, so rc.4 → rc.5 upgrade and rc.5 → rc.4 → rc.5 rollback keep rendering
+   identically. Only a *recorded and mismatched* binding suppresses output, and
+   the next publish records the correct one (self-healing).
+5. **The admin reports it and repairs it idempotently.** While the stored Studio
+   live copy does not belong to the stored core publication —
+   `studioPublicationStale`, including "core withdrawn, Studio copy left behind"
+   — the screen shows a "The Studio publication is incomplete" alert with a
+   **Retry Studio publication** action (`pwa_action=retry_studio`). The retry
+   never touches the core state: with a live core publication it re-publishes
+   the Studio draft with the current binding and a freshly generated QR artifact;
+   with no core publication it clears the leftover Studio live copy. Running it
+   twice changes nothing that is published.
+6. **No stale revival.** Every publish that has a Studio live copy rewrites it
+   from the current draft (`studioPending`: draft ≠ live, or a binding that does
+   not match), so data left behind by a failed withdrawal cannot silently
+   reappear; a site that never published Studio data still causes exactly one
+   write, like rc.2.
+
+Evidence: `publication_test.go` (binding accepted/missing/mismatched, invalid
+core, withdrawn core, injected failed Studio clear on unpublish, publish
+rewriting a stale live copy, healing re-publish, retry completing and clearing,
+retry idempotency) and `internal/studio/studio_compat_test.go` (frozen rc.4
+decode of an rc.5 option, and an rc.4 rewrite round-tripping back into rc.5).
+
+### 11.2 QR artifact regeneration (D, second half)
+
+The artifact was already generated before any write, but it was only *stored*
+when the Studio draft differed from its live copy, so a core-only publish — or a
+publish whose form did not change — left a code that still encoded the old site
+address. Now every publish stores the freshly generated artifact, and an
+unchanged form is no longer a no-op while the stored artifact differs from what
+the current settings produce (`studio.GeneratedEqual`), which is exactly the
+"the site address changed" case. `TestQRRenewedOnCoreOnlyPublish` and
+`TestQRRenewedOnUnchangedPublish`.
+
+### 11.3 Manifest duplicate suppression (C)
+
+`linkedManifest` was a substring search over the lower-cased head. It missed real
+links (`rel = "manifest"`, `rel="preload manifest"`, an unexpected attribute
+order) and matched text, comments and script bodies that merely contained
+`rel=manifest`, so the plugin could either add a competing manifest link or
+silently omit its own. `headscan.go` is a deliberately narrow HTML tokenizer:
+comments, declarations, processing instructions and end tags are skipped;
+`script`/`style`/`textarea`/`title` contents are treated as text; attributes are
+parsed with the HTML rules for quoting, whitespace and case; and the `rel` value
+is split into ASCII-space-separated tokens so `manifest` is found in any
+position. A tag truncated by the end of the string is still read for the
+attributes that are present (conservative: a broken head can make the plugin
+emit one more link, never lose the existing one). Table-driven tests in
+`headscan_test.go` cover every case.
+
+`golang.org/x/net/html` is **not** a dependency (`go.mod` has `wpgo` only) and was
+not added: the wasm package budget and the vendoring rules are deliberate.
+
+**Limitation (also in `docs/security.md`).** The scan only sees markup that is
+already in the head when this plugin's `wp_head` filter runs at priority 10. A
+later hook (priority > 10) can add its own manifest link that this scan cannot
+see; the plugin then emits its own link as well. Nothing is hidden: the admin
+"live website check" reports duplicate/competing manifest links from the public
+HTML.
+
+### 11.4 QR landing destination verification (D, first half)
+
+The server cannot answer "does the landing page exist, is it published, does it
+contain the landing component": that needs a page lookup, and the plugin
+deliberately holds no `posts:read` (`GetPost`/`QueryPosts` in
+`../pursae/sdk/go/wpgo/api_ext.go:229,245` require it; §5 lists it as
+not-requested). So:
+
+* **Server.** `qrTargetURL` keeps its rule: with Landing disabled, invalid, or a
+  path that is not a valid same-site path, the code encodes the site home and the
+  admin says so. The server never encodes a landing URL it cannot justify
+  (unchanged; pinned by `qr_test.go`).
+* **Admin, in the authenticated browser.** The Publish tab's live check
+  (`assets/js/admin-live-check.js`) now also verifies the address the QR code
+  encodes (`liveCheck.landing`, rendered by `admin_ui.go`): one anonymous
+  same-origin GET that **follows redirects**, then three separate answers —
+  status (404 = missing/draft/deleted), final address after redirects must equal
+  the expected address, and the page must contain the landing component marker
+  (`data-pwa-landing-template`). Each failure names the exact state and says that
+  publishing the QR code stays blocked; a failed verification disables the
+  Publish tab's publish control until a later run passes.
+  `tests/live-check.test.mjs` covers pass, 404, redirect, missing component,
+  fetch failure, foreign origin and the unblock-on-pass path.
+* **QR tab.** When the draft targets the landing page, the tab states the exact
+  address that will be encoded, that the page can only be verified in the
+  browser, and links to the live check. It never claims the page exists.
+* **Honest limitation.** The block is a UI guard in the administrator's browser,
+  not server enforcement — the server cannot verify the page, so a crafted POST
+  can still publish a landing QR target. That is stated in `docs/security.md`.

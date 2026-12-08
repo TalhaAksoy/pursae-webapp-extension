@@ -173,3 +173,51 @@ Both flows use real signed packages and the same test key.
   (rc.2 does not register them); the re-upgrade restores every surface with
   identical normalised page bytes. The rc.3 limitation and its mitigation
   (remove/unpublish those placements before rolling back) apply unchanged.
+
+## rc.4 → rc.5 (candidate; same test key)
+
+rc.5 adds exactly one field to the **Studio** option: `core_rev`, a sha256 over
+the canonical encoding of the core publication the live Studio copy was published
+with (ARCHITECTURE §11.1). The core `State`/`Config` JSON shape and the whole
+Studio section schema are unchanged.
+
+* **rc.4 → rc.5 (upgrade).** A Studio option written by rc.4 has no `core_rev`.
+  rc.5 accepts a **missing** binding while a valid core publication exists, so
+  every Studio surface keeps rendering exactly as before until the next publish
+  records one. Covered by `TestPublicStudioSurfacesAcceptMissingBinding` and by
+  the frozen-rc.4 decode in `internal/studio/studio_compat_test.go`.
+* **rc.5 → rc.4 (rollback).** rc.4 decodes an rc.5-written Studio option without
+  an error: `encoding/json` ignores the unknown `core_rev` field, and every field
+  rc.4 knows is preserved (`TestRC4DecodesRC5Option`). An rc.4 save or publish
+  rewrites the option without `core_rev` (rc.4 re-marshals its own struct), and
+  that value decodes back in rc.5 with no binding and identical sections
+  (`TestRC4RewriteStillDecodesInRC5`) — the rc.4 → rc.5 rule covers the return
+  trip, so rendering is unchanged after a rollback and re-upgrade.
+* **rc.2 and rc.4 keep the core state byte-identical**:
+  `internal/config/config_compat_test.go` was not touched and still passes; the
+  Golden all-off output (`golden_test.go`) is unchanged.
+**Measured on one disposable fixture (2026-12-08, Pursae 0.6.6, PostgreSQL 17,
+loopback HTTP, CLI-seeded options).** The working tree was built unsigned
+(`PURSAE_DEV_UNSIGNED=1`, wasm sha256 `916b4278…`), a page `/app/` was created
+with `[pursae_web_app_landing]`, and the two plugin options were written as
+`wasm:pursae-web-app:*` (plugin options live under that key; a plain
+`pursae option update plugin_pursae_web_app_state` writes a *core* option and is
+invisible to the plugin). Public surfaces checked with `curl`:
+
+| Studio option state | `/` (island) | `/app/` (landing component) | manifest |
+| --- | --- | --- | --- |
+| `core_rev` = the published core Live | present | present | 200 |
+| `core_rev` = a different digest (simulated half publish) | **absent** | **absent** | 200 (core unaffected) |
+| no `core_rev` at all (rc.4-written shape) | present | present | 200 |
+| after installing the **signed rc.4 package** (`dist/pursae-web-app-0.1.0-rc.4.zip`, wasm `aae047f6…`, `--force`, same grants) | present | present | 200 |
+| after rolling forward to the rc.5 build again | present | present | 200 |
+
+So rc.4 really decoded an rc.5-written Studio option (unknown `core_rev`
+ignored, every section kept) and rendered it, and rc.5 rendered the option again
+after the round trip through the missing-binding rule.
+
+Not measured live for this candidate: the admin **form** paths (publish, the
+incomplete-publication retry, a failed unpublish). Those are covered by the Go
+tests with an injected failing writer (`publication_test.go`); a scripted run
+through the real admin forms was not performed here, so the browser-side retry
+control has been tested at the markup/test level only.

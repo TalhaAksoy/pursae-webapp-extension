@@ -224,14 +224,17 @@
     };
   }
 
-  // One anonymous public GET: no cookies, no redirects, and the cache mode the
-  // caller asks for (the browser's normal cache, or forced revalidation).
-  async function request(url, limit, signal, cache = 'default') {
+  // One anonymous public GET: no cookies and the cache mode the caller asks for
+  // (the browser's normal cache, or forced revalidation). Redirects are refused
+  // by default, so a cached or redirected page can never stand in for the
+  // published URL; the landing-page check opts into following them because it
+  // reports the final address instead (RC.5 §18 D).
+  async function request(url, limit, signal, cache = 'default', redirect = 'error') {
     const scope = bounded(signal, LIMITS.request);
     try {
       const response = await fetch(url, {
-        method: 'GET', mode: 'same-origin', credentials: 'omit', cache,
-        redirect: 'error', referrerPolicy: 'no-referrer', signal: scope.signal,
+        method: 'GET', mode: 'same-origin', credentials: 'omit', cache, redirect,
+        referrerPolicy: 'no-referrer', signal: scope.signal,
       });
       if (!response.ok) {
         discard(response);
@@ -266,6 +269,76 @@
     if (!search) return true;
     const match = /^\?v=([^?&#]*)$/.exec(search);
     return Boolean(match) && IMAGE_VERSION.test(match[1]);
+  }
+
+  // RC.5 §18 D: the landing destination of a QR "landing" target.
+  //
+  // The plugin holds no `posts:read`, so the server cannot look a page up: it
+  // only knows that Landing is enabled and that the stored path is a valid
+  // same-site path (qr.go qrTargetURL). Everything else — does the page exist, is
+  // it published, does it really contain the landing component — can only be
+  // answered by this authenticated admin browser, with one anonymous same-origin
+  // GET. Redirects are FOLLOWED here (unlike every other request in this module)
+  // because the final address is part of the answer: a page that is not the
+  // published destination is not a valid QR target.
+  const LANDING_STEP = 8; // landingStep in admin_landing.go
+  let landingVerdict = null;
+
+  async function verifyLanding(target, signal, violations) {
+    if (!target || typeof target !== 'object') return null;
+    const expected = publicURL(target.url);
+    const where = target.scope === 'draft'
+      ? t('the next publish would encode', 'bir sonraki yayın şunu kodlayacak:')
+      : t('the published code encodes', 'yayımlanan kod şunu kodluyor:');
+    const blocked = t(' Publishing the QR code stays blocked until this is fixed.', ' Bu düzeltilene kadar QR kodunun yayımlanması engellenir.');
+    if (!expected || typeof target.marker !== 'string' || !target.marker) {
+      row('error', t('The landing page address cannot be checked here', 'Açılış sayfası adresi burada kontrol edilemiyor'),
+        t('Reload this screen and check again.', 'Ekranı yenileyip yeniden kontrol edin.') + blocked, review(LANDING_STEP));
+      return false;
+    }
+    const result = await request(expected.href, LIMITS.page, signal, 'no-cache', 'follow');
+    if (result.failure) {
+      requestFailure(result, violations, t('The landing page could not be loaded', 'Açılış sayfası yüklenemedi'), where + ' ' + expected.href + '.' + blocked);
+      return false;
+    }
+    if (result.status !== 200) {
+      discard(result.response);
+      const detail = result.status === 404
+        ? t('The page returned HTTP 404: it does not exist, is still a draft, or was deleted.', 'Sayfa HTTP 404 döndürdü: sayfa yok, hâlâ taslak ya da silinmiş.')
+        : t('The page returned HTTP', 'Sayfa şu HTTP kodunu döndürdü:') + ' ' + result.status + '.';
+      row('error', t('The landing page did not respond normally', 'Açılış sayfası normal yanıt vermedi'),
+        where + ' ' + expected.href + ' · ' + detail + ' ' + t('Create or publish the page and place the landing shortcode or block on it.', 'Sayfayı oluşturun veya yayımlayın ve açılış sayfası kısa kodunu ya da bloğunu sayfaya yerleştirin.') + blocked, review(LANDING_STEP));
+      return false;
+    }
+    const finalURL = String(result.response && result.response.url ? result.response.url : expected.href);
+    if (finalURL !== expected.href) {
+      discard(result.response);
+      row('error', t('The landing page redirects to a different address', 'Açılış sayfası farklı bir adrese yönlendiriyor'),
+        where + ' ' + expected.href + t(' · it ends at ', ' · ulaşılan adres: ') + finalURL + '. ' + t('A QR code must encode the address that answers without a redirect. Use the final address as the landing page path, or fix the redirect.', 'QR kod, yönlendirme olmadan yanıt veren adresi kodlamalı. Açılış sayfası yolu olarak son adresi kullanın veya yönlendirmeyi düzeltin.') + blocked, review(LANDING_STEP));
+      return false;
+    }
+    let page = '';
+    try { page = decoder.decode(result.bytes); } catch { page = ''; }
+    if (!page.includes(target.marker)) {
+      row('error', t('The page does not contain the landing component', 'Sayfa açılış sayfası bileşenini içermiyor'),
+        where + ' ' + expected.href + ' · ' + t('The page answered normally, but it has no landing section. Add the [pursae_web_app_landing] shortcode, the landing block or the builder widget to that page.', 'Sayfa normal yanıt verdi ama açılış bölümü yok. O sayfaya [pursae_web_app_landing] kısa kodunu, açılış bloğunu veya oluşturucu bileşenini ekleyin.') + blocked, review(LANDING_STEP));
+      return false;
+    }
+    row('ok', t('The landing page answers and contains the landing component', 'Açılış sayfası yanıt veriyor ve açılış bileşenini içeriyor'),
+      where + ' ' + expected.href, '');
+    return true;
+  }
+
+  // The publish control is blocked while the landing destination of the QR code
+  // does not verify. This is a UI guard only: the server cannot verify a page
+  // (no posts:read), and the QR code itself is still never generated from a
+  // disabled or invalid landing section (qr.go qrTargetURL falls back to home).
+  const publishControl = root.querySelector('[name="pwa_action"][value="publish"]');
+  function setPublishBlocked(blocked) {
+    if (!publishControl) return;
+    publishControl.disabled = Boolean(blocked);
+    if (blocked) publishControl.setAttribute('aria-disabled', 'true');
+    else publishControl.removeAttribute('aria-disabled');
   }
 
   const pill = kind => ({ok: t('Passed', 'Geçti'), warn: t('Attention', 'Dikkat'), error: t('Failed', 'Başarısız'), info: t('Info', 'Bilgi')})[kind];
@@ -760,6 +833,11 @@
         }
       }
 
+      // RC.5 §18 D: verify the page the QR "landing" target encodes. This is
+      // independent of the manifest comparison above: the QR code is the one
+      // public artifact whose destination the server cannot check.
+      landingVerdict = snapshot.landing ? await verifyLanding(snapshot.landing, signal, violations) : null;
+
       // Fresh pass: the same snapshot URLs, revalidated instead of reused. Only
       // then can the report say whether an old copy came from the browser's own
       // cache or from something server-side.
@@ -784,6 +862,8 @@
     counts = {errors: 0, warnings: 0};
     rows = {shown: 0, hidden: 0};
     verdict = '';
+    landingVerdict = null;
+    setPublishBlocked(false);
     summary(t('Checking the public site…', 'Herkese açık site kontrol ediliyor…'));
     button.textContent = t('Checking…', 'Kontrol ediliyor…');
     try {
@@ -810,11 +890,14 @@
       summary(text);
       remember(text);
     }
+    // A failed landing verification blocks this form's publish control until a
+    // later run passes; the server-side publication path is unaffected.
+    setPublishBlocked(landingVerdict === false);
   }
 
   // Exposed for the offline unit test (tests/live-check.test.mjs) and debugging;
   // the control below is the only production entry point.
-  window.pursaeWebAppLiveCheck = {LIMITS, MANIFEST_PATH, run, relTokens, parseSizes, dimensions, manifestLinks, manifestProblems, difference, imageResources, imageQuery, cacheHeaders, pageEvidence, manifestEvidence, outcome};
+  window.pursaeWebAppLiveCheck = {LIMITS, MANIFEST_PATH, run, relTokens, parseSizes, dimensions, manifestLinks, manifestProblems, difference, imageResources, imageQuery, cacheHeaders, pageEvidence, manifestEvidence, outcome, verifyLanding};
 
   button.hidden = false;
   button.addEventListener('click', () => run());

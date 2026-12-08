@@ -22,30 +22,26 @@ import (
 	"wpgo/sdk/go/wpgo"
 )
 
+// landingMarker is the attribute every landing component renders, whichever
+// template is selected. The admin's browser check (assets/js/admin-live-check.js)
+// looks for it to tell "a page answers" from "the page contains the landing
+// component" — the plugin has no server-side page lookup (no `posts:read`).
+const landingMarker = "data-pwa-landing-template"
+
 // landingHTML renders the landing section for the current published state.
 func landingHTML() string {
-	st, err := loadStudio()
-	if err != nil || st.Live == nil || !st.Live.Landing.Enabled {
+	live, app, ok := publishedStudio()
+	if !ok || !live.Landing.Enabled {
 		return ""
 	}
 	// The landing section must itself be valid: a hand-edited value that would
 	// not have been publishable must not degrade the page. Only the landing
 	// section is checked, so an unrelated module cannot hide it.
-	if len(studio.ValidateLanding(st.Live.Landing, home())) > 0 {
+	if len(studio.ValidateLanding(live.Landing, home())) > 0 {
 		return ""
 	}
-	s, err := load()
-	if err != nil || s.Live == nil {
-		return ""
-	}
-	site := home()
-	app, errs := config.Normalize(*s.Live, site)
-	if len(errs) > 0 {
-		return ""
-	}
-	live := st.Live
 
-	data := buildLandingData(app, *live, live.Landing)
+	data := buildLandingData(app, live, live.Landing)
 	// F2: the stylesheet travels with the markup, before it paints, at most once
 	// per page (public_assets.go). The landing page's own QR slot is styled by
 	// landing.css (.pwa-landing__qr), not by qr.css, which belongs to the

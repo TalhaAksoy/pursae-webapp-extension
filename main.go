@@ -146,16 +146,6 @@ func coreHead(old string) string {
 	}
 	return out
 }
-func linkedManifest(s string) bool {
-	// Core head contains generated markup, not arbitrary visitor input; accept quoted and bare rel values.
-	s = strings.ToLower(s)
-	for _, d := range []string{`rel="manifest"`, `rel='manifest'`, `rel=manifest>`, `rel=manifest `} {
-		if strings.Contains(s, d) {
-			return true
-		}
-	}
-	return false
-}
 func manifest(_ wpgo.Context, _ *wpgo.RestRequest) *wpgo.RestResponse {
 	s, e := load()
 	if e != nil {

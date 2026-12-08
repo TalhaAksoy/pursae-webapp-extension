@@ -168,16 +168,8 @@ func safeShot(i config.Image, site string) (studioShot, bool) {
 // studioAppData projects the published core configuration into the renderer's
 // view model. Every URL passes config.Upload again so a hand-edited option can
 // never inject an off-site or data: URL into the public page.
-func studioAppData(site string) studioApp {
+func studioAppData(live config.Config, site string) studioApp {
 	app := studioApp{Origin: safeSiteURL(site)}
-	s, err := load()
-	if err != nil || s.Live == nil {
-		return app
-	}
-	live, errs := config.Normalize(*s.Live, site)
-	if len(errs) > 0 {
-		return app
-	}
 	app.Name = live.Name
 	app.ShortName = live.ShortName
 	app.Description = live.Description
@@ -200,20 +192,24 @@ func studioAppData(site string) studioApp {
 	return app
 }
 
-// studioHead emits the public JSON island, or "" when no public module is
-// enabled. json.Marshal escapes <, >, & (and U+2028/U+2029), so the payload can
-// never close the script element or inject markup (verified by test). The
-// published design and promotion are cleaned and re-validated with the same
-// Normalize/Validate the admin save uses: a hand-edited or restored live value
-// that the admin could not have saved (bidi controls, a bad colour, an
-// out-of-range number) is normalized, and a value that still does not validate
-// is never emitted at all.
+// studioHead emits the public JSON island, or "" when nothing may render. The
+// island is emitted only from a COMPLETE publication (publishedStudio): a core
+// Live value that normalizes and a Studio live copy that belongs to it. A
+// half-written publication — the core write succeeded, the Studio write did not,
+// or the core was withdrawn while the Studio clear failed — renders nothing, and
+// so does a site whose stored Studio value cannot be read. json.Marshal escapes
+// <, >, & (and U+2028/U+2029), so the payload can never close the script element
+// or inject markup (verified by test). The published design and promotion are
+// cleaned and re-validated with the same Normalize/Validate the admin save uses:
+// a hand-edited or restored live value that the admin could not have saved (bidi
+// controls, a bad colour, an out-of-range number) is normalized, and a value that
+// still does not validate is never emitted at all.
 func studioHead() string {
-	st, err := loadStudio()
-	if err != nil || st.Live == nil || !st.Live.PublicEnabled() {
+	live, app, ok := publishedStudio()
+	if !ok || !live.PublicEnabled() {
 		return ""
 	}
-	clean := studio.Normalize(studio.Sections{Design: st.Live.Design, Promotion: st.Live.Promotion}, home())
+	clean := studio.Normalize(studio.Sections{Design: live.Design, Promotion: live.Promotion}, home())
 	design, promotion := clean.Design, clean.Promotion
 	if len(studio.ValidateDesign(design)) > 0 {
 		design = studio.Design{}
@@ -229,7 +225,7 @@ func studioHead() string {
 		Base:      base(),
 		Design:    design,
 		Promotion: promotion,
-		App:       studioAppData(home()),
+		App:       studioAppData(app, home()),
 		Strings:   publicStrings(),
 	}
 	raw, err := json.Marshal(payload)

@@ -210,17 +210,33 @@ func TestStudioHeadIgnoresUnreadableOption(t *testing.T) {
 }
 
 func TestStudioPending(t *testing.T) {
-	if studioPending(studio.Defaults()) {
+	if studioPending(studio.Defaults(), "") {
 		t.Fatal("fresh defaults must not cause a studio write")
 	}
 	st := studio.Defaults()
 	st.Draft.Design.Enabled = true
-	if !studioPending(st) {
+	if !studioPending(st, "") {
 		t.Fatal("enabled draft must be published")
 	}
 	st.Live = &st.Draft
-	if studioPending(st) {
+	st.CoreRev = "rev"
+	if studioPending(st, "rev") {
 		t.Fatal("draft equal to live must not be rewritten")
+	}
+	// A recorded binding that does not match the publication being written is
+	// pending even when the draft did not change: that is the healing re-publish.
+	st.CoreRev = "old"
+	if !studioPending(st, "rev") {
+		t.Fatal("a stale core binding must be repaired by the next publish")
+	}
+	st.CoreRev = "rev"
+	if studioPending(st, "rev") {
+		t.Fatal("a matching binding must not cause a write")
+	}
+	// rc.4 wrote no binding: the next publish records one.
+	st.CoreRev = ""
+	if !studioPending(st, "rev") {
+		t.Fatal("a missing core binding must be recorded by the next publish")
 	}
 }
 

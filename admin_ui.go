@@ -20,6 +20,9 @@ type adminUI struct {
 	// siteConfig is the administrator's saved draft app; the install-interface
 	// designer previews it with the same projection rules as the public page.
 	siteConfig config.Config
+	// published is the stored core publication (nil when nothing is published),
+	// used for the Studio binding checks (publication.go).
+	published *config.Config
 }
 
 func (u *adminUI) w(s string)             { u.WriteString(s) }
@@ -248,6 +251,10 @@ type adminRender struct {
 	Promotion        studio.Promotion
 	PromotionIssues  []studio.FieldError
 	PromotionSaved   bool
+	// PublicationStale is true when the Studio live copy does not belong to the
+	// stored core publication (RC.5 §18 A/B). The screen then offers the
+	// idempotent Studio retry instead of pretending everything is published.
+	PublicationStale bool
 }
 
 func renderAdminWithStudio(s config.State, st studio.State, step int, issues []string, justPublished, confirmUnpublish bool, l translator) string {
@@ -260,7 +267,7 @@ func renderAdminWithStudio(s config.State, st studio.State, step int, issues []s
 func renderAdminView(s config.State, st studio.State, v adminRender, l translator) string {
 	step, issues := v.Step, v.Issues
 	justPublished, confirmUnpublish := v.JustPublished, v.ConfirmUnpublish
-	u := &adminUI{l: l, site: home(), siteConfig: s.Draft}
+	u := &adminUI{l: l, site: home(), siteConfig: s.Draft, published: s.Live}
 	layout, _ := layoutFor(u.site)
 	c := s.Draft
 	normalized, check := config.Normalize(c, u.site)
@@ -309,6 +316,9 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 	if setup && step > 0 {
 		u.w(`<div class="pwa-setup"><strong>` + u.say("First-time setup", "İlk kurulum") + `</strong><span>` + fmt.Sprintf(u.say("Step %d of 5", "%d / 5. adım"), step) + `</span><progress max="5" value="` + strconv.Itoa(step) + `" aria-label="` + u.say("Setup progress", "Kurulum ilerlemesi") + `"></progress></div>`)
 	}
+	if v.PublicationStale {
+		u.w(`<div class="pwa-alert pwa-error" role="alert" id="pwa-publication-incomplete"><strong>` + u.say("The Studio publication is incomplete.", "Studio yayını tamamlanmadı.") + `</strong><p>` + u.say("The published install-experience content belongs to a different Web App publication, so the Studio islands, landing page, QR code and install banner are not shown on the public site. This retry only completes the Studio write; it never changes the published Web App.", "Yayımlanan yükleme deneyimi içeriği farklı bir Web App yayınına ait olduğu için Studio adası, açılış sayfası, QR kod ve yükleme bandı herkese açık sitede gösterilmiyor. Bu yeniden deneme yalnızca Studio yazımını tamamlar; yayımlanan Web App’i değiştirmez.") + `</p><div class="pwa-toolbar">` + controlButton("pwa_action", "retry_studio", l("Retry Studio publication", "Studio yayınını yeniden dene"), "button button-primary", "") + `</div></div>`)
+	}
 	if justPublished {
 		u.w(`<div class="pwa-alert" role="status"><strong>` + u.say("Your Web App configuration has been published.", "Web App yapılandırmanız yayımlandı.") + `</strong><p>` + u.say("The page cache is purged automatically when possible. Test the result on the public site; installation varies by browser.", "Sayfa önbelleği mümkün olduğunda otomatik temizlenir. Sonucu herkese açık sitede deneyin; yükleme tarayıcıya göre değişir.") + `</p><p class="pwa-muted" id="pwa-cache-purge-status" role="status">` + u.say("Purging the page cache…", "Sayfa önbelleği temizleniyor…") + `</p><div class="pwa-toolbar">` + linkButton(c.Start, l("Visit website", "Siteyi ziyaret et")) + tabButton(5, l("Installation checks", "Yükleme kontrolleri")) + `</div></div>`)
 	}
@@ -346,7 +356,7 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 	case 4:
 		u.installation(c)
 	case 5:
-		u.publish(c, s.Live, diff, len(issues) == 0, check, studioPending(st))
+		u.publish(c, s.Live, diff, len(issues) == 0, check, st)
 	case designStep:
 		u.designer(st, v.Design, v.FieldIssues, v.Warnings)
 	case shotsStep:
@@ -402,7 +412,7 @@ func (u *adminUI) dashboard(s config.State, st studio.State, c config.Config, ch
 	}
 	normalized, draftIssues := config.Normalize(c, u.site)
 	_, liveIssues := config.Normalize(view, u.site)
-	pending := !published || len(draftIssues) > 0 || !equalPublication(*s.Live, normalized) || studioPending(st)
+	pending := !published || len(draftIssues) > 0 || !equalPublication(*s.Live, normalized) || studioPendingFor(st, s.Live, u.site)
 	status, kind := l("Not published", "Yayımlanmadı"), "quiet"
 	if published {
 		status, kind = l("Published", "Yayında"), "ok"
@@ -708,20 +718,39 @@ func (u *adminUI) installation(c config.Config) {
 	u.closeDetails()
 }
 
+// liveCheckLanding is the landing-page destination the browser verifies
+// (RC.5 §18 D). The plugin holds no `posts:read` permission, so it cannot ask
+// the server whether the page exists, is published or really contains the
+// landing component: the administrator's own browser answers that question with
+// one anonymous same-origin GET, and the answer blocks the QR "landing" publish
+// control here.
+type liveCheckLanding struct {
+	// URL is the absolute address the QR code encodes for the landing target.
+	URL string `json:"url"`
+	// Marker is an attribute the landing component always renders, so a page
+	// that answers 200 but does not contain the component is distinguishable.
+	Marker string `json:"marker"`
+	// Scope is "published" when the live QR code already encodes this address and
+	// "draft" when the next publish would.
+	Scope string `json:"scope"`
+}
+
 // liveCheck is the Publish-tab snapshot for the browser-only live check: the
 // trusted public URLs plus the manifest the published configuration must
-// produce. The draft is never part of it.
+// produce. The draft is never part of it, except for the landing destination the
+// next publish would encode (the administrator is about to publish it).
 type liveCheck struct {
-	Page      string           `json:"page"`
-	Manifest  string           `json:"manifest"`
-	Uploads   string           `json:"uploads"`
-	Published bool             `json:"published"`
-	Expected  *config.Manifest `json:"expected,omitempty"`
+	Page      string            `json:"page"`
+	Manifest  string            `json:"manifest"`
+	Uploads   string            `json:"uploads"`
+	Published bool              `json:"published"`
+	Expected  *config.Manifest  `json:"expected,omitempty"`
+	Landing   *liveCheckLanding `json:"landing,omitempty"`
 }
 
 // liveCheckFor reports whether the configured site can be checked from the
 // browser, and for a published app embeds the manifest it must be serving.
-func liveCheckFor(published *config.Config, site string) (liveCheck, bool) {
+func liveCheckFor(published *config.Config, st studio.State, site string) (liveCheck, bool) {
 	root, err := url.Parse(site)
 	if err != nil || root.Host == "" || root.User != nil || (root.Scheme != "https" && root.Scheme != "http") {
 		return liveCheck{}, false
@@ -732,6 +761,9 @@ func liveCheckFor(published *config.Config, site string) (liveCheck, bool) {
 	}
 	origin := root.Scheme + "://" + root.Host
 	check := liveCheck{Page: origin + prefix + "/", Manifest: origin + prefix + manifestPath, Uploads: prefix + "/wp-content/uploads/", Published: published != nil}
+	if landing, ok := landingCheckTarget(st, site); ok {
+		check.Landing = &landing
+	}
 	if published == nil {
 		return check, true
 	}
@@ -744,8 +776,37 @@ func liveCheckFor(published *config.Config, site string) (liveCheck, bool) {
 	return check, true
 }
 
-func (u *adminUI) liveCheck(published *config.Config) {
-	check, ok := liveCheckFor(published, u.site)
+// landingCheckTarget resolves the address the QR "landing" target encodes: the
+// draft's destination when the next publish would encode one (that is what the
+// administrator is about to publish), otherwise the published one.
+func landingCheckTarget(st studio.State, site string) (liveCheckLanding, bool) {
+	landingURL := func(s *studio.Sections) string {
+		if s == nil || !s.QR.Enabled || s.QR.Target != "landing" || !s.Landing.Enabled {
+			return ""
+		}
+		if len(studio.ValidateLanding(s.Landing, site)) > 0 {
+			return ""
+		}
+		target, err := qrAbsoluteURL(site, s.Landing.Path)
+		if err != nil {
+			return ""
+		}
+		return target
+	}
+	draft, live := landingURL(&st.Draft), landingURL(st.Live)
+	switch {
+	case draft != "" && draft == live:
+		return liveCheckLanding{URL: draft, Marker: landingMarker, Scope: "published"}, true
+	case draft != "":
+		return liveCheckLanding{URL: draft, Marker: landingMarker, Scope: "draft"}, true
+	case live != "":
+		return liveCheckLanding{URL: live, Marker: landingMarker, Scope: "published"}, true
+	}
+	return liveCheckLanding{}, false
+}
+
+func (u *adminUI) liveCheck(published *config.Config, st studio.State) {
+	check, ok := liveCheckFor(published, st, u.site)
 	if !ok {
 		return
 	}
@@ -763,7 +824,8 @@ func (u *adminUI) liveCheck(published *config.Config) {
 	u.w(`</div>`)
 }
 
-func (u *adminUI) publish(c config.Config, published *config.Config, diff, valid bool, errs []string, studioDraft bool) {
+func (u *adminUI) publish(c config.Config, published *config.Config, diff, valid bool, errs []string, st studio.State) {
+	studioDraft := studioPendingFor(st, published, u.site)
 	live := published != nil
 	u.w(`<div class="pwa-overview">`)
 	u.icon(c, "")
@@ -781,7 +843,7 @@ func (u *adminUI) publish(c config.Config, published *config.Config, diff, valid
 	}
 	u.w(`<h3 class="pwa-block-title">` + u.say("Browser verification", "Tarayıcı doğrulaması") + `</h3>`)
 	u.rows(checks[7:])
-	u.liveCheck(published)
+	u.liveCheck(published, st)
 	if live && config.Internal(c.Start) {
 		u.w(linkButton(c.Start, u.l("Test installation on the live site", "Canlı sitede yüklemeyi dene")))
 	}

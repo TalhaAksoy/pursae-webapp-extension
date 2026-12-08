@@ -118,8 +118,11 @@ func (u *adminUI) qr(st studio.State, q studio.QR, issues []studio.FieldError, s
 	}
 
 	// Published artifact (live only). The exports below operate on this value.
+	// A stale binding means the stored artifact is not served publicly, so it must
+	// not be presented (or exported) as the published code (publication.go).
+	stale := studioPublicationStale(st, u.published, u.site)
 	var published *studio.Generated
-	if st.Live != nil && st.Live.QR.Enabled {
+	if !stale && st.Live != nil && st.Live.QR.Enabled {
 		g := st.Live.QR.Generated
 		if g.SVG != "" && len(studio.ValidateGenerated(g)) == 0 {
 			published = &g
@@ -156,6 +159,22 @@ func (u *adminUI) qr(st studio.State, q studio.QR, issues []studio.FieldError, s
 		// <option> needs "selected", not "checked": with "checked" the browser would
 		// show the first option and a save would silently switch the target.
 		`<select id="pwa_qr_target" name="qr_target"><option value="landing"`+isSelected(q.Target == "landing")+`>`+u.say("Landing page", "Açılış sayfası")+`</option><option value="home"`+isSelected(q.Target == "home")+`>`+u.say("Website home", "Web sitesi ana sayfası")+`</option></select>`)
+
+	// RC.5 §18 D: the landing destination. The plugin holds no `posts:read`, so
+	// the server cannot look the page up; it can only prove that the stored path is
+	// a valid same-site path. The page itself is verified in the administrator's
+	// browser by the Publish tab's live check, which blocks that tab's publish
+	// control while the destination does not answer with the landing component.
+	if q.Enabled && q.Target == "landing" {
+		u.w(`<div class="pwa-alert pwa-quiet" role="note" id="pwa-qr-landing-note">`)
+		if !candidate.Landing.Enabled {
+			u.w(`<p>` + u.say("No landing page is enabled, so this code will encode the website home instead.", "Açılış sayfası açık olmadığı için bu kod bunun yerine web sitesi ana sayfasını kodlayacak.") + `</p>`)
+		} else if target, err := qrAbsoluteURL(u.site, candidate.Landing.Path); err == nil && target != "" {
+			u.w(`<p>` + u.say("This code opens ", "Bu kod şu adresi açar: ") + `<code>` + esc(target) + `</code>. ` + u.say("Whether that page exists, is published and really contains the landing component can only be checked in your browser: the Publish tab's live check follows the address and requires a normal response with the landing component, and it blocks publishing while that fails. The server checks the path only.", "O sayfanın var olup yayımlandığı ve açılış bileşenini gerçekten içerdiği yalnızca tarayıcınızda kontrol edilebilir: Yayımla sekmesindeki canlı kontrol adresi izler ve açılış bileşeniyle birlikte normal bir yanıt ister; bu sağlanmazsa yayımlamayı engeller. Sunucu yalnızca yolu kontrol eder.") + `</p>`)
+			u.w(`<div class="pwa-toolbar">` + tabButton(5, u.l("Verify the landing page", "Açılış sayfasını doğrula")) + `</div>`)
+		}
+		u.w(`</div>`)
+	}
 
 	// Colour presets are a JS convenience over the two colour inputs below; they
 	// are hidden without JavaScript so saving never depends on them.
@@ -214,7 +233,11 @@ func (u *adminUI) qr(st studio.State, q studio.QR, issues []studio.FieldError, s
 	// Published artifact + exports (the browser does the download/PNG work).
 	u.w(`<h3 class="pwa-block-title">` + u.say("Published QR code", "Yayımlanan QR kod") + `</h3>`)
 	if published == nil {
-		u.w(`<p class="pwa-muted" id="pwa-qr-published">` + u.say("No QR code is published yet. Publish the Web App to create it.", "Henüz yayımlanmış bir QR kod yok. Oluşturmak için Web App’i yayımlayın.") + `</p>`)
+		if stale {
+			u.w(`<p class="pwa-alert pwa-warn" role="status" id="pwa-qr-published">` + u.say("The Studio publication is incomplete, so no QR code is served publicly right now. Retry the Studio publication from Publish, or publish again.", "Studio yayını tamamlanmadığı için şu anda herkese açık bir QR kod sunulmuyor. Yayımla sekmesinden Studio yayınını yeniden deneyin veya yeniden yayımlayın.") + `</p>`)
+		} else {
+			u.w(`<p class="pwa-muted" id="pwa-qr-published">` + u.say("No QR code is published yet. Publish the Web App to create it.", "Henüz yayımlanmış bir QR kod yok. Oluşturmak için Web App’i yayımlayın.") + `</p>`)
+		}
 	} else {
 		app := u.siteConfig
 		if s, err := load(); err == nil && s.Live != nil {

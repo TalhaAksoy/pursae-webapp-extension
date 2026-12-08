@@ -135,11 +135,15 @@ function setup({protocol = 'https:', hostname = 'example.test', data = snapshot(
   const status = new FakeNode('div');
   const results = new FakeNode('ul');
   const tabs = [0, 1, 2, 3, 4, 5].map(() => new FakeNode('button'));
+  const publish = new FakeNode('button');
+  publish.setAttribute('name', 'pwa_action');
+  publish.setAttribute('value', 'publish');
   root.querySelector = selector => {
     if (selector === '[data-pwa-live-check]') return panel;
     if (selector === '#pwa-live-check') return button;
     if (selector === '#pwa-live-check-status') return status;
     if (selector === '#pwa-live-check-results') return results;
+    if (selector === '[name="pwa_action"][value="publish"]') return publish;
     const tab = /^\.pwa-tabs \[value="(\d)"\]$/.exec(selector);
     return tab ? tabs[Number(tab[1])] : null;
   };
@@ -170,7 +174,7 @@ function setup({protocol = 'https:', hostname = 'example.test', data = snapshot(
   };
   vm.runInNewContext(mediaCode, sandbox);
   vm.runInNewContext(code, sandbox);
-  return {api: sandbox.window.pursaeWebAppLiveCheck, document, button, status, results, panel, calls, violation, tabs};
+  return {api: sandbox.window.pursaeWebAppLiveCheck, document, button, status, results, panel, calls, violation, tabs, publish};
 }
 
 const rows = harness => harness.results.children.map(item => {
@@ -597,4 +601,93 @@ test('a Media Library file version is accepted on image URLs and nothing more is
     assert.ok(rows(bad).some(row => row.pill === 'Failed' && /outside this site’s uploads/.test(row.text)), src);
     assert.ok(!bad.calls.some(call => call.url.startsWith(ORIGIN + UPLOADS + 'icon192.png?')), 'no request for ' + src);
   }
+});
+
+// --- RC.5 §18 D: the landing destination of a QR "landing" target ------------
+
+const LANDING = ORIGIN + '/app/';
+const landing = body => new Response(body, {headers: {'content-type': 'text/html; charset=UTF-8'}});
+// A redirect is answered by the fetch layer; the fake reports the final URL the
+// way a browser does after following it.
+const redirected = (finalURL, body = '') => {
+  const response = new Response(body, {headers: {'content-type': 'text/html; charset=UTF-8'}});
+  Object.defineProperty(response, 'url', {value: finalURL});
+  return response;
+};
+const landingPage = `<!doctype html><html><body><section class="pwa-landing" data-pwa-landing-template="minimal">Get the app</section></body></html>`;
+const landingSnapshot = (overrides = {}) => snapshot({landing: {url: LANDING, marker: 'data-pwa-landing-template', scope: 'published', ...overrides}});
+const landingRoutes = (overrides = {}) => ({
+  [PAGE]: () => pageWith(`<link rel="manifest" href="${MANIFEST}">`),
+  [MANIFEST]: () => json(manifest()),
+  ...imageRoutes(),
+  ...overrides,
+});
+
+test('the landing destination is verified with one anonymous request that follows redirects', async () => {
+  const h = setup({data: landingSnapshot(), routes: landingRoutes({[LANDING]: () => landing(landingPage)})});
+  await h.api.run();
+  assert.equal(failed(h).length, 0, summary(h));
+  assert.ok(rows(h).some(row => row.pill === 'Passed' && /landing page answers and contains the landing component/.test(row.text)));
+  const call = h.calls.find(item => item.url === LANDING);
+  assert.ok(call, 'the landing page was requested');
+  assert.equal(call.options.credentials, 'omit');
+  assert.equal(call.options.mode, 'same-origin');
+  assert.equal(call.options.referrerPolicy, 'no-referrer');
+  assert.equal(call.options.redirect, 'follow');
+  assert.equal(call.options.cache, 'no-cache');
+  for (const other of h.calls.filter(item => item.url !== LANDING)) assert.equal(other.options.redirect, 'error');
+  assert.equal(h.publish.disabled, false, 'a verified landing page does not block publishing');
+});
+
+test('a missing, redirected, component-less landing page fails and blocks the publish control', async () => {
+  const missing404 = setup({data: landingSnapshot(), routes: landingRoutes({[LANDING]: () => new Response('not found', {status: 404, headers: {'content-type': 'text/html'}})})});
+  await missing404.api.run();
+  assert.ok(rows(missing404).some(row => row.pill === 'Failed' && /landing page did not respond normally/.test(row.text)));
+  assert.ok(rows(missing404).some(row => /HTTP 404/.test(row.text)));
+  assert.equal(missing404.publish.disabled, true);
+  assert.equal(missing404.publish.getAttribute('aria-disabled'), 'true');
+
+  const moved = setup({data: landingSnapshot(), routes: landingRoutes({[LANDING]: () => redirected(ORIGIN + '/elsewhere/', landingPage)})});
+  await moved.api.run();
+  assert.ok(rows(moved).some(row => row.pill === 'Failed' && /redirects to a different address/.test(row.text)));
+  assert.match(summary(moved), /Failed checks/);
+  assert.equal(moved.publish.disabled, true);
+
+  const bare = setup({data: landingSnapshot(), routes: landingRoutes({[LANDING]: () => landing('<!doctype html><html><body><p>No app here.</p></body></html>')})});
+  await bare.api.run();
+  assert.ok(rows(bare).some(row => row.pill === 'Failed' && /does not contain the landing component/.test(row.text)));
+  assert.equal(bare.publish.disabled, true);
+
+  const offline = setup({data: landingSnapshot(), routes: landingRoutes()});
+  await offline.api.run();
+  assert.ok(rows(offline).some(row => row.pill === 'Failed' && /landing page could not be loaded/.test(row.text)));
+  assert.equal(offline.publish.disabled, true);
+});
+
+test('a later passing run unblocks publishing, and no landing target means no landing request', async () => {
+  const routes = landingRoutes({[LANDING]: () => landing('<!doctype html><html><body><p>No app here.</p></body></html>')});
+  const h = setup({data: landingSnapshot(), routes});
+  await h.api.run();
+  assert.equal(h.publish.disabled, true);
+  // The administrator fixes the page and checks again on the same screen.
+  h.panel.dataset.pwaLiveCheck = JSON.stringify(landingSnapshot());
+  routes[LANDING] = () => landing(landingPage);
+  await h.api.run();
+  assert.equal(h.publish.disabled, false);
+  assert.equal(h.publish.getAttribute('aria-disabled'), null);
+
+  // A snapshot without a landing target (QR target=home, or no landing QR) never
+  // requests the landing page and never touches the publish control.
+  const home = setup({routes: landingRoutes()});
+  await home.api.run();
+  assert.ok(!home.calls.some(call => call.url === LANDING));
+  assert.equal(home.publish.disabled, false);
+});
+
+test('the landing URL must stay on this origin before anything is requested', async () => {
+  const foreign = setup({data: landingSnapshot({url: 'https://other.test/app/'}), routes: landingRoutes({[LANDING]: () => landing(landingPage)})});
+  await foreign.api.run();
+  assert.ok(rows(foreign).some(row => row.pill === 'Failed' && /landing page address cannot be checked here/.test(row.text)));
+  assert.ok(!foreign.calls.some(call => call.url.includes('other.test')));
+  assert.equal(foreign.publish.disabled, true);
 });

@@ -11,31 +11,50 @@ import (
 //
 //  1. the core rc.2 state is written first — it is the primary published
 //     artifact (manifest, install button, app identity);
-//  2. the Studio state is written second and only when its draft differs from
-//     its live copy, so an untouched Studio never causes a second write and the
-//     rc.2 publish path stays a single UpdateOption call.
+//  2. the Studio state is written second, and it is rewritten whenever a Studio
+//     live copy already exists (or its draft changed), so the published Studio
+//     data is always a fresh copy of the current draft carrying the binding of
+//     the core publication that is live now, and its QR artifact is regenerated
+//     for the current site address.
 //
 // Why core first: if the second write fails, the public site still serves a
 // complete, valid app with the *previous* published Studio state (the failed
-// write left the stored Studio value untouched). Writing Studio first would
-// publish a new banner/dialog against an old manifest on the same failure,
-// which is the more visible inconsistency. A failed Studio write is reported to
-// the administrator as a publish that needs a retry; no rollback write is
-// attempted because a second failure could leave both stores split again.
+// write left the stored Studio value untouched) and the binding now no longer
+// matches, so every public Studio surface is suppressed instead of rendering
+// new Studio data against an older manifest. Writing Studio first would publish
+// a new banner/dialog against an old manifest on the same failure, which is the
+// more visible inconsistency. A failed Studio write is reported to the
+// administrator as an incomplete publication with an idempotent retry; no
+// rollback write is attempted because a second failure could leave both stores
+// split again.
+//
+// The two writes are not atomic: the SDK exposes one host call per option
+// (../pursae/sdk/go/wpgo/api.go:82) and no multi-option transaction, so this
+// ordering plus the recorded binding is the strongest guarantee available.
 var (
 	errStudioWrite = errors.New("studio state could not be saved")
 	errStudioState = errors.New("studio state could not be encoded")
 	errCoreWrite   = errors.New("core state could not be saved")
 )
 
-// studioPending reports whether publishing would change the Studio live copy.
-// An untouched Studio (draft == defaults, never published) stays a no-op so
-// rc.2 sites never get a second option written for no reason.
-func studioPending(st studio.State) bool {
+// studioPending reports whether publishing would write the Studio option.
+// rev is the binding of the core publication that is (or is about to be) live.
+//
+// A publish writes the Studio option when the draft differs from the live copy,
+// or when the recorded binding does not match (a half-written publication, an
+// rc.4 option without a binding, or a live copy that outlived a withdrawal).
+// An existing live copy is always rewritten from the current draft, never
+// revived as-is, so a stale copy cannot silently reappear after a publish.
+func studioPending(st studio.State, rev string) bool {
 	if st.Live == nil {
-		return studio.Changed(st.Draft, studio.DefaultSections())
+		return studio.Changed(st.Draft, studio.DefaultSections()) || st.CoreRev != ""
 	}
-	return studio.Changed(st.Draft, *st.Live)
+	return studio.Changed(st.Draft, *st.Live) || st.CoreRev != rev
+}
+
+// studioPendingFor is studioPending against the stored core publication.
+func studioPendingFor(st studio.State, live *config.Config, site string) bool {
+	return studioPending(st, studioBindingFor(live, site))
 }
 
 // publishOrder performs the ordered writes through update. It is split out so a

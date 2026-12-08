@@ -346,7 +346,11 @@ func TestAdminPublishGeneratesQRForTheLandingPage(t *testing.T) {
 	if got.Draft.QR.Generated.SVG != "" {
 		t.Fatal("the draft copy received the generated artifact")
 	}
-	if !studio.Changed(got.Draft, *got.Live) && studioPending(got) {
+	core, err := load()
+	if err != nil || core.Live == nil {
+		t.Fatalf("core publication missing: %+v (%v)", core.Live, err)
+	}
+	if !studio.Changed(got.Draft, *got.Live) && studioPendingFor(got, core.Live, "https://example.test") {
 		t.Fatal("studioPending still reports a pending change after publishing")
 	}
 	// The public page now serves the code.
@@ -670,5 +674,48 @@ func TestAdminQRSelectsTheStoredTarget(t *testing.T) {
 		if strings.Contains(selectMarkup, "checked") {
 			t.Fatalf("the target select uses the checkbox attribute: %s", selectMarkup)
 		}
+	}
+}
+
+// RC.5 §18 D: the QR tab states the destination precisely and says where it can
+// be verified. The server has no page lookup (no `posts:read`), so it never
+// claims to know that the page exists.
+func TestQRTabExplainsTheLandingDestinationCheck(t *testing.T) {
+	render := func(t *testing.T, st studio.State) string {
+		t.Helper()
+		h := wpgotest.New(t)
+		h.SetOption("home", "https://example.test")
+		raw, _ := json.Marshal(publishedCore(t))
+		h.SetOption(settingsKey, json.RawMessage(raw))
+		seedStudio(t, h, st)
+		return admin(wpgo.Context{}, wpgo.AdminRequest{User: &wpgo.User{Caps: []string{"manage_options"}}, Query: map[string]string{"step": strconvItoa(qrStep)}}).HTML
+	}
+
+	st := studio.Defaults()
+	st.Draft.Landing = studio.Landing{Enabled: true, Template: "minimal", Path: "/app/"}
+	st.Draft.QR = studio.QR{Enabled: true, Target: "landing", Level: "M", FG: "#000000", BG: "#ffffff", Size: 256, Margin: 4}
+	markup := render(t, st)
+	note := markup[strings.Index(markup, `id="pwa-qr-landing-note"`):]
+	if !strings.Contains(note, "https://example.test/app/") {
+		t.Fatalf("the landing destination is not stated: %q", note[:200])
+	}
+	if !strings.Contains(note, "only be checked in your browser") || !strings.Contains(note, "blocks publishing") {
+		t.Fatal("the QR tab does not say where the destination is verified")
+	}
+	if !strings.Contains(note, `value="5"`) {
+		t.Fatal("the QR tab offers no way to reach the live check")
+	}
+
+	// Without a landing page the note states the home fallback instead of a
+	// destination the server cannot confirm.
+	off := studio.Defaults()
+	off.Draft.QR = st.Draft.QR
+	note = render(t, off)
+	note = note[strings.Index(note, `id="pwa-qr-landing-note"`):]
+	if !strings.Contains(note, "encode the website home") {
+		t.Fatalf("the fallback state is not stated: %q", note[:200])
+	}
+	if strings.Contains(note, "https://example.test/app/") {
+		t.Fatal("a disabled landing page was presented as a destination")
 	}
 }

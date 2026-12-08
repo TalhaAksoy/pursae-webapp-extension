@@ -70,6 +70,7 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 	}
 	justPublished := false
 	var qrGenerated studio.Generated
+	publishedRev := ""
 	confirmUnpublish := false
 	publishing, unpublishing := false, false
 	designSaved := false
@@ -380,27 +381,32 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 				break
 			}
 			corePending = s.Live == nil || !equalPublication(*s.Live, app)
-			pendingStudio = studioPending(st)
-			if !corePending && !pendingStudio {
+			// The binding of the publication this action is creating. The core value
+			// that will be live is `app`, whether it is written now or was already
+			// stored (equalPublication then holds for s.Live and app).
+			publishedRev = coreBinding(app, home())
+			pendingStudio = studioPending(st, publishedRev)
+			// The QR artifact is always regenerated here, before any write, so a code
+			// that no longer matches the site address or the landing destination is
+			// refreshed by every publish — including a core-only publish and an
+			// unchanged form (ARCHITECTURE §10.6, RC.5 §18 D).
+			qrGenerated = studio.Generated{}
+			generated, qrErr := generateQR(st.Draft, home())
+			qrRefresh := qrErr == nil && st.Live != nil && !studio.GeneratedEqual(st.Live.QR.Generated, generated)
+			if !corePending && !pendingStudio && !qrRefresh {
 				// Publishing an unchanged draft is a no-op, but it must not look
 				// like a silent failure: the administrator gets an explicit notice
 				// and nothing is written.
 				notices = append(notices, wpgo.PageNotice{Type: "info", Message: l("Already published; nothing changed.", "Zaten yayımlandı; değişiklik yok.")})
 				break
 			}
-			// A Studio draft that differs from its live copy is published in the
-			// same action, so the page revision that guarded the core form also
-			// guards the Studio data. Forms rendered before Studio existed (or
-			// with no pending Studio change) do not carry the field.
-			if pendingStudio && r.Form["pwa_studio_revision"] != studioRevision(st) {
+			// Every publish that writes the Studio option is published in the same
+			// action, so the page revision that guarded the core form also guards the
+			// Studio data (including a binding repair and a regenerated artifact).
+			if (pendingStudio || st.Live != nil) && r.Form["pwa_studio_revision"] != studioRevision(st) {
 				issues = append(issues, l("The saved Studio settings changed in another tab or session, or this page was opened before an update. Nothing was saved. Review the latest settings below or reload the page before trying again.", "Kayıtlı Studio ayarları başka bir sekmede veya oturumda değişti ya da bu sayfa bir güncellemeden önce açıldı. Hiçbir şey kaydedilmedi. Tekrar denemeden önce aşağıdaki son ayarları inceleyin veya sayfayı yenileyin."))
 				break
 			}
-			// The QR code is generated here, once per publish, from the values that
-			// are about to go live (ARCHITECTURE §10.6) and before any write: a
-			// failure keeps the previously published code instead of half-publishing.
-			qrGenerated = studio.Generated{}
-			generated, qrErr := generateQR(st.Draft, home())
 			if qrErr != nil {
 				issues = append(issues, l("The QR code could not be generated, so nothing was published. "+qrProblem(qrErr), "QR kod oluşturulamadığı için hiçbir şey yayımlanmadı. "+qrProblem(qrErr)))
 				step = qrStep
@@ -427,6 +433,55 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 			s.Live = nil
 			changed = true
 			unpublishing = true
+		case action == "retry_studio":
+			// RC.5 §18 A/B: the idempotent repair of a publication whose second
+			// write did not happen. It never touches the core state and it is safe to
+			// run at any time.
+			if r.Form["pwa_revision"] != revision {
+				issues = append(issues, l("The saved configuration changed in another tab or session, or this page was opened before an update. Nothing was saved. Review the latest settings below or reload the page before trying again.", "Kayıtlı ayarlar başka bir sekmede veya oturumda değişti ya da bu sayfa bir güncellemeden önce açıldı. Hiçbir şey kaydedilmedi. Tekrar denemeden önce aşağıdaki son ayarları inceleyin veya sayfayı yenileyin."))
+				break
+			}
+			next := st
+			if s.Live == nil {
+				// Nothing may be public, so the only repair is clearing a Studio live
+				// copy that outlived the withdrawal.
+				if st.Live == nil && st.CoreRev == "" {
+					notices = append(notices, wpgo.PageNotice{Type: "info", Message: l("Nothing to repair: no Studio publication is left behind.", "Onarılacak bir şey yok: geride kalan Studio yayını yok.")})
+					break
+				}
+				next.Live = nil
+				next.CoreRev = ""
+			} else {
+				rev := coreBinding(*s.Live, home())
+				if rev == "" {
+					// The stored core publication no longer validates. Completing the
+					// Studio write cannot make it render, and recording no binding would
+					// hide the real problem, so the administrator is sent to the core
+					// settings instead.
+					issues = append(issues, l("The published Web App configuration is not valid, so the Studio publication cannot be completed. Fix the published configuration and publish again.", "Yayımlanan Web App yapılandırması geçerli olmadığı için Studio yayını tamamlanamıyor. Yayımlanan yapılandırmayı düzeltip yeniden yayımlayın."))
+					break
+				}
+				next = studio.Publish(st, time.Now())
+				generated, qrErr := generateQR(st.Draft, home())
+				if qrErr != nil {
+					issues = append(issues, l("The QR code could not be generated, so the Studio publication was not completed. "+qrProblem(qrErr), "QR kod oluşturulamadığı için Studio yayını tamamlanmadı. "+qrProblem(qrErr)))
+					step = qrStep
+					break
+				}
+				next.Live.QR.Generated = generated
+				next.CoreRev = rev
+			}
+			if _, encodeErr := studio.Encode(next); encodeErr != nil {
+				issues = append(issues, l("The Studio settings cannot be stored within the size limit, so the publication was not completed. Reduce the Studio data and try again.", "Studio ayarları boyut sınırına sığmadığı için yayın tamamlanmadı. Studio verisini azaltıp tekrar deneyin."))
+				break
+			}
+			if writeErr := writeOption(studio.OptionKey, next); writeErr != nil {
+				notices = append(notices, wpgo.PageNotice{Type: "error", Message: l("The Studio publication could not be completed. Nothing else was changed; try again.", "Studio yayını tamamlanamadı. Başka hiçbir şey değişmedi; tekrar deneyin.")})
+				break
+			}
+			st = next
+			revision = stateRevision(s)
+			notices = append(notices, wpgo.PageNotice{Type: "success", Message: l("Studio publication completed. Public Studio content matches the published Web App again.", "Studio yayını tamamlandı. Herkese açık Studio içeriği yayımlanan Web App ile yeniden eşleşiyor.")})
 		}
 		if changed {
 			input := s.Draft
@@ -440,15 +495,22 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 				// live; the draft keeps only the inputs (canonical drops
 				// generated), so a later publish regenerates from the settings.
 				studioToWrite.Live.QR.Generated = qrGenerated
+				// The live copy always carries the binding of the core publication it
+				// was published with, and an existing live copy is always rewritten
+				// from the current draft: stale Studio data can never be revived as-is.
+				studioToWrite.CoreRev = publishedRev
 				writeCore = corePending
-				writeStudio = pendingStudio
+				writeStudio = pendingStudio || st.Live != nil
 			case unpublishing:
 				// Unpublishing removes the public install metadata; leaving a
 				// published banner/dialog behind would advertise an app that is no
 				// longer published, so the live Studio copy is cleared in the same
-				// ordered action.
-				writeStudio = st.Live != nil
+				// ordered action. If this write fails, every public Studio surface is
+				// already suppressed because there is no core publication, and the
+				// admin offers the retry above.
+				writeStudio = st.Live != nil || st.CoreRev != ""
 				studioToWrite.Live = nil
+				studioToWrite.CoreRev = ""
 			}
 			var err error
 			switch {
@@ -514,11 +576,16 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 			case errors.Is(err, errStudioWrite):
 				// A Studio write is always the last write. When the core write also
 				// ran it succeeded, so the app is published and only the previous
-				// Studio value stays live; a retry fixes it.
+				// Studio value stays live; the publication is then incomplete (the
+				// binding no longer matches, so nothing Studio-owned renders) and the
+				// retry above completes it.
 				justPublished = corePending
 				step = 0
 				msg := l("Studio settings could not be saved. Nothing was changed; publish again to retry.", "Studio ayarları kaydedilemedi. Hiçbir şey değişmedi; yeniden yayımlayarak tekrar deneyin.")
-				if corePending {
+				switch {
+				case unpublishing:
+					msg = l("Web App unpublished, but the Studio settings could not be cleared. No public Studio content is shown any more; retry to finish the cleanup.", "Web App yayından kaldırıldı ancak Studio ayarları temizlenemedi. Herkese açık Studio içeriği artık gösterilmiyor; temizliği tamamlamak için yeniden deneyin.")
+				case corePending:
 					msg = l("Web App published, but the Studio settings could not be saved. The previous Studio settings stay live; publish again to retry.", "Web App yayımlandı ancak Studio ayarları kaydedilemedi. Önceki Studio ayarları yayında kaldı; yeniden yayımlayarak tekrar deneyin.")
 				}
 				notices = append(notices, wpgo.PageNotice{Type: "error", Message: msg})
@@ -553,8 +620,17 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 			}
 		}
 	}
+	// RC.5 §18 A/B: a Studio live copy that does not belong to the stored core
+	// publication is an incomplete publication. Every public Studio surface is
+	// suppressed already (publication.go); it is reported ONLY while it is still
+	// incomplete after this request, and the screen then offers the idempotent
+	// retry, so a successful repair replaces both with the success notice.
+	publicationStale := studioErr == nil && studioPublicationStale(st, s.Live, home())
+	if publicationStale {
+		notices = append(notices, wpgo.PageNotice{Type: "error", Message: l("The Studio publication is incomplete: the published Studio settings belong to a different Web App publication, so they are not shown on the public site. Retry below to complete the Studio write; publishing again does the same.", "Studio yayını tamamlanmadı: yayımlanan Studio ayarları farklı bir Web App yayınına ait olduğu için herkese açık sitede gösterilmiyor. Studio yazımını tamamlamak için aşağıdan yeniden deneyin; yeniden yayımlamak da aynı işi yapar.")})
+	}
 	return wpgo.AdminResponse{
-		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, ShotIssues: shotIssues, ShotsSaved: shotsSaved, ShotAdded: shotAdded, ShotsBatchAdded: shotsBatchAdded, Landing: landingView, LandingIssues: landingIssues, LandingSaved: landingSaved, JustPublished: justPublished, ConfirmUnpublish: confirmUnpublish, Design: designView, QR: qrView, QRIssues: qrIssues, QRSaved: qrSaved, Promotion: promotionView, PromotionIssues: promotionIssues, PromotionSaved: promotionSaved}, l),
+		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, ShotIssues: shotIssues, ShotsSaved: shotsSaved, ShotAdded: shotAdded, ShotsBatchAdded: shotsBatchAdded, Landing: landingView, LandingIssues: landingIssues, LandingSaved: landingSaved, JustPublished: justPublished, ConfirmUnpublish: confirmUnpublish, Design: designView, QR: qrView, QRIssues: qrIssues, QRSaved: qrSaved, Promotion: promotionView, PromotionIssues: promotionIssues, PromotionSaved: promotionSaved, PublicationStale: publicationStale}, l),
 		Notices: notices,
 	}
 }

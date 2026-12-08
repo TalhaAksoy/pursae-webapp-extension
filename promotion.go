@@ -29,12 +29,14 @@ const inlinePromotionReserve = "9rem"
 // promotionPlaceholder returns the inline slot markup, or "" when the published
 // state has no inline promotion. Draft data is never read: publishing is the
 // only way to make the slot appear, and disabling/unpublishing removes it.
+// publishedStudio also requires a complete publication, so a half-written
+// publish or a failed withdrawal removes the slot immediately.
 func promotionPlaceholder() string {
-	st, err := loadStudio()
-	if err != nil || st.Live == nil || !st.Live.Promotion.Enabled {
+	live, _, ok := publishedStudio()
+	if !ok || !live.Promotion.Enabled {
 		return ""
 	}
-	p := st.Live.Promotion
+	p := live.Promotion
 	if p.Placement != "inline" {
 		return ""
 	}

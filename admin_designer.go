@@ -111,7 +111,7 @@ func previewApp(c config.Config, site string) studioApp {
 
 func (u *adminUI) designer(st studio.State, design studio.Design, fieldIssues, warnings []studio.FieldError) {
 	l := u.l
-	pending := studioPending(st)
+	pending := studioPendingFor(st, u.published, u.site)
 	payload := designerPayload{
 		App:        previewApp(u.siteConfig, u.site),
 		Strings:    publicStrings(),

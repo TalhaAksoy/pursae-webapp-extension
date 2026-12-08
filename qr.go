@@ -172,11 +172,11 @@ func publishedQRHTML(q studio.QR) string {
 // The QR stylesheet is emitted immediately before the figure and at most once
 // per page render, so the code is styled on its first paint (public_assets.go).
 func qrHTML() string {
-	st, err := loadStudio()
-	if err != nil || st.Live == nil {
+	live, _, ok := publishedStudio()
+	if !ok {
 		return ""
 	}
-	figure := publishedQRHTML(st.Live.QR)
+	figure := publishedQRHTML(live.QR)
 	if figure == "" {
 		return ""
 	}
