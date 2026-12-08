@@ -1,0 +1,26 @@
+Pursae Web App (pursae-webapp-extension)
+Copyright 2026 Talha Aksoy
+
+Original author: Talha Aksoy
+Original repository: https://github.com/TalhaAksoy/pursae-webapp-extension
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Attribution requirement (Apache License 2.0, Section 4(d)):
+Any redistribution of this software or of a Derivative Work (including forks,
+modified versions and products that bundle it) must retain this NOTICE file,
+including the author name "Talha Aksoy" and the original repository URL above.
+If the Derivative Work shows third-party notices or credits (for example an
+"About", "Credits", "Licenses" or plugin information screen), this attribution
+must appear there as well.
+
+Suggested attribution text:
+  Based on Pursae Web App by Talha Aksoy
+  https://github.com/TalhaAksoy/pursae-webapp-extension
+
+-------------------------------------------------------------------------------
+Third-party components
+
+internal/qr: derived from rsc.io/qr v0.2.0, Copyright (c) 2009 The Go Authors,
+BSD 3-Clause License. See internal/qr/LICENSE and
+internal/qr/NOTICE.
