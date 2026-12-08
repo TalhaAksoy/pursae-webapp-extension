@@ -111,7 +111,6 @@ func previewApp(c config.Config, site string) studioApp {
 
 func (u *adminUI) designer(st studio.State, design studio.Design, fieldIssues, warnings []studio.FieldError) {
 	l := u.l
-	pending := studioPendingFor(st, u.published, u.site)
 	payload := designerPayload{
 		App:        previewApp(u.siteConfig, u.site),
 		Strings:    publicStrings(),
@@ -254,9 +253,8 @@ func (u *adminUI) designer(st studio.State, design studio.Design, fieldIssues, w
 	u.w(`<section class="pwa-designer-sim" aria-labelledby="pwa-designer-sim-title"><h4 id="pwa-designer-sim-title">` + u.say("Simulated browser prompt", "Simüle edilmiş tarayıcı istemi") + `</h4><p class="pwa-muted">` + u.say("Placeholder only. The browser's own dialog cannot be reproduced in a preview and is deliberately not imitated here.", "Yalnızca yer tutucu. Tarayıcının kendi penceresi önizlemede yeniden oluşturulamaz ve burada bilerek taklit edilmez.") + `</p><div class="pwa-designer-sim-box" aria-hidden="true"><span></span><span></span></div></section>`)
 	u.w(`<p class="pwa-muted">` + u.say("Actual browser dialog: cannot be previewed; it is shown, named and controlled by the browser.", "Gerçek tarayıcı penceresi: önizlenemez; tarayıcı tarafından gösterilir, adlandırılır ve yönetilir.") + `</p>`)
 	u.w(`</div></div>`)
-	u.w(`<div class="pwa-actions"><span class="pwa-save-state" role="status">` + map[bool]string{true: u.say("Unsaved install-interface changes", "Kaydedilmemiş yükleme arayüzü değişiklikleri"), false: u.say("Editing saved draft", "Kayıtlı taslak düzenleniyor")}[pending] + `</span><div class="pwa-toolbar"><button type="button" class="button pwa-discard" hidden>` + u.say("Discard changes", "Değişiklikleri geri al") + `</button>`)
-	u.action("save", l("Save draft", "Taslağı kaydet"), true, ` data-save-draft`)
-	u.w(tabButton(5, l("Review & publish", "İncele ve yayımla")) + `</div></div>`)
+	// No section footer: the global action bar is the only place that saves or
+	// publishes (blueprint §4).
 	u.w(`</div>`)
 }
 

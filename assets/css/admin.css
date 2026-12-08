@@ -1,146 +1,365 @@
-/* Only the Web App page; use the host font, controls and accent. */
-#pwa-admin-screen{--surface:#fff;--wash:#f6f7f7;--ink:#1d2327;--muted:#50575e;--border:#dcdcde;--accent:var(--wp-admin-theme-color,#2271b1);--radius:8px;max-width:1380px;margin:.7rem 0 2rem;color:var(--ink);font-size:14px;line-height:1.5}
+/* RC.5 phase 2 — the admin shell and visual system
+ * (docs/studio/rc5-ux-blueprint.md §3, §4).
+ *
+ * One token set, one spacing scale (4/8/12/16/24/32), one button hierarchy.
+ * Everything is scoped to #pwa-admin-screen so no other admin screen can be
+ * affected, and every colour is a custom property so the dark appearance is a
+ * single override instead of a second rule set.
+ */
+#pwa-admin-screen{
+  --surface:#fff;
+  --wash:#f6f7f7;
+  --ink:#1d2327;
+  --muted:#50575e;
+  --border:#dcdcde;
+  --accent:var(--wp-admin-theme-color,#2271b1);
+  --accent-ink:#fff;
+  --ok-bg:#edf7ee;--ok-ink:#1a5934;--ok-border:#cae5cf;
+  --warn-bg:#fcf5e6;--warn-ink:#704800;--warn-border:#eadbb8;
+  --error-bg:#fcf0f1;--error-ink:#8a1f22;--error-border:#f0c9ca;
+  --quiet-bg:#f1f2f3;--quiet-ink:#49535b;--quiet-border:#dcdcde;
+  --radius:12px;
+  --radius-sm:6px;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;
+  --sticky-top:104px;
+  --font-secondary:13px;
+  color-scheme:light;
+  max-width:1440px;
+  margin:.7rem 0 2rem;
+  color:var(--ink);
+  font-size:14px;
+  line-height:1.5;
+}
 #pwa-admin-screen *,#pwa-admin-screen *::before,#pwa-admin-screen *::after{box-sizing:border-box}
 #pwa-admin-screen [hidden]{display:none!important}
 #pwa-admin-screen :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-/* F4 (phase 8b): admin previews render public output (the landing renderer,
-   the install interface, the promotion row). They are marked
-   data-pwa-public-preview, and the admin heading/paragraph scale deliberately
-   does not reach inside them: its id-scoped specificity would otherwise beat the
-   renderer's own rules and an admin h2 would paint a 1.45rem dark heading over a
-   dark preview (measured before the fix: .pwa-studio-title 23.2px instead of
-   0.95rem). Inside a preview the public stylesheet is the only type scale. */
+
+/* Text scale. Public previews keep their own type scale (admin previews render
+   public output and the admin scale must not paint over it). */
 #pwa-admin-screen :is(h2,h3,h4):not([data-pwa-public-preview] *){color:var(--ink);margin:0;line-height:1.25}
-#pwa-admin-screen h2:not([data-pwa-public-preview] *){font-size:1.45rem}
-#pwa-admin-screen h3:not([data-pwa-public-preview] *){font-size:1rem}
-#pwa-admin-screen h4:not([data-pwa-public-preview] *){font-size:.89rem}
-#pwa-admin-screen p:not([data-pwa-public-preview] *){margin:.65rem 0;overflow-wrap:anywhere}
-#pwa-admin-screen .pwa-muted{color:var(--muted);font-size:.86rem}
-#pwa-admin-screen .pwa-masthead,#pwa-admin-screen .pwa-toolbar,#pwa-admin-screen .pwa-setup{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
-#pwa-admin-screen .pwa-masthead{justify-content:space-between;margin-bottom:1.2rem;gap:.4rem 1rem}
-#pwa-admin-screen .pwa-masthead p{color:var(--muted);margin:0}
-#pwa-admin-screen .pwa-pill{display:inline-flex;align-items:center;padding:.18rem .55rem;border:1px solid transparent;border-radius:6px;font-size:.8rem;line-height:1.35;font-weight:600;max-width:100%}
-#pwa-admin-screen .pwa-ok{background:#edf7ee;color:#1a5934;border-color:#cae5cf}
-#pwa-admin-screen .pwa-warn{background:#fcf5e6;color:#704800;border-color:#eadbb8}
-#pwa-admin-screen .pwa-quiet{background:#f1f2f3;color:#49535b;border-color:#dcdcde}
-#pwa-admin-screen .pwa-tabs{display:flex;flex-wrap:wrap;gap:0 .3rem;border-bottom:1px solid var(--border);margin-bottom:1rem}
-#pwa-admin-screen .pwa-tab{min-height:44px;padding:.2rem .8rem;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:inherit;font-weight:600;cursor:pointer;text-align:start}
-#pwa-admin-screen .pwa-tab:hover{color:var(--ink);background:var(--surface)}
-#pwa-admin-screen .pwa-tab[aria-current]{color:var(--ink);border-bottom-color:var(--accent)}
-#pwa-admin-screen .pwa-setup{margin:0 0 1rem;padding:.55rem .8rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--muted)}
-#pwa-admin-screen .pwa-setup strong{color:var(--ink)}
-#pwa-admin-screen progress{width:8rem;max-width:100%;height:.55rem;accent-color:var(--accent);margin-inline-start:auto}
-#pwa-admin-screen .pwa-layout{display:grid;gap:1rem;align-items:start;grid-template-columns:minmax(0,1fr)}
-#pwa-admin-screen .pwa-layout-single{grid-template-columns:minmax(0,1fr)}
-#pwa-admin-screen .pwa-panel,#pwa-admin-screen .pwa-preview-panel{min-width:0;padding:clamp(13px,2vw,25px);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
-#pwa-admin-screen .pwa-section-head{margin:0 0 1rem;border-bottom:1px solid var(--border);padding-bottom:.6rem}
-#pwa-admin-screen .pwa-section-head p{color:var(--muted)}
-#pwa-admin-screen .pwa-block-title{margin-top:1.4rem}
-#pwa-admin-screen .pwa-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:.4rem 1rem;align-items:start}
-#pwa-admin-screen .pwa-field{margin:.55rem 0 .75rem;min-width:0}
+#pwa-admin-screen h2:not([data-pwa-public-preview] *){font-size:20px;font-weight:600}
+#pwa-admin-screen h3:not([data-pwa-public-preview] *){font-size:15px;font-weight:600}
+#pwa-admin-screen h4:not([data-pwa-public-preview] *){font-size:14px;font-weight:600}
+#pwa-admin-screen p:not([data-pwa-public-preview] *){margin:var(--space-2) 0;overflow-wrap:anywhere}
+#pwa-admin-screen .pwa-muted,#pwa-admin-screen .pwa-muted p{color:var(--muted);font-size:var(--font-secondary)}
+#pwa-admin-screen code{overflow-wrap:anywhere}
+
+/* ------------------------------------------------------------- page shell */
+#pwa-admin-screen .pwa-purpose{margin:0 0 var(--space-3);color:var(--muted);max-width:70ch}
+#pwa-admin-screen .pwa-destinations{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:0 0 var(--space-3);border-bottom:1px solid var(--border)}
+#pwa-admin-screen .pwa-destination{position:relative;min-height:44px;padding:var(--space-2) var(--space-3);border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
+#pwa-admin-screen .pwa-destination:hover{color:var(--ink)}
+#pwa-admin-screen .pwa-destination[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+
+/* ------------------------------------------------------- global action bar */
+#pwa-admin-screen .pwa-actionbar{
+  position:sticky;top:32px;z-index:20;
+  display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-4);
+  padding:var(--space-3) var(--space-4);
+  margin:0 0 var(--space-4);
+  border:1px solid var(--border);border-radius:var(--radius);
+  background:var(--surface);
+  box-shadow:0 1px 2px rgb(0 0 0 / 4%);
+}
+#pwa-admin-screen .pwa-actionbar-status{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);min-width:0;flex:1 1 18rem}
+#pwa-admin-screen .pwa-actionbar-actions{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;margin-inline-start:auto}
+#pwa-admin-screen .pwa-menu{position:relative;display:flex;flex-wrap:wrap}
+#pwa-admin-screen .pwa-menu-summary{list-style:none;cursor:pointer}
+#pwa-admin-screen .pwa-menu-summary::-webkit-details-marker{display:none}
+#pwa-admin-screen .pwa-menu[open] .pwa-menu-summary{border-color:var(--accent)}
+/* The preview menu expands in place, so it can never float off a narrow or a
+   right-aligned bar (measured at 320px and 1440px before this rule). */
+#pwa-admin-screen .pwa-menu-list{display:grid;gap:2px;width:100%;min-width:0;margin-top:var(--space-1);padding:var(--space-1);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface)}
+#pwa-admin-screen .pwa-menu-item{display:block;padding:var(--space-2) var(--space-3);border:0;border-radius:4px;background:none;color:var(--ink);font:inherit;text-align:start;text-decoration:none;cursor:pointer}
+#pwa-admin-screen .pwa-menu-item:hover{background:var(--wash)}
+
+/* ------------------------------------------------------------- content frame */
+#pwa-admin-screen .pwa-content{display:grid;gap:var(--space-4)}
+#pwa-admin-screen .pwa-panel{padding:var(--space-5);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);min-width:0;scroll-margin-top:calc(var(--sticky-top) + var(--space-2))}
+#pwa-admin-screen [id^="panel-"]{scroll-margin-top:calc(var(--sticky-top) + var(--space-2))}
+#pwa-admin-screen .pwa-panel-head{margin:0 0 var(--space-4);padding-bottom:var(--space-3);border-bottom:1px solid var(--border)}
+#pwa-admin-screen .pwa-panel-head p{margin:var(--space-1) 0 0;color:var(--muted);font-size:var(--font-secondary)}
+#pwa-admin-screen .pwa-block-title{margin:var(--space-5) 0 var(--space-2)}
+
+/* Two-column editor: controls 420-480px, preview sticky and filling the rest. */
+#pwa-admin-screen .pwa-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-4);align-items:start}
+#pwa-admin-screen .pwa-editor-controls{min-width:0}
+#pwa-admin-screen .pwa-editor-preview{min-width:0;position:sticky;top:var(--sticky-top);max-height:calc(100vh - var(--sticky-top) - var(--space-4));overflow:auto}
+@media(min-width:1024px){
+  #pwa-admin-screen .pwa-editor{grid-template-columns:minmax(0,460px) minmax(0,1fr)}
+  #pwa-admin-screen .pwa-editor-preview{display:block}
+}
+@media(max-width:1023px){
+  /* Below 1024px the preview becomes a sheet: the column stays in the DOM
+     (moved into a modal by admin-shell.js) but never takes layout space. */
+  #pwa-admin-screen .pwa-editor-preview{display:none}
+  #pwa-admin-screen .pwa-editor-preview.pwa-preview-sheet-body{display:block;position:static;max-height:none}
+}
+
+/* ----------------------------------------------------------------- buttons */
+#pwa-admin-screen .button{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-1);max-width:100%;min-height:36px;padding:0 var(--space-3);border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit;font-weight:500;line-height:1.25;text-align:center;text-decoration:none;white-space:normal;cursor:pointer}
+#pwa-admin-screen .button:hover{border-color:var(--muted);color:var(--ink)}
+#pwa-admin-screen .button:disabled{opacity:.55;cursor:default}
+#pwa-admin-screen .button-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+#pwa-admin-screen .button-primary:hover{filter:brightness(.94);color:var(--accent-ink)}
+#pwa-admin-screen .pwa-text-button{padding:0;border:0;background:none;color:var(--accent);text-decoration:underline}
+#pwa-admin-screen .pwa-danger{color:var(--error-ink);border-color:var(--error-border)}
+#pwa-admin-screen .pwa-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
+
+/* ------------------------------------------------------------ pills/alerts */
+#pwa-admin-screen .pwa-pill{display:inline-flex;align-items:center;padding:2px var(--space-2);border:1px solid transparent;border-radius:999px;font-size:12px;line-height:1.4;font-weight:600;max-width:100%}
+#pwa-admin-screen .pwa-ok{background:var(--ok-bg);color:var(--ok-ink);border-color:var(--ok-border)}
+#pwa-admin-screen .pwa-warn{background:var(--warn-bg);color:var(--warn-ink);border-color:var(--warn-border)}
+#pwa-admin-screen .pwa-quiet{background:var(--quiet-bg);color:var(--quiet-ink);border-color:var(--quiet-border)}
+#pwa-admin-screen .pwa-error{background:var(--error-bg);color:var(--error-ink);border-color:var(--error-border)}
+#pwa-admin-screen .pwa-alert{padding:var(--space-3) var(--space-4);margin:0 0 var(--space-3);border:1px solid var(--border);border-inline-start:4px solid var(--accent);border-radius:var(--radius-sm);background:var(--wash)}
+#pwa-admin-screen .pwa-alert.pwa-error{border-inline-start-color:var(--error-ink);background:var(--error-bg)}
+#pwa-admin-screen .pwa-alert.pwa-success{border-inline-start-color:var(--ok-ink);background:var(--ok-bg)}
+#pwa-admin-screen .pwa-alert.pwa-warn{border-inline-start-color:var(--warn-ink);background:var(--warn-bg)}
+#pwa-admin-screen .pwa-alert h3{margin:0 0 var(--space-1)}
+#pwa-admin-screen .pwa-alert ul{margin:var(--space-1) 0 0;padding-inline-start:var(--space-4)}
+#pwa-admin-screen .pwa-error ul{color:inherit}
+
+/* ----------------------------------------------------------------- fields */
+#pwa-admin-screen .pwa-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:var(--space-2) var(--space-4);align-items:start}
+#pwa-admin-screen .pwa-field{margin:var(--space-2) 0 var(--space-3);min-width:0}
 #pwa-admin-screen label{font-weight:600}
-#pwa-admin-screen .pwa-field label,#pwa-admin-screen .pwa-color-card label{display:block;margin-bottom:.3rem}
-#pwa-admin-screen .pwa-field input,#pwa-admin-screen .pwa-field select,#pwa-admin-screen .pwa-field textarea{width:100%;max-width:100%;margin:0;min-height:38px}
-#pwa-admin-screen .pwa-field p{margin:.35rem 0 0}
-#pwa-admin-screen [data-counter]{white-space:nowrap}
-#pwa-admin-screen .pwa-details{margin:.9rem 0;border-top:1px solid var(--border);padding:.5rem 0 0}
-#pwa-admin-screen summary{min-height:42px;padding:.55rem 0;cursor:pointer;font-weight:650}
-#pwa-admin-screen .pwa-details>div{padding:.2rem 0 .45rem}
-#pwa-admin-screen .pwa-app-icon{display:inline-grid;place-items:center;width:53px;height:53px;flex:none;border:1px solid var(--border);border-radius:11px;overflow:hidden;background:var(--wash);color:var(--muted);font-size:1.55rem}
-#pwa-admin-screen .pwa-app-icon img{width:100%;height:100%;object-fit:cover}
-#pwa-admin-screen .pwa-icon-samples{display:flex;gap:.45rem;flex:none;align-items:center}
-#pwa-admin-screen .pwa-circle{border-radius:50%}
-#pwa-admin-screen .pwa-overview,#pwa-admin-screen .pwa-brand-primary{display:flex;gap:1rem;align-items:flex-start;margin-bottom:1rem}
-#pwa-admin-screen .pwa-overview>div,#pwa-admin-screen .pwa-brand-primary>div{min-width:0}
-#pwa-admin-screen .pwa-overview h3{font-size:1.25rem;overflow-wrap:anywhere}
-#pwa-admin-screen .pwa-overview p{margin:.35rem 0}
-#pwa-admin-screen .pwa-checklist{list-style:none;margin:.55rem 0 1.15rem;padding:0}
-#pwa-admin-screen .pwa-checklist li{display:flex;align-items:center;justify-content:space-between;gap:.5rem .8rem;padding:.6rem 0;margin:0;border-bottom:1px solid var(--border)}
-#pwa-admin-screen .pwa-checklist li>div{min-width:0}
-#pwa-admin-screen .pwa-checklist li>div span{display:block;color:var(--muted);font-size:.83rem}
-#pwa-admin-screen .pwa-checklist .button,#pwa-admin-screen .pwa-checklist .pwa-pill{flex:none}
-#pwa-admin-screen .pwa-alert{padding:.8rem 1rem;margin:.7rem 0;border:1px solid var(--border);border-inline-start:4px solid var(--accent);border-radius:6px;background:var(--wash)}
-#pwa-admin-screen .pwa-error{border-inline-start-color:#a8292b}
-#pwa-admin-screen .pwa-error ul{list-style:disc;margin:.4rem 0 0;padding-inline-start:1.25rem}
-#pwa-admin-screen .pwa-error li .button{margin:.15rem .2rem}
-#pwa-admin-screen .pwa-summary{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:.35rem .65rem;margin:.6rem 0;overflow-wrap:anywhere}
+#pwa-admin-screen .pwa-field label,#pwa-admin-screen .pwa-color-card label{display:block;margin-bottom:var(--space-1)}
+#pwa-admin-screen .pwa-field input,#pwa-admin-screen .pwa-field select,#pwa-admin-screen .pwa-field textarea{width:100%;max-width:100%;min-height:38px;margin:0;border-color:var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink)}
+#pwa-admin-screen .pwa-field p{margin:var(--space-1) 0 0}
+/* Every text control inside the screen follows the same tokens, including the
+   controls that are not wrapped in .pwa-field (colour hex, search, designer). */
+#pwa-admin-screen :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]),select,textarea){background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:var(--radius-sm)}
+#pwa-admin-screen :is(input,select,textarea):focus{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#pwa-admin-screen .pwa-field-invalid input,#pwa-admin-screen .pwa-field-invalid textarea,#pwa-admin-screen .pwa-field-invalid select{border-color:var(--error-ink)}
+#pwa-admin-screen .pwa-field-error{color:var(--error-ink);font-size:var(--font-secondary);margin:var(--space-1) 0 0}
+#pwa-admin-screen [data-counter]{white-space:nowrap;color:var(--muted)}
+#pwa-admin-screen .pwa-color-card{min-width:0;margin:var(--space-1) 0}
+#pwa-admin-screen .pwa-color-row{display:flex;gap:var(--space-1);align-items:center;flex-wrap:wrap}
+#pwa-admin-screen .pwa-color-row input[type=color]{width:38px;height:36px;padding:2px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);cursor:pointer}
+#pwa-admin-screen .pwa-color-row .pwa-hex{width:8ch;min-width:6rem;font-family:monospace}
+
+/* Segmented control: native radios styled as one joined bar. Keyboard and
+   screen-reader semantics stay those of a radio group. */
+#pwa-admin-screen .pwa-segmented{display:inline-flex;flex-wrap:wrap;gap:2px;margin:var(--space-1) 0 var(--space-3);padding:2px;border:1px solid var(--border);border-radius:999px;background:var(--wash);border-inline:1px solid var(--border)}
+#pwa-admin-screen .pwa-segment{position:relative;display:inline-flex;align-items:center;border-radius:999px;font-weight:500;cursor:pointer}
+#pwa-admin-screen .pwa-segment input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+#pwa-admin-screen .pwa-segment span{padding:var(--space-1) var(--space-3);font-size:var(--font-secondary);min-height:30px;display:inline-flex;align-items:center;border-radius:999px}
+#pwa-admin-screen .pwa-segment input:checked+span{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0 / 10%)}
+#pwa-admin-screen .pwa-segment input:focus-visible+span{outline:2px solid var(--accent);outline-offset:1px}
+#pwa-admin-screen .pwa-feature-switch{display:flex;margin:0 0 var(--space-4)}
+#pwa-admin-screen .pwa-feature-tab{min-height:36px;border:0;border-radius:999px;font-weight:500}
+#pwa-admin-screen .pwa-feature-tab[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0 / 10%)}
+
+/* Toggle: a checkbox presented as a switch, still a real checkbox. */
+#pwa-admin-screen .pwa-check-input{display:flex;align-items:center;gap:var(--space-2);align-self:center;margin:var(--space-2) 0;font-weight:500;cursor:pointer}
+#pwa-admin-screen .pwa-check-input input[type=checkbox]{appearance:none;flex:none;inline-size:36px;block-size:20px;margin:0;border:1px solid var(--border);border-radius:999px;background:var(--quiet-bg);position:relative;cursor:pointer;transition:background .15s ease}
+#pwa-admin-screen .pwa-check-input input[type=checkbox]::after{content:"";position:absolute;inset-block-start:2px;inset-inline-start:2px;inline-size:14px;block-size:14px;border-radius:50%;background:var(--surface);box-shadow:0 1px 1px rgb(0 0 0 / 25%);transition:transform .15s ease}
+#pwa-admin-screen .pwa-check-input input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+#pwa-admin-screen .pwa-check-input input[type=checkbox]:checked::after{transform:translateX(16px)}
+[dir=rtl] #pwa-admin-screen .pwa-check-input input[type=checkbox]:checked::after{transform:translateX(-16px)}
+
+/* Disclosure: one Advanced/Documentation block per screen, closed by default. */
+#pwa-admin-screen .pwa-details{margin:var(--space-4) 0;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface)}
+#pwa-admin-screen .pwa-details>summary{display:flex;align-items:center;gap:var(--space-2);min-height:44px;padding:var(--space-2) var(--space-3);cursor:pointer;font-weight:600;list-style:none}
+#pwa-admin-screen .pwa-details>summary::-webkit-details-marker{display:none}
+#pwa-admin-screen .pwa-details>summary::before{content:"";inline-size:6px;block-size:6px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s ease}
+#pwa-admin-screen .pwa-details[open]>summary::before{transform:rotate(45deg)}
+#pwa-admin-screen .pwa-details>div{padding:0 var(--space-3) var(--space-3);border-top:1px solid var(--border)}
+#pwa-admin-screen .pwa-details>div>:first-child{margin-block-start:var(--space-3)}
+
+/* Summary lists (readiness, facts, review changes, published summary). */
+#pwa-admin-screen .pwa-summary{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:var(--space-1) var(--space-3);margin:var(--space-2) 0;overflow-wrap:anywhere}
 #pwa-admin-screen .pwa-summary dt{font-weight:600}
 #pwa-admin-screen .pwa-summary dd{margin:0;min-width:0}
-#pwa-admin-screen .pwa-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem;padding:1rem 0 .05rem;border-top:1px solid var(--border);margin-top:1.15rem}
-#pwa-admin-screen .pwa-save-state{color:var(--muted);font-size:.85rem}
-#pwa-admin-screen .pwa-dirty .pwa-save-state{color:#704800}
-#pwa-admin-screen .button{max-width:100%;min-height:34px;white-space:normal;line-height:1.25;padding:.35rem .65rem;display:inline-flex;align-items:center;justify-content:center;text-align:center}
-#pwa-admin-screen .button[aria-disabled=true]{opacity:.6;cursor:default}
-#pwa-admin-screen .pwa-icon-list{display:grid;gap:.6rem}
-#pwa-admin-screen .pwa-icon-list .pwa-media-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.35rem .75rem}
-#pwa-admin-screen .pwa-icon-list .pwa-media-preview{grid-row:1/4;width:46px;height:46px;padding:0}
-#pwa-admin-screen .pwa-icon-list h4,#pwa-admin-screen .pwa-icon-list .pwa-media-status,#pwa-admin-screen .pwa-icon-list .pwa-shot-tools{grid-column:2;margin:0}
-#pwa-admin-screen .pwa-color-card{min-width:0;margin:.4rem 0}
-#pwa-admin-screen .pwa-color-row{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
-#pwa-admin-screen .pwa-color-row input[type=color]{width:38px;height:35px;padding:2px;cursor:pointer}
-#pwa-admin-screen .pwa-hex{width:7ch;min-width:5.5rem;font-family:monospace}
-#pwa-admin-screen .pwa-check-input{align-self:center;margin:.45rem 0}
-#pwa-admin-screen .pwa-method{padding:.75rem 0;border-bottom:1px solid var(--border)}
-#pwa-admin-screen .pwa-placement{background:var(--wash);padding:.75rem;border-radius:6px;margin:.7rem 0}
-#pwa-admin-screen code{overflow-wrap:anywhere}
-#pwa-admin-screen .pwa-shortcut{border-bottom:1px solid var(--border)}
-#pwa-admin-screen .pwa-shortcut .pwa-form-grid{padding-bottom:.65rem}
-#pwa-admin-screen .pwa-media-group{margin:1.25rem 0;padding:.6rem .8rem .85rem;border:1px solid var(--border);border-radius:var(--radius);min-inline-size:0}
-#pwa-admin-screen .pwa-media-group legend{padding:0 .35rem;font-size:1rem;font-weight:650}
-#pwa-admin-screen .pwa-group-count{color:var(--muted);font-weight:400;padding-inline-start:.25rem}
-#pwa-admin-screen .pwa-media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,142px),1fr));gap:.65rem;margin:.65rem 0;min-width:0}
-#pwa-admin-screen [data-group=desktop] .pwa-media-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,184px),1fr))}
-#pwa-admin-screen .pwa-media-card{border:1px solid var(--border);border-radius:7px;padding:.55rem;min-width:0;overflow-wrap:anywhere}
-#pwa-admin-screen .pwa-media-preview{display:grid;place-items:center;width:100%;border:0;border-radius:5px;background:var(--wash);margin:.45rem 0;padding:.25rem;cursor:zoom-in;overflow:hidden}
-#pwa-admin-screen .pwa-media-preview img{width:100%;height:100%;object-fit:contain;min-height:0}
-#pwa-admin-screen [data-group=mobile] .pwa-media-preview{aspect-ratio:9/13;max-height:185px}
-#pwa-admin-screen [data-group=desktop] .pwa-media-preview{aspect-ratio:16/9}
-#pwa-admin-screen .pwa-media-card input[type=text]{width:100%;margin:.2rem 0 .45rem}
-#pwa-admin-screen .pwa-media-status,#pwa-admin-screen .pwa-caption{font-size:.78rem;color:var(--muted)}
-#pwa-admin-screen .pwa-shot-tools{display:flex;gap:.25rem;align-items:center;flex-wrap:wrap}
-#pwa-admin-screen .pwa-shot-tools button{font-size:.78rem;padding:.3rem .35rem;min-height:34px}
-#pwa-admin-screen .pwa-add{min-height:55px;display:grid;place-content:center;gap:.15rem;width:100%;padding:.55rem;border:1px dashed var(--border);border-radius:6px;background:var(--wash);color:var(--ink);font:inherit;cursor:pointer}
-#pwa-admin-screen .pwa-add span{color:var(--muted);font-size:.83rem}
-#pwa-admin-screen .pwa-add:hover,#pwa-admin-screen .pwa-drag,#pwa-admin-screen .pwa-drag-over{border-color:var(--accent);outline:1px solid var(--accent)}
-#pwa-admin-screen .pwa-drag-handle{cursor:grab;padding:.1rem .35rem;background:var(--wash);border-radius:4px}
-#pwa-admin-screen .pwa-media-error{color:#a8292b}
-#pwa-admin-screen.pwa-enhanced .pwa-enhance-hint{display:none}
-#pwa-admin-screen .pwa-preview-panel header{display:flex;gap:.3rem .6rem;flex-wrap:wrap;justify-content:space-between;align-items:baseline}
-#pwa-admin-screen .pwa-preview-panel header span{font-weight:600}
-#pwa-admin-screen .pwa-preview-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;margin:.7rem 0}
-#pwa-admin-screen .pwa-preview-modes button{font-size:.82rem}
-#pwa-admin-screen .pwa-preview-modes button[aria-pressed=true]{background:var(--wash);color:var(--ink);border-color:var(--accent)}
-#pwa-admin-screen .pwa-preview-device{display:grid;align-items:end;min-height:290px;background:#eceef1;border:1px solid var(--border);border-radius:8px;padding:1rem;overflow:hidden}
-#pwa-admin-screen .pwa-preview-shell{width:min(100%,19rem);margin:auto auto 0;padding:.8rem;border:1px solid #d7dae0;border-radius:8px;background:var(--preview-bg,#fff);color:var(--preview-ink,#1d2327);border-top:5px solid var(--preview-theme,#181818)}
+#pwa-admin-screen .pwa-facts{list-style:none;margin:var(--space-2) 0;padding:0;display:grid;gap:var(--space-1)}
+#pwa-admin-screen .pwa-facts li{display:grid;grid-template-columns:minmax(0,10rem) minmax(0,1fr);gap:var(--space-2);font-size:var(--font-secondary)}
+#pwa-admin-screen .pwa-facts strong{font-weight:600}
+
+/* Readiness: three honest rows, no invented states. */
+#pwa-admin-screen .pwa-readiness{list-style:none;margin:var(--space-2) 0 var(--space-4);padding:0;display:grid;gap:var(--space-1)}
+#pwa-admin-screen .pwa-readiness-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2) var(--space-3);padding:var(--space-2) 0;border-bottom:1px solid var(--border)}
+#pwa-admin-screen .pwa-readiness-row>div{display:grid;gap:2px;min-width:0}
+#pwa-admin-screen .pwa-readiness-row .pwa-muted{font-size:var(--font-secondary)}
+#pwa-admin-screen .pwa-readiness-row .button,#pwa-admin-screen .pwa-readiness-row .pwa-pill{flex:none}
+
+/* Optional features: one compact row each, real state, contextual actions. */
+#pwa-admin-screen .pwa-features{list-style:none;margin:var(--space-2) 0 var(--space-4);padding:0;display:grid;gap:var(--space-2)}
+#pwa-admin-screen .pwa-feature{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"icon text state" "icon actions actions";gap:var(--space-1) var(--space-3);align-items:center;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface)}
+#pwa-admin-screen .pwa-feature-icon{grid-area:icon;display:inline-flex;align-items:center;justify-content:center;inline-size:40px;block-size:40px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+#pwa-admin-screen .pwa-feature-text{grid-area:text;display:grid;gap:1px;min-width:0}
+#pwa-admin-screen .pwa-feature-text .pwa-muted{font-size:var(--font-secondary)}
+#pwa-admin-screen .pwa-feature>.pwa-pill{grid-area:state}
+#pwa-admin-screen .pwa-feature-actions{grid-area:actions;display:flex;flex-wrap:wrap;gap:var(--space-1);justify-content:flex-end}
+#pwa-admin-screen .pwa-feature-actions .button{min-height:32px;padding-inline:var(--space-2);font-size:var(--font-secondary)}
+@media(max-width:640px){
+  #pwa-admin-screen .pwa-feature{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"icon text" "state state" "actions actions"}
+  #pwa-admin-screen .pwa-feature-actions{justify-content:flex-start}
+}
+
+/* ---------------------------------------------------------- Overview header */
+#pwa-admin-screen .pwa-overview-panel{padding:var(--space-5)}
+#pwa-admin-screen .pwa-overview{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--space-4);margin:0 0 var(--space-4)}
+#pwa-admin-screen .pwa-overview-text{display:grid;gap:2px;min-width:0;flex:1 1 16rem}
+#pwa-admin-screen .pwa-overview-text h2{overflow-wrap:anywhere}
+#pwa-admin-screen .pwa-overview-text p{margin:0}
+#pwa-admin-screen .pwa-overview-actions{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+#pwa-admin-screen .pwa-clamp-1{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+
+/* App icons and the maskable preview. */
+#pwa-admin-screen .pwa-app-icon{display:inline-grid;place-items:center;inline-size:53px;block-size:53px;flex:none;border:1px solid var(--border);border-radius:11px;overflow:hidden;background:var(--wash);color:var(--muted);font-size:1.55rem;position:relative}
+#pwa-admin-screen .pwa-app-icon img{width:100%;height:100%;object-fit:cover}
+#pwa-admin-screen .pwa-icon-64{inline-size:64px;block-size:64px;border-radius:14px}
+/* Masked preview: the icon is clipped to the circle Android may use, with the
+   safe area marked so the difference to the plain icon is visible. */
+#pwa-admin-screen .pwa-mask-preview{border-radius:50%;outline:2px dashed var(--border);outline-offset:3px}
+#pwa-admin-screen .pwa-mask-preview img{clip-path:circle(50% at 50% 50%)}
+#pwa-admin-screen .pwa-mask-label{font-size:12px;color:var(--muted)}
+#pwa-admin-screen .pwa-icon-samples{display:flex;gap:var(--space-4);flex:none;align-items:flex-start;flex-wrap:wrap}
+#pwa-admin-screen .pwa-icon-sample{display:grid;justify-items:center;gap:var(--space-1);text-align:center}
+#pwa-admin-screen .pwa-circle{border-radius:50%}
+#pwa-admin-screen .pwa-brand-primary{display:grid;gap:var(--space-2);margin-bottom:var(--space-3)}
+#pwa-admin-screen .pwa-brand-primary>div{min-width:0}
+
+/* -------------------------------------------------------------- setup flow */
+#pwa-admin-screen .pwa-setup{margin:0 0 var(--space-4);padding:var(--space-3) var(--space-4);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+#pwa-admin-screen .pwa-setup-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-1) var(--space-3);margin-bottom:var(--space-2)}
+#pwa-admin-screen .pwa-setup-head span{color:var(--muted);font-size:var(--font-secondary)}
+#pwa-admin-screen .pwa-steps{list-style:none;display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-4);margin:0 0 var(--space-2);padding:0}
+#pwa-admin-screen .pwa-steps li{display:inline-flex;align-items:center;gap:var(--space-1);color:var(--muted);font-size:var(--font-secondary)}
+#pwa-admin-screen .pwa-steps li[aria-current="step"]{color:var(--ink);font-weight:600}
+#pwa-admin-screen .pwa-step-number{display:inline-grid;place-items:center;inline-size:20px;block-size:20px;border-radius:50%;border:1px solid var(--border);font-size:11px;font-weight:600}
+#pwa-admin-screen .pwa-steps li[aria-current="step"] .pwa-step-number{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#pwa-admin-screen .pwa-steps li[data-state="done"] .pwa-step-number{background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok-ink)}
+#pwa-admin-screen .pwa-setup progress{inline-size:100%;block-size:4px;border:0;border-radius:999px;background:var(--quiet-bg);appearance:none;accent-color:var(--accent)}
+#pwa-admin-screen .pwa-setup progress::-webkit-progress-bar{background:var(--quiet-bg);border-radius:999px}
+#pwa-admin-screen .pwa-setup progress::-webkit-progress-value{background:var(--accent);border-radius:999px}
+
+/* ----------------------------------------------------------- review sheet */
+#pwa-admin-screen .pwa-review{padding:var(--space-5);border:1px solid var(--accent);border-radius:var(--radius);background:var(--surface);max-width:760px}
+#pwa-admin-screen .pwa-review header p{margin-top:var(--space-1)}
+#pwa-admin-screen .pwa-review .pwa-toolbar{margin-top:var(--space-4)}
+
+/* --------------------------------------------------------------- dialogs */
+#pwa-admin-screen dialog{max-width:min(36rem,calc(100vw - 2rem));max-height:88dvh;padding:var(--space-5);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--ink)}
+#pwa-admin-screen dialog::backdrop{background:rgb(16 21 23 / 55%)}
+#pwa-admin-screen dialog h2{margin:0 0 var(--space-2)}
+#pwa-admin-screen dialog .pwa-toolbar{margin-top:var(--space-4);justify-content:flex-end}
+#pwa-admin-screen .pwa-preview-sheet{width:min(30rem,calc(100vw - 2rem))}
+
+/* ------------------------------------------------------- install preview */
+#pwa-admin-screen .pwa-preview-panel{padding:var(--space-4);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+#pwa-admin-screen .pwa-preview-panel header{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);justify-content:space-between;align-items:baseline}
+#pwa-admin-screen .pwa-preview-panel header h3{margin:0}
+#pwa-admin-screen .pwa-preview-panel>p{margin:var(--space-1) 0 var(--space-2)}
+#pwa-admin-screen .pwa-preview-modes{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:var(--space-2) 0}
+#pwa-admin-screen .pwa-preview-modes button{font-size:var(--font-secondary);min-height:32px;padding-inline:var(--space-2)}
+#pwa-admin-screen .pwa-preview-modes button[aria-pressed=true]{background:var(--wash);border-color:var(--accent);color:var(--ink);font-weight:600}
+#pwa-admin-screen .pwa-preview-device{display:grid;align-items:end;min-height:290px;padding:var(--space-4);border:1px solid var(--border);border-radius:var(--radius);background:var(--wash);overflow:hidden}
+#pwa-admin-screen .pwa-preview-shell{width:min(100%,19rem);margin:auto auto 0;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--preview-bg,#fff);color:var(--preview-ink,#1d2327);border-top:5px solid var(--preview-theme,#181818)}
 #pwa-admin-screen [data-mode=desktop] .pwa-preview-shell{width:100%;margin:auto}
 #pwa-admin-screen [data-mode=app] .pwa-preview-shell{align-self:stretch;margin:0 auto;width:100%;border-top-width:22px}
 #pwa-admin-screen [data-mode=mobile] .pwa-preview-shell{border-radius:12px 12px 7px 7px}
-#pwa-admin-screen .pwa-preview-identity{display:flex;gap:.55rem;align-items:center;min-width:0;overflow-wrap:anywhere}
+#pwa-admin-screen .pwa-preview-identity{display:flex;gap:var(--space-2);align-items:center;min-width:0;overflow-wrap:anywhere}
 #pwa-admin-screen .pwa-preview-identity small{display:block;opacity:.9}
 #pwa-admin-screen [data-preview-description]{max-height:5.75em;overflow:auto}
-#pwa-admin-screen .pwa-preview-gallery img{width:100%;height:140px;object-fit:contain;display:block;margin:.5rem 0;border-radius:4px}
+#pwa-admin-screen .pwa-preview-gallery img{width:100%;height:140px;object-fit:contain;display:block;margin:var(--space-2) 0;border-radius:var(--radius-sm)}
 #pwa-admin-screen [data-mode=mobile] [data-shot=desktop],#pwa-admin-screen [data-mode=desktop] [data-shot=mobile]{display:none}
-#pwa-admin-screen .pwa-preview-controls{display:flex;gap:.45rem;align-items:center;justify-content:center;margin:.4rem 0}
-#pwa-admin-screen .pwa-preview-shell #pwa-install-preview{background:var(--preview-theme);border-color:var(--preview-theme);color:var(--preview-button-ink,#fff);cursor:default;width:100%;margin-top:.4rem}
+#pwa-admin-screen .pwa-preview-controls{display:flex;gap:var(--space-1);align-items:center;justify-content:center;margin:var(--space-1) 0}
+#pwa-admin-screen .pwa-preview-shell #pwa-install-preview{background:var(--preview-theme);border-color:var(--preview-theme);color:var(--preview-button-ink,#fff);cursor:default;width:100%;margin-top:var(--space-1)}
 #pwa-admin-screen [data-mode=home] .pwa-preview-shell{background:transparent;border:0;margin:auto;text-align:center;color:var(--ink)}
 #pwa-admin-screen [data-mode=home] .pwa-preview-identity{flex-direction:column}
 #pwa-admin-screen [data-mode=home] [data-preview-name],#pwa-admin-screen [data-mode=home] [data-preview-description],#pwa-admin-screen [data-mode=home] .pwa-preview-gallery,#pwa-admin-screen [data-mode=home] #pwa-install-preview,#pwa-admin-screen [data-mode=app] #pwa-install-preview{display:none}
 #pwa-admin-screen [data-mode=app] [data-shot=mobile]{display:none}
-#pwa-admin-screen dialog{max-height:88dvh;padding:clamp(12px,3vw,24px);border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--ink)}
-#pwa-admin-screen dialog::backdrop{background:#10151799}
+
+/* -------------------------------------------------- Media Library picker */
 #pwa-admin-screen .pwa-library{width:min(860px,calc(100% - 1.5rem))}
 #pwa-admin-screen .pwa-library-drop-hint{color:var(--muted)}
-#pwa-admin-screen .pwa-library-bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+#pwa-admin-screen .pwa-library-bar{display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:center}
 #pwa-admin-screen .pwa-library-search{flex:1 1 12rem;min-width:0}
-#pwa-admin-screen .pwa-library-items{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,132px),1fr));margin:.75rem 0}
-#pwa-admin-screen .pwa-library-item{display:grid;gap:.25rem;min-width:0;align-content:start;padding:.4rem;border:1px solid var(--border);border-radius:6px;background:var(--wash);color:var(--ink);text-align:start;overflow-wrap:anywhere;font:inherit;cursor:pointer}
+#pwa-admin-screen .pwa-library-items{display:grid;gap:var(--space-2);grid-template-columns:repeat(auto-fill,minmax(min(100%,132px),1fr));margin:var(--space-3) 0}
+#pwa-admin-screen .pwa-library-item{display:grid;gap:var(--space-1);min-width:0;align-content:start;padding:var(--space-1);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--wash);color:var(--ink);text-align:start;overflow-wrap:anywhere;font:inherit;cursor:pointer}
 #pwa-admin-screen .pwa-library-item:not(:disabled):hover{border-color:var(--accent)}
 #pwa-admin-screen .pwa-library-item:disabled{color:var(--muted);cursor:not-allowed}
 #pwa-admin-screen .pwa-library-item img{width:100%;aspect-ratio:4/3;object-fit:contain}
-#pwa-admin-screen .pwa-library-item span{font-size:.8rem}
-#pwa-admin-screen .pwa-image-dialog img{display:block;max-width:100%;max-height:70dvh;object-fit:contain;margin:0 auto .6rem}
-@media(min-width:1120px){#pwa-admin-screen .pwa-layout{grid-template-columns:minmax(0,1fr) minmax(290px,360px)}#pwa-admin-screen .pwa-layout-single{grid-template-columns:minmax(0,1fr)}#pwa-admin-screen .pwa-preview-panel{position:sticky;top:46px}}
-@media(max-width:560px){#pwa-admin-screen .pwa-tab{padding-inline:.55rem}#pwa-admin-screen .button,#pwa-admin-screen .pwa-shot-tools button{min-height:41px}#pwa-admin-screen .pwa-overview,#pwa-admin-screen .pwa-brand-primary{gap:.55rem}#pwa-admin-screen .pwa-app-icon{width:43px;height:43px}}
+#pwa-admin-screen .pwa-library-item span{font-size:12px}
+#pwa-admin-screen .pwa-image-dialog img{display:block;max-width:100%;max-height:70dvh;object-fit:contain;margin:0 auto var(--space-2)}
+
+/* ------------------------------------------------ media groups (screenshots) */
+#pwa-admin-screen .pwa-media-group{margin:var(--space-4) 0;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius);min-inline-size:0}
+#pwa-admin-screen .pwa-media-group legend{padding:0 var(--space-1);font-size:15px;font-weight:600}
+#pwa-admin-screen .pwa-group-count{color:var(--muted);font-weight:400;padding-inline-start:var(--space-1)}
+#pwa-admin-screen .pwa-media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,142px),1fr));gap:var(--space-2);margin:var(--space-2) 0;min-width:0}
+#pwa-admin-screen [data-group=desktop] .pwa-media-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,184px),1fr))}
+#pwa-admin-screen .pwa-media-card{border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-2);min-width:0;overflow-wrap:anywhere}
+#pwa-admin-screen .pwa-media-card h4{margin:0 0 var(--space-1);font-size:var(--font-secondary);color:var(--muted);font-weight:600}
+#pwa-admin-screen .pwa-media-preview{display:grid;place-items:center;width:100%;margin:var(--space-1) 0;padding:var(--space-1);border:0;border-radius:4px;background:var(--wash);cursor:zoom-in;overflow:hidden}
+#pwa-admin-screen .pwa-media-preview img{width:100%;height:100%;object-fit:contain;min-height:0}
+#pwa-admin-screen [data-group=mobile] .pwa-media-preview{aspect-ratio:9/13;max-height:185px}
+#pwa-admin-screen [data-group=desktop] .pwa-media-preview{aspect-ratio:16/9}
+#pwa-admin-screen .pwa-media-card input[type=text]{width:100%;margin:var(--space-1) 0 var(--space-2)}
+#pwa-admin-screen .pwa-media-status,#pwa-admin-screen .pwa-caption{font-size:12px;color:var(--muted)}
+#pwa-admin-screen .pwa-shot-tools{display:flex;gap:var(--space-1);align-items:center;flex-wrap:wrap}
+#pwa-admin-screen .pwa-shot-tools button{font-size:12px;padding:2px var(--space-1);min-height:32px;min-inline-size:28px}
+/* An empty list shows the action, not a full-width placeholder row (blueprint
+   §3). The hint stays readable but the control is as small as its content. */
+#pwa-admin-screen .pwa-add{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;width:auto;max-width:100%;min-height:44px;padding:var(--space-2) var(--space-3);border:1px dashed var(--border);border-radius:var(--radius-sm);background:var(--wash);color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+#pwa-admin-screen .pwa-add span{color:var(--muted);font-size:12px}
+#pwa-admin-screen .pwa-add:hover,#pwa-admin-screen .pwa-drag,#pwa-admin-screen .pwa-drag-over{border-color:var(--accent);outline:1px solid var(--accent)}
+#pwa-admin-screen .pwa-drag-handle{cursor:grab;padding:2px var(--space-1);background:var(--wash);border-radius:4px}
+#pwa-admin-screen .pwa-media-error{color:var(--error-ink)}
+#pwa-admin-screen .pwa-icon-list{display:grid;gap:var(--space-2)}
+#pwa-admin-screen .pwa-icon-list .pwa-media-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--space-1) var(--space-3)}
+#pwa-admin-screen .pwa-icon-list .pwa-media-preview{grid-row:1/4;width:46px;height:46px;padding:0}
+#pwa-admin-screen .pwa-icon-list h4,#pwa-admin-screen .pwa-icon-list .pwa-media-status,#pwa-admin-screen .pwa-icon-list .pwa-shot-tools{grid-column:2;margin:0}
+#pwa-admin-screen .pwa-method{padding:var(--space-3) 0;border-bottom:1px solid var(--border)}
+#pwa-admin-screen .pwa-placement{background:var(--wash);padding:var(--space-3);border-radius:var(--radius-sm);margin:var(--space-2) 0}
+#pwa-admin-screen .pwa-shortcut{border-bottom:1px solid var(--border)}
+#pwa-admin-screen .pwa-shortcut .pwa-form-grid{padding-bottom:var(--space-2)}
+#pwa-admin-screen .pwa-enhance-hint{display:none}
+#pwa-admin-screen.pwa-enhanced .pwa-enhance-hint{display:none}
+
+/* Shared empty state and screen-reader-only text. */
+#pwa-admin-screen .pwa-empty{margin:var(--space-2) 0;padding:var(--space-3) var(--space-4);border:1px dashed var(--border);border-radius:var(--radius);background:var(--wash);color:var(--muted)}
+#pwa-admin-screen .pwa-sr-only{position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* --------------------------------------------------------- dark appearance */
+@media (prefers-color-scheme: dark){
+  #pwa-admin-screen{
+    color-scheme:dark;
+    --surface:#1f2327;
+    --wash:#171a1d;
+    --ink:#e6e8ea;
+    --muted:#aab2ba;
+    --border:#3a4046;
+    --accent:var(--wp-admin-theme-color,#5aa7e0);
+    --accent-ink:#0b1014;
+    --ok-bg:#132a1b;--ok-ink:#a9dcb8;--ok-border:#2c5138;
+    --warn-bg:#2b2312;--warn-ink:#efd49a;--warn-border:#57482a;
+    --error-bg:#2e1618;--error-ink:#f3b6b8;--error-border:#5b2f32;
+    --quiet-bg:#262b30;--quiet-ink:#c3cad1;--quiet-border:#3a4046;
+  }
+  #pwa-admin-screen dialog{background:var(--surface)}
+}
+
+/* ------------------------------------------------------------- responsive */
+@media(max-width:782px){
+  #pwa-admin-screen{--sticky-top:96px}
+  #pwa-admin-screen .pwa-actionbar{top:46px;padding:var(--space-2) var(--space-3);gap:var(--space-1) var(--space-2)}
+  #pwa-admin-screen .pwa-panel{padding:var(--space-4)}
+  #pwa-admin-screen .pwa-actionbar-status{flex:1 1 100%}
+  #pwa-admin-screen .pwa-actionbar-actions{margin-inline-start:0;flex:1 1 100%;flex-wrap:nowrap}
+  #pwa-admin-screen .pwa-actionbar-actions .button{flex:0 0 auto;min-height:40px;padding-inline:var(--space-2)}
+  #pwa-admin-screen .pwa-actionbar-actions .button-primary{flex:1 1 auto}
+  #pwa-admin-screen #pwa-last-published{font-size:12px}
+}
+@media(max-width:560px){
+  #pwa-admin-screen .button,#pwa-admin-screen .pwa-shot-tools button{min-height:40px}
+  #pwa-admin-screen .pwa-overview,#pwa-admin-screen .pwa-brand-primary{gap:var(--space-2)}
+  #pwa-admin-screen .pwa-app-icon{inline-size:43px;block-size:43px}
+  #pwa-admin-screen .pwa-icon-64{inline-size:56px;block-size:56px}
+  #pwa-admin-screen .pwa-reading-row{grid-template-columns:minmax(0,1fr)}
+}
 
 /* -------------------------------------------------------------------------
  * Admin "QR code" tab (Phase 5). Scoped to #pwa-qr-admin so a site that never
@@ -228,210 +447,6 @@
   font-family: inherit;
 }
 
-/* ---------------------------------------------------------------- Phase 7
-   Grouped navigation (Build · Promote · Manage), one compact dashboard row per
-   module and the optional-enhancements checklist. All spacing uses the existing
-   scale, and every directional value is a logical property so an RTL admin
-   renders the same order mirrored without a second rule set. */
-#pwa-admin-screen .pwa-groups {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin: 0 0 0.45rem;
-}
-
-#pwa-admin-screen .pwa-group {
-  min-height: 44px;
-  padding: 0.3rem 1.05rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--muted);
-  font: inherit;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-#pwa-admin-screen .pwa-group:hover {
-  color: var(--ink);
-  border-color: var(--muted);
-}
-
-#pwa-admin-screen .pwa-group[aria-current="page"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-
-#pwa-admin-screen .pwa-tabs {
-  margin-block-end: 1rem;
-}
-
-#pwa-admin-screen .pwa-status-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.6rem;
-  margin: 0.45rem 0 0;
-}
-
-#pwa-admin-screen .pwa-subnav {
-  display: flex;
-  gap: 0.25rem 0.9rem;
-  flex-wrap: wrap;
-  margin: 0.2rem 0 0.6rem;
-  font-size: 0.86rem;
-}
-
-#pwa-admin-screen .pwa-subnav a {
-  color: var(--accent);
-  text-underline-offset: 0.15em;
-}
-
-#pwa-admin-screen .pwa-modules,
-#pwa-admin-screen .pwa-enhancements ul {
-  list-style: none;
-  margin: 0.55rem 0 1rem;
-  padding: 0;
-  display: grid;
-  gap: 0.35rem;
-}
-
-/* F5 (phase 8b): a module is one compact row — name, status chip, one-line
-   summary, actions — instead of a stacked card. On narrow screens it becomes two
-   lines (name + chip, then summary and actions) and never clips the summary. */
-#pwa-admin-screen .pwa-module {
-  display: grid;
-  grid-template-columns: minmax(0, max-content) auto minmax(0, 1fr) auto;
-  gap: 0.2rem 0.6rem;
-  align-items: center;
-  padding: 0.4rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  min-inline-size: 0;
-}
-
-#pwa-admin-screen .pwa-module-name {
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-
-#pwa-admin-screen .pwa-module-summary {
-  color: var(--muted);
-  font-size: 0.86rem;
-  line-height: 1.35;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-
-#pwa-admin-screen .pwa-module-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem 0.4rem;
-  justify-content: flex-end;
-  align-items: center;
-}
-
-#pwa-admin-screen .pwa-module-actions .button {
-  min-height: 34px;
-  padding-block: 0.1rem;
-  line-height: 1.3;
-}
-
-@media (max-width: 782px) {
-  #pwa-admin-screen .pwa-module {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
-    padding: 0.5rem 0.6rem;
-  }
-
-  #pwa-admin-screen .pwa-module-summary,
-  #pwa-admin-screen .pwa-module-actions {
-    grid-column: 1 / -1;
-  }
-
-  #pwa-admin-screen .pwa-module-actions {
-    justify-content: flex-start;
-  }
-}
-
-#pwa-admin-screen .pwa-dashboard-actions {
-  margin-block: 0.4rem 1.2rem;
-}
-
-#pwa-admin-screen .pwa-enhancements {
-  margin: 1.2rem 0;
-  padding: 0.8rem 1rem 0.4rem;
-  border: 1px solid var(--border);
-  border-inline-start: 4px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--wash);
-}
-
-#pwa-admin-screen .pwa-enhancements-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem 0.8rem;
-}
-
-#pwa-admin-screen .pwa-enhancements-head h3 {
-  margin: 0;
-}
-
-#pwa-admin-screen .pwa-enhancements li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3rem 0.7rem;
-  padding: 0.5rem 0;
-  border-block-start: 1px solid var(--border);
-}
-
-#pwa-admin-screen .pwa-enhancements li > span:first-child {
-  font-weight: 600;
-}
-
-#pwa-admin-screen .pwa-enhancements li .pwa-muted {
-  flex: 1 1 14rem;
-  min-inline-size: 0;
-}
-
-#pwa-admin-screen .pwa-enhancements .button {
-  margin-inline-start: auto;
-}
-
-/* Shared empty/loading state: neutral, never an error. */
-#pwa-admin-screen .pwa-empty {
-  margin: 0.6rem 0;
-  padding: 0.9rem 1rem;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  background: var(--wash);
-  color: var(--muted);
-}
-
-@media (max-width: 560px) {
-  #pwa-admin-screen .pwa-module .button,
-  #pwa-admin-screen .pwa-enhancement-dismiss {
-    min-height: 41px;
-  }
-}
-
-#pwa-admin-screen .pwa-sr-only {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* Shared template/placement picker cards (install experience, landing page and
    promotion placement). The base rules live here because admin.css is the one
    stylesheet every admin screen loads; designer.css only adds the template
@@ -491,20 +506,4 @@
 @media (max-width: 560px) {
   #pwa-admin-screen .pwa-template-thumb { inline-size: 48px; block-size: 38px; }
   #pwa-promotion-admin .pwa-template-thumb { inline-size: 56px; block-size: 40px; }
-}
-
-/* Optional-enhancements rows: name and description stacked, action aligned to
-   the end of both lines at every width. */
-#pwa-admin-screen .pwa-enhancements li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.1rem 0.8rem;
-}
-#pwa-admin-screen .pwa-enhancements li > span:first-child { grid-column: 1; }
-#pwa-admin-screen .pwa-enhancements li .pwa-muted { grid-column: 1; }
-#pwa-admin-screen .pwa-enhancements li .button {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  margin-inline-start: 0;
 }

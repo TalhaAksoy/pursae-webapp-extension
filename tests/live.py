@@ -112,7 +112,7 @@ _, _, raw, _ = post(admin_op, admin+'&step=4', {'pwa_action':'next','pwa_step':4
 expect('Draft saved' in raw, 'optional application shortcuts and categories persist')
 req(anon, '/')
 _, _, raw, _ = post(admin_op, admin+'&step=5', {'pwa_action':'publish','pwa_step':5})
-expect('Your Web App configuration has been published.' in raw, 'publish accepts valid draft')
+expect('Your app is published.' in raw, 'publish accepts valid draft')
 status, headers, raw, _ = req(anon, manifest)
 expect(status == 200 and headers.get_content_type() == 'application/json' and 'no-cache' in headers['Cache-Control'], 'public manifest has JSON and revalidation headers')
 m = json.loads(raw)

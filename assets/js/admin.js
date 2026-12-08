@@ -492,8 +492,12 @@
         bitmap=await createImageBitmap(file);
         if(!eligible(0,bitmap.width,bitmap.height,mime))throw Error('size');
         const side=Math.min(bitmap.width,bitmap.height);
-        const padding=Number(root.querySelector('#pwa-icon-padding').value)||0;
-        const fill=root.querySelector('#pwa-icon-background').checked;
+        // The generation options live in the App screen's Advanced disclosure;
+        // a screen without them keeps the documented defaults.
+        const paddingNode=root.querySelector('#pwa-icon-padding');
+        const padding=paddingNode?Number(paddingNode.value)||0:0;
+        const backgroundNode=root.querySelector('#pwa-icon-background');
+        const fill=!!(backgroundNode&&backgroundNode.checked);
         const cards=[...root.querySelectorAll('.pwa-icon-list .pwa-media-card')];
         const staged=[];
         for(const [index,card] of cards.entries()){
@@ -520,6 +524,28 @@
     generator.hidden=false;
     generator.addEventListener('click',()=>openLibrary({icon:0,choose:generate,upload:file=>file?generate(file):sourceInput.click(),trigger:generator,eligible}));
     sourceInput.addEventListener('change',()=>{generate(sourceInput.files[0]);sourceInput.value='';});
+    // First-run suggestion: the core "site icon" setting holds an attachment id.
+    // The server can read the setting but not the attachment, so the browser
+    // resolves the URL with the administrator's own session and reuses the same
+    // resize/upload path.
+    const siteIcon=root.querySelector('#pwa-use-site-icon');
+    if(siteIcon){
+      siteIcon.hidden=false;
+      siteIcon.addEventListener('click',async()=>{
+        const id=Number(siteIcon.dataset.siteIcon);
+        if(!Number.isInteger(id)||id<=0)return;
+        siteIcon.disabled=true;
+        status.textContent=t('Loading your site icon…','Site simgeniz yükleniyor…');
+        try{
+          const response=await fetch(media.rest+'/'+id,{credentials:'same-origin',redirect:'error'});
+          if(!response.ok)throw Error('site');
+          const attachment=await response.json();
+          await generate(safeMediaURL(attachment.source_url));
+        }catch{
+          status.textContent=t('Your site icon could not be loaded. Choose an image file instead.','Site simgeniz yüklenemedi. Bunun yerine bir görsel dosyası seçin.');
+        }finally{siteIcon.disabled=false;}
+      });
+    }
   }
   const copy = root.querySelector('#pwa-copy');
   if (copy && navigator.clipboard) {

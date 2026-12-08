@@ -218,8 +218,8 @@ func TestIdentityHelpExplainsDomainChange(t *testing.T) {
 // and returns one bilingual info notice.
 func TestRepublishWithoutChangesIsAnExplicitNoOp(t *testing.T) {
 	for _, tc := range []struct{ lang, want, banner string }{
-		{"en", "Already published; nothing changed.", "Your Web App configuration has been published"},
-		{"tr", "Zaten yayımlandı; değişiklik yok.", "Web App yapılandırmanız yayımlandı"},
+		{"en", "Already published; nothing changed.", "Your app is published."},
+		{"tr", "Zaten yayımlandı; değişiklik yok.", "Uygulamanız yayımlandı."},
 	} {
 		t.Run(tc.lang, func(t *testing.T) {
 			draft := config.Config{ID: "/", Name: "Published name", ShortName: "Published", Start: "/", Scope: "/",

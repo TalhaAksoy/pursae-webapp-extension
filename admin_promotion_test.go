@@ -87,8 +87,11 @@ func TestPromotionTabRendersControlsAndPreviews(t *testing.T) {
 			t.Fatalf("promotion tab is missing %q", want)
 		}
 	}
-	if !strings.Contains(markup, `aria-current="page">Install promotion`) {
-		t.Fatal("promotion tab is not marked current")
+	if !strings.Contains(markup, `class="pwa-destination" aria-current="page">Share &amp; Promote`) {
+		t.Fatal("the Share & Promote destination is not marked current")
+	}
+	if !strings.Contains(markup, `id="panel-promotion"`) {
+		t.Fatal("the install banner panel is missing its anchor")
 	}
 	// The payload carries the DRAFT promotion and the shared app/design model.
 	if !strings.Contains(markup, `&#34;message&#34;:&#34;A calm invitation&#34;`) {

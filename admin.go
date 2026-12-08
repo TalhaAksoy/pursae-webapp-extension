@@ -57,12 +57,12 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 		migrateMedia(&s)
 	}
 	revision := stateRevision(s)
-	// ?step= stays the historical deep link; ?tab= (number or name) and
-	// ?section= map onto the same stable section numbers (Phase 7).
-	step := parseTab(r.Query)
-	if step < 0 || step > promotionStep {
-		step = 0
-	}
+	// Every historical deep link still resolves: ?step=, ?tab=N|name,
+	// ?section= and the new ?destination=. The result is the destination, the
+	// anchored rc.4 panel and the Share & Promote sub-switch (blueprint §2).
+	destIndex, step, feature := parseDestination(r.Query)
+	setupRaw := r.Query["setup"]
+	reviewMode, justSaved, publishFailed := false, false, false
 	issues := []string{}
 	notices := []wpgo.PageNotice{}
 	if studioErr != nil {
@@ -89,7 +89,38 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 	promotionView := st.Draft.Promotion
 	var promotionIssues []studio.FieldError
 	promotionSaved := false
-	if r.Method == "POST" {
+	// A submission from the RC.5 shell always carries pwa_destination. It is
+	// handled by the destination path, which applies exactly the panels the
+	// screen rendered. Everything else keeps the rc.4 single-step contract.
+	destMode := r.Method == "POST" && r.Form["pwa_destination"] != ""
+	if destMode {
+		out := handleDestination(s, st, r, feature, r.Form["pwa_setup"], revision, l)
+		s, st, revision = out.s, out.st, out.revision
+		destIndex, feature, step = out.dest, out.feature, out.step
+		if out.setupRaw != "" {
+			setupRaw = out.setupRaw
+		}
+		issues = append(issues, out.issues...)
+		notices = append(notices, out.notices...)
+		justPublished = out.justPublished
+		justSaved = out.justSaved
+		publishFailed = out.publishFailed
+		reviewMode = out.review
+		confirmUnpublish = out.confirmUnpublish
+		designView, landingView = out.designView, out.landingView
+		qrView, promotionView = out.qrView, out.promotionView
+		designIssues, designWarnings = out.fieldIssues, out.warnings
+		shotIssues = out.shotIssues
+		landingIssues = out.landingIssues
+		qrIssues = out.qrIssues
+		promotionIssues = out.promotionIssues
+		shotsSaved, shotAdded, shotsBatchAdded = out.shotsSaved, out.shotAdded, out.shotsBatchAdded
+		landingSaved, qrSaved, promotionSaved = out.landingSaved, out.qrSaved, out.promotionSaved
+		if reviewMode {
+			step = defaultStep(destIndex)
+		}
+	}
+	if r.Method == "POST" && !destMode {
 		action := r.Form["pwa_action"]
 		current, _ := strconv.Atoi(r.Form["pwa_step"])
 		// A tab click always posts pwa_tab; the group buttons post the
@@ -620,6 +651,15 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 			}
 		}
 	}
+	if r.Method == "POST" && !destMode {
+		// A legacy single-step post has no query string, so the destination is
+		// the one that owns the section it handled (and its feature sub-switch).
+		destIndex = destinationForStep(step)
+		feature = parseFeature(destIndex, r.Form)
+		if f := featureForStep(step); f != "" {
+			feature = f
+		}
+	}
 	// RC.5 §18 A/B: a Studio live copy that does not belong to the stored core
 	// publication is an incomplete publication. Every public Studio surface is
 	// suppressed already (publication.go); it is reported ONLY while it is still
@@ -630,7 +670,7 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 		notices = append(notices, wpgo.PageNotice{Type: "error", Message: l("The Studio publication is incomplete: the published Studio settings belong to a different Web App publication, so they are not shown on the public site. Retry below to complete the Studio write; publishing again does the same.", "Studio yayını tamamlanmadı: yayımlanan Studio ayarları farklı bir Web App yayınına ait olduğu için herkese açık sitede gösterilmiyor. Studio yazımını tamamlamak için aşağıdan yeniden deneyin; yeniden yayımlamak da aynı işi yapar.")})
 	}
 	return wpgo.AdminResponse{
-		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, ShotIssues: shotIssues, ShotsSaved: shotsSaved, ShotAdded: shotAdded, ShotsBatchAdded: shotsBatchAdded, Landing: landingView, LandingIssues: landingIssues, LandingSaved: landingSaved, JustPublished: justPublished, ConfirmUnpublish: confirmUnpublish, Design: designView, QR: qrView, QRIssues: qrIssues, QRSaved: qrSaved, Promotion: promotionView, PromotionIssues: promotionIssues, PromotionSaved: promotionSaved, PublicationStale: publicationStale}, l),
+		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Dest: destIndex, Feature: feature, SetupRaw: setupRaw, Review: reviewMode, State: s, JustSaved: justSaved, PublishFailed: publishFailed, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, ShotIssues: shotIssues, ShotsSaved: shotsSaved, ShotAdded: shotAdded, ShotsBatchAdded: shotsBatchAdded, Landing: landingView, LandingIssues: landingIssues, LandingSaved: landingSaved, JustPublished: justPublished, ConfirmUnpublish: confirmUnpublish, Design: designView, QR: qrView, QRIssues: qrIssues, QRSaved: qrSaved, Promotion: promotionView, PromotionIssues: promotionIssues, PromotionSaved: promotionSaved, PublicationStale: publicationStale}, l),
 		Notices: notices,
 	}
 }

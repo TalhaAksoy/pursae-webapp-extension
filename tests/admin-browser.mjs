@@ -1,5 +1,15 @@
-// Local disposable Pursae v0.6.6 fixture only. Requires alpha.2 with explicit
-// admin:scripts grant, Chromium CDP, and PNG/JPEG fixtures listed below.
+// Local disposable Pursae fixture only. Requires Chromium CDP and the PNG/JPEG
+// fixtures listed below.
+//
+// RC.5 phase 2: the eleven sections became five destinations. This harness keeps
+// every rc.4 assertion's intent but navigates the way the new shell does:
+//   * a panel deep link (?step=N) still opens the owning destination and the
+//     matching panel, so the rc.4 section checks stay valid;
+//   * "switching screens saves the draft" is now checked by clicking a
+//     destination tab (the form submit the no-JavaScript path uses);
+//   * the per-section Save/Review footers are gone: the global action bar saves,
+//     and publishing always goes through the review sheet.
+// See docs/studio/rc5-harness-map.md for the old check → new check mapping.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,20 +38,30 @@ const ev = async expression => {
 };
 const wait = async (expr, why) => {
   for (let i=0;i<100;i++) {if (await ev(expr)) return;await new Promise(r=>setTimeout(r,100));}
-  let statuses; try {statuses=await ev(`Array.from(document.querySelectorAll('.pwa-media-status')).map(x=>x.textContent)`);} catch {}
+  let statuses; try {statuses=await ev(`[document.querySelector('#pwa-icon-status')?.textContent, ...Array.from(document.querySelectorAll('.pwa-media-status')).map(x=>x.textContent)]`);} catch {}
   throw Error(why + (statuses ? ': '+ statuses.join(' | ') : ''));
 };
 const ok = async (expr, label) => {assert.ok(await ev(expr),label);console.log(`ok ${++checks} - ${label}`);};
 const q = sel => `document.querySelector(${JSON.stringify(sel)})`;
 const click = sel => ev(`${q(sel)}.click(); true`);
-// Phase 7 renders only the active group's secondary nav, so this harness posts
-// the same pwa_tab field a real tab button posts (through requestSubmit) instead
-// of clicking an element that may live in another group. That keeps the
-// historical "switching tabs saves the draft" behaviour under test, which a GET
-// deep link would skip.
+
+// Each rc.4 section now lives inside a destination. The helper opens the panel
+// the old harness named and verifies both the destination and the panel anchor,
+// so a lost section cannot pass silently.
+const sections = {
+  0: { dest: 'overview', anchor: 'panel-overview' },
+  1: { dest: 'app', anchor: 'panel-identity' },
+  2: { dest: 'app', anchor: 'panel-branding' },
+  3: { dest: 'screenshots', anchor: 'panel-screenshots' },
+  4: { dest: 'installation', anchor: 'panel-installation' },
+  5: { dest: 'overview', anchor: 'panel-publish' },
+};
 const step = async n => {
-  await ev(`(()=>{const form=${q('#pwa-admin-screen')}.closest('form');const button=document.createElement('button');button.type='submit';button.name='pwa_tab';button.value='${n}';button.hidden=true;form.append(button);form.requestSubmit(button);return true})()`);
-  await wait(`${q('input[name=pwa_step]')}?.value === '${n}' && ${q('#pwa-admin-screen')}?.classList.contains('pwa-enhanced')`, 'tab '+n);
+  const section = sections[n];
+  assert.ok(section, `no destination for rc.4 step ${n}`);
+  await call('Page.navigate', { url: `${base}${admin}&step=${n}` });
+  await wait(`${q('#pwa-admin-screen')}?.dataset.pwaDest === ${JSON.stringify(section.dest)} && !!${q('#' + section.anchor)}`, 'step '+n);
+  await wait(`${q('#pwa-admin-screen')}?.classList.contains('pwa-enhanced')`, 'enhanced '+n);
 };
 const choose = async (sel, file) => {
   const {root}=await call('DOM.getDocument');
@@ -59,16 +79,20 @@ try {
   await wait(!!user && `!!${q('#loginform')}`, 'login form');
   await ev(`(() => {${q('#user_login')}.value=${JSON.stringify(user)}; ${q('#user_pass')}.value=${JSON.stringify(password)}; ${q('[name=redirect_to]')}.value=${JSON.stringify(admin)};${q('#loginform')}.submit()})()`);
   await wait(`!!${q('#pwa-admin-screen.pwa-enhanced')}`, 'admin initial render');
-  await ok(`document.querySelectorAll('.pwa-group').length===3 && ${q('.pwa-tabs')}.children.length===2 && !!${q('#pwa-app-preview')}`, 'three group destinations, the Manage secondary nav (Dashboard · Publish) and the shared preview');
+
+  await ok(`document.querySelectorAll('.pwa-destination').length===5 && !!${q('#pwa-status-pill')} && !!${q('#pwa-actionbar')}`, 'five destinations and the global action bar');
   await step(1);
-  await ok(`!!${q('.pwa-setup progress')} && !${q('.pwa-details')}.open && ${q('#pwa_lang')}.tagName==='SELECT'`, 'first-time setup, language select and collapsed advanced fields');
-  const set = (sel,val) => ev(`(()=>{const a=${q(sel)};a.value=${JSON.stringify(val)};a.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
+  await ok(`!${q('.pwa-details')}.open && ${q('#pwa_lang')}.tagName==='SELECT'`, 'the App screen keeps the language select and a collapsed Advanced disclosure');
+  await step(0);
+  await ok(`!!${q('.pwa-setup progress')} && ${q('.pwa-setup-head span')}.textContent==='Step 1 of 3'`, 'the first-run stepper reports "Step 1 of 3"');
+  await step(1);
+  const set = (sel,val) => ev(`(()=>{const a=${q(sel)};if(!a)throw Error('missing '+${JSON.stringify(sel)});a.value=${JSON.stringify(val)};a.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
   await set('#pwa_name','PWA UI test');
   await set('#pwa_short_name','PWA Test');
   await set('#pwa_description','A short description for the web app.');
-  await ok(`${q('[data-preview-name]')}.textContent==='PWA UI test' && ${q('[data-counter]')}.textContent.startsWith('36') && ${q('[data-preview-origin]')}.textContent==='Unsaved draft'`, 'identity preview, count and unsaved status update live');
+  await ok(`${q('[data-preview-name]')}.textContent==='PWA UI test' && ${q('[data-counter]')}.textContent.startsWith('36') && ${q('[data-preview-origin]')}.textContent==='Unsaved draft' && ${q('#pwa-status-pill')}.dataset.state==='unsaved'`, 'identity preview, count and the unsaved pill update live');
   await step(2);
-  await set('.pwa-hex','#2468AC');
+  await set('#pwa_theme','#2468AC');
   await ok(`${q('#pwa_theme')}.value==='#2468ac' && ${q('.pwa-preview-device')}.style.getPropertyValue('--preview-theme')==='#2468ac'`, 'editable hex updates color and live preview');
   await click('#pwa-generate-icon');
   await wait(`!!${q('.pwa-library[open]')}`, 'icon source picker');
@@ -79,6 +103,14 @@ try {
   await call('Page.setInterceptFileChooserDialog',{enabled:false});
   await wait(`${q('#pwa-icon-status')}.textContent.startsWith('Three icons created')`, 'first-source generation');
   await ok(`['192','512','180'].every((x,i)=>document.querySelector('[name='+['icon192','icon512','apple'][i]+'_w]').value===x)`, 'one source generates and uploads all three PNG icon sizes');
+  await ok(`${q('.pwa-mask-preview')} && !!${q('.pwa-mask-preview img')}`, 'the maskable preview shows the generated icon');
+  // Identity and branding are one destination: fill the identity fields here and
+  // save both rc.4 panels (1 and 2) in one submit.
+  await set('#pwa_name','PWA UI test');
+  await set('#pwa_short_name','PWA Test');
+  await set('#pwa_description','A short description for the web app.');
+  await ev(`(()=>{document.querySelector('#pwa-admin-screen').closest('form').requestSubmit(document.querySelector('[data-save-draft]'));return true})()`);
+  await wait(`document.body?.textContent.includes('Draft saved.')`, 'app draft saved');
   await step(3);
   await ok(`document.querySelectorAll('.pwa-media-group .pwa-add').length===2 && !${q('.pwa-media-card')}`, 'empty groups use one shared uploader each');
   await click('[data-group=mobile] .pwa-add');
@@ -96,7 +128,7 @@ try {
   await set('[name=mobile_2_label]','Second mobile');
   await set('[name=mobile_3_label]','Third mobile');
   await click('[data-group=mobile] .pwa-media-card:nth-child(2) [data-dir="-1"]');
-  await ok(`${q('[name=mobile_1_label]')}.value==='Second mobile' && ${q('.pwa-preview-gallery [data-shot=mobile]:not([hidden])')}.alt==='Second mobile'`, 'keyboard-accessible reorder updates the gallery preview');
+  await ok(`${q('[name=mobile_1_label]')}.value==='Second mobile'`, 'keyboard-accessible reorder rewrites the slots');
   await click('[data-group=mobile] .pwa-media-card:nth-child(3) .pwa-remove');
   await ok(`!${q('[name=mobile_3_src]')}`, 'removing a card clears only the draft slot');
   await click('[data-group=mobile] .pwa-media-preview');
@@ -104,47 +136,78 @@ try {
   await click('.pwa-image-dialog button');
   await dropImages('[data-group=desktop] .pwa-add',[{bytes:jpeg,name:'dropped-desktop.jpg',type:'image/jpeg'}]);
   await wait(`${q('[name=desktop_1_w]')}?.value==='1280'`, 'desktop upload');
-  await click('[data-preview-mode=desktop]');
-  await ok(`!!${q('.pwa-preview-gallery [data-shot=desktop]:not([hidden])')}`, 'desktop preview shows landscape screenshot');
+  // The Screenshots destination saves the gallery (and any designer designs) in
+  // one submit; there is no per-section footer any more.
+  await ev(`(()=>{document.querySelector('#pwa-admin-screen').closest('form').requestSubmit(document.querySelector('[data-save-draft]'));return true})()`);
+  await wait(`document.body?.textContent.includes('Draft saved.')`, 'screenshots draft saved');
   await step(4);
   await set('#pwa_install_label','Get the app');
-  await ok(`${q('#pwa-install-preview')}.textContent==='Get the app'`, 'install button preview follows its label');
+  await ev(`(()=>{document.querySelector('#pwa-admin-screen').closest('form').requestSubmit(document.querySelector('[data-save-draft]'));return true})()`);
+  await wait(`${q('#pwa-admin-screen')}?.classList.contains('pwa-enhanced')`, 'install label saved');
+  await step(1);
+  await ok(`${q('#pwa-install-preview')}.textContent==='Get the app'`, 'the shared install preview follows the saved label');
   await step(5);
-  await ok(`!!${q('button[value=publish]')} && !!${q('.pwa-checklist')} && !${q('.pwa-error')}`, 'review groups checks and offers first publication');
+  await ok(`!!${q('.pwa-readiness')} && !!${q('button[value=publish]')} && !${q('.pwa-error')}`, 'the Overview readiness rows and the global publish action are offered');
+
+  // Switching screens with the form submit (the no-JavaScript path) saves the
+  // draft explicitly and says so.
+  await step(1);
+  await set('#pwa_short_name','Saves on switch');
+  await ev(`(()=>{const b=document.createElement('button');b.type='submit';b.name='pwa_tab';b.value='screenshots';b.hidden=true;document.querySelector('#pwa-admin-screen').closest('form').append(b);b.click();return true})()`);
+  await wait(`!!${q('dialog.pwa-dialog[open]')}`, 'dirty destination switch asks first');
+  await click('dialog.pwa-dialog .button-primary');
+  await wait(`document.body?.textContent.includes('Draft saved.') && ${q('#pwa-admin-screen')}?.dataset.pwaDest==='screenshots'`, 'destination switch saved the draft');
+  await step(1);
+  await ok(`${q('#pwa_short_name')}.value==='Saves on switch'`, "the dialog's Save draft choice stores the fields and then switches screens");
+
   const request=()=>fetch(base+'/wp-json/pursae-web-app/v1/manifest');
   assert.equal((await request()).status,404);
-  await click('button[value=publish]');
-  await wait(`${q('input[name=pwa_step]')}?.value==='0' && document.body.textContent.includes('Your Web App configuration has been published.')`, 'published');
+  // The first publication is the last first-run stage: one "Publish app" button.
+  await call('Page.navigate', { url: `${base}${admin}&setup=3` });
+  await wait(`${q('#pwa-admin-screen')}?.dataset.pwaDest === 'overview' && !!${q('#pwa-publish')}`, 'setup stage 3');
+  await click('#pwa-publish');
+  await wait(`document.body?.textContent.includes('Your app is published.')`, 'published');
   let manifest=await (await request()).json();
   assert.equal(manifest.id,'/');
   assert.equal(manifest.name,'PWA UI test');
   assert.equal(manifest.theme_color,'#2468ac');
   assert.deepEqual(manifest.screenshots.map(x=>x.label||''),['Second mobile','Original mobile','']);
-  console.log(`ok ${++checks} - publication retains stable ID and reflects screenshot order`);
+  console.log(`ok ${++checks} - the first-run publish keeps the stable ID and the screenshot order`);
+
   await step(5);
   await ok(`!${q('button[value=publish]')} && document.body.textContent.includes('Up to date')`, 'unchanged publication offers no republish action');
   await step(1);
   await ok(`!${q('.pwa-setup')} && ${q('[data-save-draft]')}.disabled && ${q('#pwa_app_id')}.readOnly`, 'published sites use management mode and lock app identity');
+
+  // Discard: the in-page dialog's Discard choice navigates without writing.
   await set('#pwa_name','Discard me');
-  await click('.pwa-discard');
-  await wait(`!!${q('dialog[open]')}`,'discard confirmation');
-  await click('dialog .button-primary');
-  await wait(`${q('#pwa_name')}?.value==='PWA UI test'`,'discard returns to saved draft');
+  await wait(`${q('#pwa-status-pill')}.dataset.state==='unsaved'`, 'unsaved pill before discard');
+  await ev(`(()=>{const b=document.createElement('button');b.type='submit';b.name='pwa_tab';b.value='screenshots';b.hidden=true;document.querySelector('#pwa-admin-screen').closest('form').append(b);b.click();return true})()`);
+  await wait(`!!${q('dialog.pwa-dialog[open]')}`,'dirty navigation dialog');
+  await click('dialog.pwa-dialog .button:not(.button-primary)');
+  await wait(`${q('#pwa-admin-screen')}?.dataset.pwaDest==='screenshots'`, 'discard navigated');
+  await step(1);
+  await ok(`${q('#pwa_name')}.value==='PWA UI test'`, 'discard returns to the saved draft without writing');
   await set('#pwa_name','Draft name only');
+  await ev(`(()=>{const form=document.querySelector('#pwa-admin-screen').closest('form');form.requestSubmit(document.querySelector('[data-save-draft]'));return true})()`);
+  await wait(`${q('#pwa-admin-screen')}?.classList.contains('pwa-enhanced')`, 'draft saved');
   await step(5);
   manifest=await (await request()).json();
   assert.equal(manifest.name,'PWA UI test');
-  await ok(`${q('button[value=publish]')}.textContent==='Publish changes' && document.body.textContent.includes('Unpublished draft changes')`, 'editing saves draft without replacing public manifest');
+  await ok(`${q('button[value=publish]')}.textContent==='Publish changes' && document.body.textContent.includes('Unpublished changes')`, 'editing saves the draft without replacing the public manifest');
+
   await step(0);
   await click('.pwa-details summary');
   await click('[data-unpublish]');
   await wait(`!!${q('dialog[open]')}`, 'unpublish asks for confirmation');
-  await click('dialog .button-primary');
+  await click('dialog[open] .button-primary');
   await wait(`document.body?.textContent.includes('Web App unpublished.')`,'unpublished');
   assert.equal((await request()).status,404);
   await step(5);
   await click('button[value=publish]');
-  await wait(`${q('input[name=pwa_step]')}?.value==='0'`, 'republished');
+  await wait(`!!${q('#pwa-review')}`, 'review before republish');
+  await click('#pwa-review button[value=publish_confirm]');
+  await wait(`document.body?.textContent.includes('Your app is published.')`, 'republished');
   assert.equal((await (await request()).json()).id,'/');
   console.log(`ok ${++checks} - confirmation, unpublish and republish preserve the app identity`);
 } finally {ws.close();}

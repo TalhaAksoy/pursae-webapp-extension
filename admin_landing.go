@@ -139,7 +139,7 @@ func (u *adminUI) landing(st studio.State, l studio.Landing, issues []studio.Fie
 		}
 		u.w(`</ul></div>`)
 	}
-	u.para("The landing page is a normal Pursae page that contains the Web App Landing page block or the [pursae_web_app_landing] shortcode. This plugin never adds a public route and never edits the page afterwards. Visitors can read the page without JavaScript; the install action uses the same browser install feature as the rest of the site and never opens by itself.", "Açılış sayfası, Web App Açılış Sayfası bloğunu veya [pursae_web_app_landing] kısa kodunu içeren normal bir Pursae sayfasıdır. Bu eklenti herkese açık bir yol eklemez ve sayfayı sonradan düzenlemez. Ziyaretçiler sayfayı JavaScript olmadan okuyabilir; yükleme düğmesi sitenin geri kalanıyla aynı tarayıcı yükleme özelliğini kullanır ve kendiliğinden açılmaz.")
+	u.para("A normal page on your site. The plugin never adds a route and never edits the page afterwards.", "Sitenizde normal bir sayfa. Eklenti yeni bir yol eklemez ve sayfayı sonradan düzenlemez.")
 
 	u.w(`<div class="pwa-landing-layout"><section class="pwa-landing-controls" aria-label="` + u.say("Landing page settings", "Açılış sayfası ayarları") + `">`)
 	u.w(`<label class="pwa-check-input"><input type="checkbox" id="pwa_landing_enabled" name="landing_enabled" value="1"` + checked(l.Enabled) + `> ` + u.say("Show the landing page", "Açılış sayfasını göster") + `</label>`)
@@ -166,7 +166,7 @@ func (u *adminUI) landing(st studio.State, l studio.Landing, issues []studio.Fie
 	field("landing.full_description", "landing_full_description", u.l("Full description", "Uzun açıklama"), u.l("Optional landing-only long text. Empty uses the published app description. Maximum 2,000 characters.", "İsteğe bağlı, yalnızca açılış sayfasına özel uzun metin. Boşsa yayımlanan uygulama açıklaması kullanılır. En fazla 2.000 karakter."), `<textarea id="pwa_landing_full_description" name="landing_full_description" rows="5" maxlength="2000" aria-describedby="help_landing_full_description">`+esc(l.FullDescription)+`</textarea>`)
 
 	u.w(`<fieldset class="pwa-benefits pwa-landing-benefits"><legend>` + u.say("Feature highlights", "Öne çıkan özellikler") + `</legend>`)
-	u.para("Empty means the Install experience benefits are used, so there is one source for the wording. Fill any row only when the landing page needs different text. Up to four, 80 characters each.", "Boş bırakıldığında Yükleme deneyimi avantajları kullanılır; böylece metnin tek kaynağı olur. Yalnızca açılış sayfası farklı metin gerektiriyorsa doldurun. En fazla dört, her biri 80 karakter.")
+	u.para("Empty uses the install-window benefits. Up to four, 80 characters each.", "Boş bırakılırsa kurulum penceresindeki avantajlar kullanılır. En fazla dört, her biri 80 karakter.")
 	for i := 1; i <= studio.MaxBenefits; i++ {
 		name := "landing_benefit_" + strconv.Itoa(i)
 		value := ""
@@ -209,7 +209,7 @@ func (u *adminUI) landing(st studio.State, l studio.Landing, issues []studio.Fie
 	field("landing.path", "landing_path", u.l("Landing page URL", "Açılış sayfası adresi"), u.l("The same-site path of the page that contains the block or shortcode, for example /app/. The plugin stores the path only.", "Bloğu veya kısa kodu içeren sayfanın site içi yolu, örneğin /app/. Eklenti yalnızca yolu saklar."), `<input type="text" id="pwa_landing_path" name="landing_path" value="`+esc(l.Path)+`" maxlength="320" aria-describedby="help_landing_path">`)
 	u.w(`</div>`)
 	u.w(`<label class="pwa-check-input"><input type="checkbox" id="pwa_landing_show_qr" name="landing_show_qr" value="1"` + checked(l.ShowQR) + `> ` + u.say("Show a QR code when one has been generated", "Oluşturulmuşsa QR kod göster") + `</label>`)
-	u.w(`<p class="pwa-muted">` + u.say("The QR slot is stored now and renders nothing until the QR generator (a later release) has produced a code.", "QR alanı şimdi saklanır; QR üretici (sonraki sürüm) bir kod üretene kadar hiçbir şey göstermez.") + `</p>`)
+	u.w(`<p class="pwa-muted">` + u.say("The code appears once the QR code is published.", "Kod, QR kod yayımlandığında görünür.") + `</p>`)
 
 	// Page verification (browser-side, core REST with the administrator's own
 	// session) and the optional creation action.

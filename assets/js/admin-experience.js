@@ -77,23 +77,12 @@
       }
     })();
   }
+  // Dirty tracking, the Save/Discard/Stay dialog and the pill live in
+  // assets/js/admin-shell.js. This file keeps the preview, the media picker and
+  // the confirmation dialogs.
   const form=root.closest('form');
   const context=q('input[name=pwa_step]').value;
-  const baseline=JSON.stringify([...new FormData(form)]);
-  let dirty=false, submitted=false;
-  const state=q('.pwa-save-state');
-  const save=q('[data-save-draft]');
-  const discard=q('.pwa-discard');
-  const origin=q('[data-preview-origin]');
-  const initialOrigin=origin?origin.textContent:'';
-  function dirtyState(){
-    dirty=JSON.stringify([...new FormData(form)])!==baseline;
-    root.classList.toggle('pwa-dirty',dirty);
-    if(state)state.textContent=dirty ? t('Unsaved changes · switching tabs saves the draft','Kaydedilmemiş değişiklikler · sekme değiştirmek taslağı kaydeder') : t('Editing saved draft','Kayıtlı taslak düzenleniyor');
-    if(save)save.disabled=!dirty;
-    if(discard)discard.hidden=!dirty;
-    if(origin)origin.textContent=dirty?t('Unsaved draft','Kaydedilmemiş taslak'):initialOrigin;
-  }
+  let submitted=false;
   function confirmation(trigger, title, description, confirm, run, closed=()=>{}){
     const d=document.createElement('dialog');
     const h=document.createElement('h2');h.id='pwa-confirm-title';h.textContent=title;
@@ -107,7 +96,7 @@
     d.addEventListener('close',()=>{closed();d.remove();trigger.focus();},{once:true});
     bar.append(stop,go);d.append(h,p,bar);root.append(d);d.showModal();stop.focus();
   }
-  discard?.addEventListener('click',()=>confirmation(discard,t('Discard unsaved changes?','Kaydedilmemiş değişiklikler geri alınsın mı?'),t('This restores the saved draft on this tab. Any uploaded files remain in Media Library.','Bu sekmede kayıtlı taslak geri yüklenir. Yüklenen dosyalar Medya Kitaplığı’nda kalır.'),t('Discard changes','Değişiklikleri geri al'),()=>{submitted=true;location.assign('/wp-admin/admin?page=pursae-web-app&step='+context);}));
+
   let confirmed=false, confirmationOpen=false;
   form.addEventListener('submit',event=>{
     if(event.defaultPrevented)return;
@@ -121,11 +110,10 @@
     }
     submitted=true;
     // Keep the submitter enabled so the browser includes its name/value.
-    if(state) state.textContent=t('Saving…','Kaydediliyor…');
     if(trigger&&action==='publish')trigger.textContent=t('Publishing…','Yayımlanıyor…');
   });
   window.addEventListener('pageshow',()=>{submitted=false;confirmed=false;});
-  window.addEventListener('beforeunload',event=>{if(dirty&&!submitted){event.preventDefault();event.returnValue='';}});
+
 
 
   const preview=q('.pwa-preview-device');
@@ -209,17 +197,18 @@
   for(const shortcut of root.querySelectorAll('.pwa-shortcut')){
     shortcut.hidden=shortcut.dataset.empty==='true';
     const clear=q('.pwa-shortcut-clear',shortcut);clear.hidden=false;
-    clear.addEventListener('click',()=>{for(const input of shortcut.querySelectorAll('input'))input.value='';shortcut.hidden=true;shortcut.open=false;const add=q('.pwa-shortcut-add');add.hidden=false;add.focus();dirtyState();});
+    clear.addEventListener('click',()=>{for(const input of shortcut.querySelectorAll('input'))input.value='';shortcut.hidden=true;shortcut.open=false;const add=q('.pwa-shortcut-add');add.hidden=false;add.focus();root.dispatchEvent(new Event('pwa:dirty'));});
   }
   const addShortcut=q('.pwa-shortcut-add');
   if(addShortcut){
     addShortcut.hidden=!q('.pwa-shortcut[hidden]');
     addShortcut.addEventListener('click',()=>{const row=q('.pwa-shortcut[hidden]');if(row){row.hidden=false;row.open=true;q('input',row).focus();addShortcut.hidden=!q('.pwa-shortcut[hidden]');}});
   }
-  root.addEventListener('pwa:media',()=>{dirtyState();paintMedia();});
+  root.addEventListener('pwa:media',()=>{paintMedia();});
+  root.addEventListener('pwa:dirty',()=>paint());
   root.addEventListener('input',event=>{
-    dirtyState();paint();
+    paint();
     if(event.target.closest('.pwa-media-card')&&context==='3'){paintMedia();}
   });
-  paint();photos();dirtyState();
+  paint();photos();
 })();

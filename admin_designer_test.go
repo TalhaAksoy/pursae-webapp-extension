@@ -112,19 +112,16 @@ func TestDesignerTabRendersControlsAndPayload(t *testing.T) {
 			t.Fatalf("designer tab is missing %q", want)
 		}
 	}
-	// Phase 7: three primary destinations and the active group's secondary nav;
-	// the created tab reports itself as current.
-	if got := strings.Count(markup, `class="pwa-group"`); got != 3 {
-		t.Fatalf("%d group buttons, want 3", got)
+	// RC.5: five destinations, the Installation destination is current and the
+	// designer renders as the "Custom installation window" panel inside it.
+	if got := strings.Count(markup, `class="pwa-destination"`); got != len(destinations) {
+		t.Fatalf("%d destination buttons, want %d", got, len(destinations))
 	}
-	if got := strings.Count(markup, `class="pwa-tab"`); got != len(adminGroups[groupForStep(designStep)].Steps) {
-		t.Fatalf("%d section buttons, want %d", got, len(adminGroups[groupForStep(designStep)].Steps))
+	if !strings.Contains(markup, `class="pwa-destination" aria-current="page">Installation`) {
+		t.Fatal("the Installation destination is not marked current")
 	}
-	if !strings.Contains(markup, `aria-current="page">Install experience`) {
-		t.Fatal("designer tab is not marked current")
-	}
-	if !strings.Contains(markup, `class="pwa-group" aria-current="page"`) {
-		t.Fatal("the Promote group is not marked current")
+	if !strings.Contains(markup, `id="panel-experience"`) {
+		t.Fatal("the designer panel is missing its anchor")
 	}
 	// The shared app preview aside belongs to the other tabs; the designer has
 	// its own preview surface.

@@ -137,7 +137,7 @@ func (u *adminUI) promotion(st studio.State, p studio.Promotion, issues []studio
 	}
 
 	u.w(`<label class="pwa-check-input"><input type="checkbox" id="pwa_promotion_enabled" name="promotion_enabled" value="1"` + checked(p.Enabled) + `> ` + u.say("Show a small install invitation to visitors", "Ziyaretçilere küçük bir yükleme daveti göster") + `</label>`)
-	u.para("Off by default. When on, visitors see one small, dismissible line or card that says the site can be installed. It never opens the browser's install prompt by itself: the prompt only runs after the visitor clicks the install button in the invitation. Nothing is measured, no cookies are set and the invitation never contacts another server.", "Varsayılan olarak kapalıdır. Açıksa ziyaretçiler sitenin yüklenebileceğini söyleyen tek bir küçük, kapatılabilir satır veya kart görür. Tarayıcının yükleme istemini kendiliğinden açmaz: istem yalnızca ziyaretçi davetteki yükleme düğmesine tıkladığında çalışır. Hiçbir ölçüm yapılmaz, çerez kullanılmaz ve davet başka bir sunucuya bağlanmaz.")
+	u.para("Off by default. Visitors see one small invitation; the browser prompt only runs after they click Install.", "Varsayılan olarak kapalı. Ziyaretçiler tek bir küçük davet görür; tarayıcı istemi yalnızca Yükle’ye tıkladıklarında çalışır.")
 
 	u.w(`<fieldset class="pwa-template-picker"><legend>` + u.say("Placement", "Yerleşim") + `</legend>`)
 	for _, opt := range []struct{ value, en, tr, detail string }{

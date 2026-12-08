@@ -5,9 +5,8 @@
 // PURSAE_DEV_UNSIGNED=1). Chromium is driven through Playwright.
 //
 // What this file proves:
-//   * every admin section (Dashboard, Identity, Branding, Screenshots,
-//     Installation, Install experience, Screenshot designer, Landing page,
-//     QR code, Install promotion, Publish) is captured at 1440 and 390px;
+//   * every admin section (the eleven rc.4 sections, now panels inside the five
+//     RC.5 destinations) is captured at 1440 and 390px;
 //   * Dashboard and one section per group are captured at 1920, 1440, 1280,
 //     1024, 768, 390 and 320px;
 //   * no capture has horizontal overflow (document or screen) and no element
@@ -173,11 +172,22 @@ async function purge(page) {
 }
 
 async function publish(page) {
-  await adminStep(page, 5);
+  // RC.5: the action bar's Publish opens the review sheet; only its confirm
+  // button writes. The first-run stage 3 publishes directly.
+  await adminStep(page, 0);
+  const setup = await page.locator('#pwa-publish').count();
+  if (setup) {
+    await page.goto(base + admin + '&setup=3', { waitUntil: 'load' });
+    await page.waitForSelector('#pwa-publish');
+  }
   const button = page.locator('button[name="pwa_action"][value="publish"]').first();
   if (!(await button.count())) return;
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), button.click()]);
   await page.waitForSelector(ADMIN_HTML);
+  if (await page.locator('#pwa-review').count()) {
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#pwa-review button[value="publish_confirm"]')]);
+    await page.waitForSelector(ADMIN_HTML);
+  }
   await page.waitForTimeout(400);
   await purge(page);
 }
@@ -267,10 +277,13 @@ try {
   await page.click('button[name="pwa_action"][value="save"]');
   await nav;
   await adminStep(page, 5);
-  await page.waitForSelector('.pwa-alert.pwa-error');
+  // The blocking errors are listed in the review sheet (the rc.4 Publish panel
+  // that used to show them is now the Overview).
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('button[name="pwa_action"][value="publish"]')]);
+  await page.waitForSelector('#pwa-review .pwa-alert.pwa-error');
   await page.evaluate(() => document.fonts?.ready).catch(() => {});
   await capture(page, 'validation-error-publish-1440');
-  assert.match(await page.locator('.pwa-alert.pwa-error').first().innerText(), /attention|valid/i);
+  assert.match(await page.locator('#pwa-review .pwa-alert.pwa-error').first().innerText(), /attention|valid/i);
   await adminStep(page, 1);
   await page.fill('#pwa_name', originalName);
   const restore = page.waitForNavigation({ waitUntil: 'load', timeout: 15000 }).catch(() => null);

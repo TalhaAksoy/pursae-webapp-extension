@@ -102,14 +102,14 @@ func TestScreenshotDesignerTabRendersShellAndPayload(t *testing.T) {
 			t.Fatalf("screenshot designer tab is missing %q", want)
 		}
 	}
-	if got := strings.Count(markup, `class="pwa-group"`); got != 3 {
-		t.Fatalf("%d group buttons, want 3", got)
+	if got := strings.Count(markup, `class="pwa-destination"`); got != len(destinations) {
+		t.Fatalf("%d destination buttons, want %d", got, len(destinations))
 	}
-	if got := strings.Count(markup, `class="pwa-tab"`); got != len(adminGroups[groupForStep(shotsStep)].Steps) {
-		t.Fatalf("%d section buttons, want %d", got, len(adminGroups[groupForStep(shotsStep)].Steps))
+	if !strings.Contains(markup, `class="pwa-destination" aria-current="page">Screenshots`) {
+		t.Fatal("the Screenshots destination is not marked current")
 	}
-	if !strings.Contains(markup, `aria-current="page">Screenshot designer`) {
-		t.Fatal("screenshot designer tab is not marked current")
+	if !strings.Contains(markup, `id="panel-designer"`) {
+		t.Fatal("the screenshot designer panel is missing its anchor")
 	}
 	payload := shotPayload(t, markup)
 	if len(payload.Presets) != 5 || payload.Presets[0].W != 720 || payload.Presets[3].Group != "desktop" {

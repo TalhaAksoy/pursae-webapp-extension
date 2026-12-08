@@ -59,12 +59,12 @@ func TestRedesignKeepsModesAndEscapesDraft(t *testing.T) {
 	l := func(en, tr string) string { return en }
 	c := defaults()
 	c.Name = `<script>alert(1)</script>`
-	first := renderAdmin(config.State{Draft: c}, 1, nil, false, false, l)
-	if strings.Contains(first, "<script>alert(1)</script>") || !strings.Contains(first, "First-time setup") || !strings.Contains(first, `<details class="pwa-details"><summary>Advanced settings`) {
+	first := renderAdmin(config.State{Draft: c}, 0, nil, false, false, l)
+	if strings.Contains(first, "<script>alert(1)</script>") || !strings.Contains(first, "First-time setup") || !strings.Contains(first, `<details class="pwa-details"><summary>Advanced<`) {
 		t.Fatal("setup safety or workflow")
 	}
 	managed := renderAdmin(config.State{Draft: c, Identity: "/"}, 1, nil, false, false, l)
-	if strings.Contains(managed, "First-time setup") || !strings.Contains(managed, "Discard changes") || !strings.Contains(managed, `maxlength="512" readonly`) {
+	if strings.Contains(managed, "First-time setup") || !strings.Contains(managed, `data-save-draft`) || !strings.Contains(managed, `maxlength="512" readonly`) {
 		t.Fatal("editing workflow or stable identity")
 	}
 }
@@ -137,7 +137,7 @@ func TestLiveCheckPanelAndButtonHaveDistinctIDs(t *testing.T) {
 	if got := strings.Count(markup, `id="pwa-live-check-panel"`); got != 1 {
 		t.Fatalf("%d elements use id=pwa-live-check-panel, want 1", got)
 	}
-	if !strings.Contains(markup, `href="#pwa-live-check-panel"`) {
-		t.Fatal("the Publish sub-nav does not link to the live-check panel")
+	if !strings.Contains(markup, `aria-controls="pwa-live-check-panel"`) {
+		t.Fatal("the readiness check does not target the live-check panel")
 	}
 }

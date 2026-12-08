@@ -149,7 +149,7 @@ func (u *adminUI) qr(st studio.State, q studio.QR, issues []studio.FieldError, s
 		}
 		u.w(`</ul></div>`)
 	}
-	u.para("The QR code opens your app in a browser. It is generated on this server when you publish — never by a third-party service and never while a visitor is on the page — and it encodes the absolute address (website address plus the stored path), so moving the site to another address needs a new publish. The landing page shows the same code when its QR option is on.", "QR kod uygulamanızı tarayıcıda açar. Bir üçüncü taraf hizmet tarafından değil, siz yayımladığınızda bu sunucuda oluşturulur ve ziyaretçi sayfadayken asla oluşturulmaz; tam adresi (site adresi ve kayıtlı yol) kodlar, bu yüzden siteyi başka bir adrese taşımak yeni bir yayımlama gerektirir. Açılış sayfası, QR seçeneği açıksa aynı kodu gösterir.")
+	u.para("Generated on your server when you publish, and it encodes your site address plus the chosen page.", "Siz yayımladığınızda sunucunuzda oluşturulur ve site adresinizle seçtiğiniz sayfayı kodlar.")
 
 	u.w(`<div class="pwa-qr-layout"><section class="pwa-qr-controls" aria-label="` + u.say("QR code settings", "QR kod ayarları") + `">`)
 	u.w(`<label class="pwa-check-input"><input type="checkbox" id="pwa_qr_enabled" name="qr_enabled" value="1"` + checked(q.Enabled) + `> ` + u.say("Show a QR code", "QR kod göster") + `</label>`)
@@ -171,7 +171,7 @@ func (u *adminUI) qr(st studio.State, q studio.QR, issues []studio.FieldError, s
 			u.w(`<p>` + u.say("No landing page is enabled, so this code will encode the website home instead.", "Açılış sayfası açık olmadığı için bu kod bunun yerine web sitesi ana sayfasını kodlayacak.") + `</p>`)
 		} else if target, err := qrAbsoluteURL(u.site, candidate.Landing.Path); err == nil && target != "" {
 			u.w(`<p>` + u.say("This code opens ", "Bu kod şu adresi açar: ") + `<code>` + esc(target) + `</code>. ` + u.say("Whether that page exists, is published and really contains the landing component can only be checked in your browser: the Publish tab's live check follows the address and requires a normal response with the landing component, and it blocks publishing while that fails. The server checks the path only.", "O sayfanın var olup yayımlandığı ve açılış bileşenini gerçekten içerdiği yalnızca tarayıcınızda kontrol edilebilir: Yayımla sekmesindeki canlı kontrol adresi izler ve açılış bileşeniyle birlikte normal bir yanıt ister; bu sağlanmazsa yayımlamayı engeller. Sunucu yalnızca yolu kontrol eder.") + `</p>`)
-			u.w(`<div class="pwa-toolbar">` + tabButton(5, u.l("Verify the landing page", "Açılış sayfasını doğrula")) + `</div>`)
+			u.w(`<div class="pwa-toolbar">` + controlButton("pwa_tab", "overview", u.l("Verify the landing page", "Açılış sayfasını doğrula"), "button", "") + `</div>`)
 		}
 		u.w(`</div>`)
 	}
