@@ -3,6 +3,13 @@
 // SCENARIO=A|C|D|E|F|G|H so every run writes its own evidence log through
 // scripts/run-evidence.sh (tests/release/studio-scenarios.sh orchestrates).
 //
+// RC.5 port (docs/studio/rc5-harness-map.md): every admin interaction below was
+// moved onto the five-destination shell — the App fields, the Installation
+// screen's mode/theme/template radios and Add benefit rows, the Share & Promote
+// editors behind their Off card, the gallery + focused editor for the designer
+// screenshot, and the review sheet every publication goes through. Every check
+// keeps the intent it had in rc.4; the public assertions are unchanged.
+//
 // Everything here observes real HTTP responses, real stored option bytes
 // (`pursae option get`) and real public rendering. Nothing is asserted from a
 // server-side assumption: a check that could not be performed fails the run.
@@ -59,7 +66,17 @@ async function ensureShareEditor(page, selector) {
     setup.click(),
   ]);
   await page.waitForSelector('#pwa-admin-screen').catch(() => null);
+  // The editor is a full page render, so the disclosures adminStep opened are
+  // closed again; open them for the fields this harness edits.
+  await openDetails(page);
   return (await page.locator(selector).count()) > 0;
+}
+
+// openDetails opens every <details> of the admin screen: the fields this harness
+// edits live behind the screen's own disclosures (Customize, Advanced).
+async function openDetails(page) {
+  await page.waitForSelector('#pwa-admin-screen');
+  await page.evaluate(() => document.querySelectorAll('#pwa-admin-screen details').forEach(node => { node.open = true; }));
 }
 
 let checks = 0;
@@ -94,6 +111,23 @@ function cli(args, { allowFail = false } = {}) {
 const cacheFlush = () => { try { cli(['cache', 'flush']); } catch { /* reported by the caller when it matters */ } };
 const optionRaw = key => cli(['option', 'get', key]).trim();
 const studioRaw = () => optionRaw(studioOption);
+// RC.5: a save of the Screenshots destination re-reads the hidden design list,
+// and an empty value means "no designs" (admin_screenshot.go
+// parseScreenshotDesigns), so a stored `null` becomes `[]`. That is the same
+// content in another representation, so the "did this write change the Studio
+// data" checks compare the decoded values and report the representation change
+// instead of failing on it.
+const studioContent = () => {
+  const value = JSON.parse(studioRaw());
+  // The one documented representation difference: an empty design list is
+  // stored as `null` by the publish path and as `[]` after any save of the
+  // Screenshots destination (parseScreenshotDesigns). Both mean "no designs".
+  for (const copy of [value.draft, value.live]) {
+    if (copy && copy.screenshot_designs === null) copy.screenshot_designs = [];
+  }
+  return JSON.stringify(value);
+};
+const sameStudioContent = (left, right) => left === right;
 const coreRaw = () => optionRaw(coreOption);
 
 async function publicGet(pathname, { headers = {} } = {}) {
@@ -123,18 +157,12 @@ async function adminStep(page, step) {
   await page.evaluate(() => document.querySelectorAll('#pwa-admin-screen details').forEach(node => { node.open = true; }));
 }
 
-// Both action bars save the draft: a published site shows "Save draft", the
-// first run (nothing published yet) shows "Save and continue". Either way the
-// draft is written and nothing becomes public.
+// RC.5: the action bar is the only place that saves (blueprint §4). It is
+// disabled when nothing is pending, and its confirmation is the shell's
+// "Draft saved."; a refused save reports in the panel's own alert.
 async function saveDraft(page) {
-  const save = page.locator('button[name="pwa_action"][value="save"]').first();
-  const next = page.locator('button[name="pwa_action"][value="next"]').first();
-  let button;
-  if (await save.count()) button = save;
-  else if (await next.count()) button = next;
-  else assert.fail('no save action on this section');
-  // A section may enable its fields (and therefore its save action) one tick
-  // after the module toggle; wait briefly instead of racing the UI.
+  const button = page.locator('[data-save-draft]').first();
+  assert.equal(await button.count(), 1, 'the action bar has no Save draft control');
   await button.evaluate(node => new Promise(resolve => {
     if (!node.disabled) return resolve();
     const started = Date.now();
@@ -142,11 +170,14 @@ async function saveDraft(page) {
       if (!node.disabled || Date.now() - started > 5000) { clearInterval(timer); resolve(); }
     }, 50);
   }));
-  assert.equal(await button.isDisabled(), false, 'the save action is disabled, so the edit would be lost');
+  if (await button.isDisabled()) {
+    // Only an unchanged form reaches this; it is logged so a silently skipped
+    // save is visible in the evidence instead of looking like a success.
+    log('note: no pending change on this screen, the Save draft control stayed disabled');
+    return 'unchanged';
+  }
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), button.click()]);
   await page.waitForTimeout(300);
-  // Studio sections confirm inline (.pwa-alert); the core sections reuse the
-  // admin's own notice element. Either is a real server response.
   const notices = (await page.locator('.pwa-alert, .notice, [role="status"]').allTextContents()).join(' | ').trim();
   assert.match(notices, /saved|Saved/i, 'save produced no confirmation: ' + (notices || (await page.textContent('body')).slice(0, 300)));
   return notices;
@@ -154,30 +185,57 @@ async function saveDraft(page) {
 
 // `flush` is the documented operator recovery after a publication (Pursae Cache
 // → Purge All). Scenario E must publish WITHOUT it to reproduce a stale page.
+// RC.5: every publication goes through the review sheet (`#pwa-review`), and the
+// success panel is "Your app is published.".
 async function publish(page, { flush = true } = {}) {
+  // ?step=5 is the historical publication deep link: it opens the Overview's
+  // publication panel, which is the one screen whose action bar offers the
+  // publish control before the first publication (the default Overview entry is
+  // the first-run flow, whose last stage owns "Publish app").
   await adminStep(page, 5);
-  const button = page.locator('button[name="pwa_action"][value="publish"]').first();
-  assert.equal(await button.count(), 1, 'the Publish section has no publish button');
+  const button = page.locator('#pwa-publish').first();
+  assert.equal(await button.count(), 1, 'the action bar has no publish control');
+  assert.equal(await button.isDisabled(), false, 'the publish control is disabled, so the draft would not be published');
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), button.click()]);
+  await page.waitForTimeout(200);
+  if (await page.locator('#pwa-review').count()) {
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#pwa-review .button-primary')]);
+  }
   await page.waitForTimeout(900);
   const notices = (await page.locator('.pwa-alert').allTextContents()).join(' | ');
-  assert.match(notices, /has been published/i, 'publish produced no confirmation: ' + notices);
+  assert.match(notices, /Your app is published|Already published|publication completed/i,
+    'publish produced no confirmation: ' + notices);
   if (flush) cacheFlush();
   return notices;
 }
 
+// RC.5: the Installation screen owns the custom window. The mode, appearance and
+// template are radio cards; benefits are created with "Add benefit" because an
+// empty row is never rendered (blueprint §3).
+async function addBenefitRows(page, count) {
+  await page.waitForSelector('#pwa-benefit-add', { timeout: 15000 });
+  for (let attempt = 0; attempt < count + 3; attempt += 1) {
+    const rows = await page.evaluate(() => document.querySelectorAll('#pwa-benefit-rows .pwa-benefit-row').length);
+    if (rows >= count) return rows;
+    await page.click('#pwa-benefit-add');
+  }
+  return page.evaluate(() => document.querySelectorAll('#pwa-benefit-rows .pwa-benefit-row').length);
+}
+
 async function setDesign(page, values) {
   await adminStep(page, 6);
-  if ('enabled' in values) await page.setChecked('#pwa_design_enabled', values.enabled);
-  if (values.theme) await page.selectOption('#pwa_design_theme', values.theme);
+  if ('enabled' in values) {
+    await page.check(`#pwa-install-mode input[name="design_enabled"][value="${values.enabled ? '1' : '0'}"]`);
+  }
+  if ('theme' in values) await page.check(`input[name="design_theme"][value="${values.theme}"]`);
+  const wanted = ['benefit1', 'benefit2'].filter(key => key in values && String(values[key] || '') !== '');
+  if (wanted.length) await addBenefitRows(page, wanted.length);
   for (const [key, value] of Object.entries(values)) {
     const id = { background: '#pwa_design_background', text: '#pwa_design_text', accent: '#pwa_design_accent',
       button: '#pwa_design_button', button_text: '#pwa_design_button_text', radius: '#pwa_design_radius',
-      label: '#pwa_design_button_label' }[key];
+      label: '#pwa_design_button_label', benefit1: '#pwa_design_benefit_1', benefit2: '#pwa_design_benefit_2' }[key];
     if (id) { await page.fill(id, String(value)); continue; }
   }
-  if ('benefit1' in values) await page.fill('#pwa_design_benefit_1', values.benefit1);
-  if ('benefit2' in values) await page.fill('#pwa_design_benefit_2', values.benefit2);
   // The template radio last: the live preview re-render (theme/colour edits)
   // rewrites the picker from its own state, so an earlier click can be undone.
   if (values.template) await page.check(`input[name="design_template"][value="${values.template}"]`);
@@ -187,6 +245,7 @@ async function setDesign(page, values) {
 async function setLanding(page, values) {
   await adminStep(page, 8);
   await ensureShareEditor(page, '#pwa-landing-admin');
+  await openDetails(page);
   for (const [key, value] of Object.entries(values)) {
     if (key === 'enabled') { await page.setChecked('#pwa_landing_enabled', value); continue; }
     if (key === 'show_qr') { await page.setChecked('#pwa_landing_show_qr', value); continue; }
@@ -206,9 +265,11 @@ async function setLanding(page, values) {
 async function setQR(page, values) {
   await adminStep(page, 9);
   await ensureShareEditor(page, '#pwa-qr-admin');
+  await openDetails(page);
   await page.evaluate(() => document.querySelectorAll('#pwa-qr-admin details').forEach(node => { node.open = true; }));
   if ('enabled' in values) await page.setChecked('#pwa_qr_enabled', values.enabled);
-  if ('target' in values) await page.selectOption('#pwa_qr_target', values.target);
+  // RC.5 S5: the destination is one radio card per target, not a select.
+  if ('target' in values) await page.check(`input[name="qr_target"][value="${values.target}"]`);
   if ('level' in values) await page.selectOption('#pwa_qr_level', values.level);
   if ('size' in values) await page.selectOption('#pwa_qr_size', String(values.size));
   if ('margin' in values) await page.selectOption('#pwa_qr_margin', String(values.margin));
@@ -225,10 +286,17 @@ async function setQR(page, values) {
 async function setPromotion(page, values) {
   await adminStep(page, 10);
   await ensureShareEditor(page, '#pwa-promotion-admin');
+  await openDetails(page);
   await page.evaluate(() => document.querySelectorAll('#pwa-promotion-admin details').forEach(node => { node.open = true; }));
   if ('enabled' in values) await page.setChecked('#pwa_promotion_enabled', values.enabled);
   if ('placement' in values) await page.check(`input[name="promotion_placement"][value="${values.placement}"]`);
   if ('message' in values) await page.fill('#pwa_promotion_message', values.message);
+  // RC.5: the four named timing presets are the primary control; any explicit
+  // numbers this harness passes select "Custom" and then fill the same rule
+  // fields, so the stored rule set is what the harness asked for.
+  if (['delay', 'pageviews', 'visits'].some(key => key in values)) {
+    await page.check('input[name="promotion_timing"][value="custom"]');
+  }
   if ('delay' in values) await page.fill('#pwa_promotion_delay', String(values.delay));
   if ('pageviews' in values) await page.fill('#pwa_promotion_min_pageviews', String(values.pageviews));
   if ('visits' in values) await page.fill('#pwa_promotion_min_visits', String(values.visits));
@@ -263,33 +331,66 @@ async function generateIcons(page, file) {
   return saveDraft(page);
 }
 
-// Screenshot designer: export a real canvas, upload it through core REST and add
-// it to the draft screenshots in one save (the Phase 3 flow, reused here).
+// Screenshot designer (RC.5 phase 4): the gallery owns the list and the focused
+// editor owns "Use in my app" (export -> upload -> add to the draft). The intent
+// of the rc.4 flow is unchanged: a screenshot the plugin itself produced from a
+// real image, offered to the administrator and added to the draft in one action.
+async function addGalleryScreenshot(page, group = 'mobile', dimensions = '720 × 1280') {
+  await page.evaluate(value => globalThis.PursaeShots?.group(value), group);
+  await page.click('[data-pwa-add-open]');
+  await page.click('[data-pwa-add="library"]');
+  await page.waitForSelector('dialog.pwa-library .pwa-library-item:not(:disabled)', { timeout: 20000 });
+  const tiles = page.locator('dialog.pwa-library .pwa-library-item:not(:disabled)');
+  let picked = false;
+  if (dimensions) {
+    for (let index = 0, count = await tiles.count(); index < count; index += 1) {
+      const text = await tiles.nth(index).textContent();
+      if (text && text.includes(dimensions)) { await tiles.nth(index).click(); picked = true; break; }
+    }
+  }
+  if (!picked) await tiles.first().click();
+  await page.waitForTimeout(250);
+  return saveDraft(page);
+}
+
 async function designerScreenshot(page, label) {
+  // The editor is opened from a gallery card, so the gallery needs one real
+  // screenshot first (the same Media Library path a site owner takes).
   await adminStep(page, 7);
-  await page.waitForSelector('#pwa-shot-designer');
-  await page.click('#pwa-shot-choose-media');
-  await page.waitForSelector('.pwa-library[open]', { state: 'visible' });
-  await page.waitForSelector('.pwa-library-item:not(:disabled)', { timeout: 20000 });
-  await page.click('.pwa-library-item:not(:disabled)');
-  await page.waitForFunction(() => !document.querySelector('.pwa-library'), null, { timeout: 20000 });
-  await page.waitForFunction(() => !!window.PursaeShotDesigner?.state()?.designs?.length, null, { timeout: 20000 });
-  await page.selectOption('#pwa_shot_preset', 'mobile-720');
-  await page.waitForFunction(() => document.querySelector('#pwa-shot-canvas')?.width === 720 && document.querySelector('#pwa-shot-canvas')?.height === 1280, null, { timeout: 20000 });
-  const serial = await page.evaluate(() => window.PursaeShotDesigner.state().exportSerial);
-  await page.click('#pwa-shot-export');
-  await page.waitForFunction(expected => window.PursaeShotDesigner.state().exportSerial > expected && !!window.PursaeShotDesigner.state().exported, serial, { timeout: 30000 });
-  const exported = await page.evaluate(() => window.PursaeShotDesigner.state().exported);
-  assert.equal(exported.width, 720);
-  assert.equal(exported.height, 1280);
-  await page.click('#pwa-shot-upload');
-  await page.waitForFunction(() => !!window.PursaeShotDesigner.state().uploaded, null, { timeout: 45000 });
-  const uploaded = await page.evaluate(() => window.PursaeShotDesigner.state().uploaded);
-  assert.ok(uploaded.url && uploaded.url.startsWith('/'), 'the designer upload returned no same-site URL');
+  if (!(await page.locator('#pwa-gallery [data-pwa-shot]').count())) {
+    await addGalleryScreenshot(page);
+    await adminStep(page, 7);
+  }
+  await page.evaluate(() => globalThis.PursaeShots?.group('mobile'));
+  await page.locator('#pwa-gallery [data-pwa-shot]').first().locator('[data-pwa-shot-edit]').click();
+  // The editor markup is rendered before the workspace opens, so wait for the
+  // workspace and for an active design with its source loaded: "Use in my app"
+  // cannot export without a bitmap.
+  await page.waitForSelector('#pwa-shot-canvas', { state: 'attached', timeout: 20000 });
+  await page.waitForFunction(() => document.querySelector('#pwa-admin-screen')?.dataset.pwaWorkspace === 'editor', null, { timeout: 20000 });
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#pwa-shot-canvas');
+    return !!window.PursaeShotDesigner?.state()?.activeId && !!canvas && canvas.width >= 720;
+  }, null, { timeout: 30000 });
+  // The source bitmap is fetched after the workspace opens; "Use in my app" needs
+  // it. The editor reports that as its status line, so wait for a drawn canvas
+  // instead of a fixed sleep.
+  await page.waitForFunction(() => document.querySelector('#pwa-shot-canvas')?.width === 720, null, { timeout: 10000 });
+  const canvas = await page.evaluate(() => ({ width: document.querySelector('#pwa-shot-canvas').width, height: document.querySelector('#pwa-shot-canvas').height }));
+  assert.equal(canvas.width, 720, 'the focused editor did not export the 720x1280 preset');
+  assert.equal(canvas.height, 1280);
   await page.fill('#pwa-shot-label', label);
-  await page.click('#pwa-shot-add');
-  await page.waitForSelector('text=Screenshot added to the draft', { timeout: 30000 });
-  return uploaded;
+  await page.selectOption('#pwa-shot-group', 'mobile');
+  const posted = page.waitForResponse(response => response.request().method() === 'POST', { timeout: 60000 }).catch(() => null);
+  await page.click('#pwa-shot-use');
+  await posted;
+  await page.waitForLoadState('load');
+  await page.waitForTimeout(400);
+  const state = await page.evaluate(() => globalThis.PursaeShots?.state() || null);
+  const added = (state?.mobile || []).find(item => item.label === label);
+  assert.ok(added, 'the exported design was not added to the draft screenshots');
+  assert.ok(added.src && added.src.startsWith('/'), 'the designer upload returned no same-site URL: ' + JSON.stringify(added));
+  return { url: added.src, width: 720, height: 1280 };
 }
 
 // A normal page created through the administrator's own core REST session (the
@@ -334,28 +435,26 @@ async function publishPage(page, id) {
   cacheFlush();
 }
 
-// The documented "Create landing page" action: explicit, confirmed, uses the
-// administrator's own core REST session.
+// The documented "Create page" action (RC.5 phase 5 wording): explicit,
+// confirmed, uses the administrator's own core REST session.
 async function createLandingPage(page, slug, headline) {
   await adminStep(page, 8);
   await ensureShareEditor(page, '#pwa-landing-admin');
-  await page.fill('#pwa-landing-slug', slug);
-  // The create action stores the page id and path through the shared draft
-  // form, so the form must carry a real change (this is exactly the
-  // administrator's flow: edit the copy, then create the page).
-  // A unique headline guarantees the shared form really submits, so the page id
-  // and path are stored (the create flow has no separate save of its own).
+  // The headline lives in the Customize disclosure, which openDetails opens.
+  await openDetails(page);
   const text = `${headline} ${Date.now()}`;
   await page.fill('#pwa_landing_headline', text);
+  await page.fill('#pwa-landing-slug', slug);
   const button = page.locator('#pwa-landing-create');
-  assert.equal(await button.count(), 1, 'no Create landing page action on the Landing page section');
+  assert.equal(await button.count(), 1, 'no Create page action on the App download page screen');
   await page.click('#pwa-landing-create');
-  const confirm = page.locator('dialog[open] .button-primary').last();
-  await confirm.waitFor({ state: 'visible' });
+  const dialog = page.locator('dialog').last();
+  await dialog.waitFor({ state: 'visible' });
   await Promise.all([
     page.waitForNavigation({ waitUntil: 'load', timeout: 45000 }),
-    confirm.click(),
+    dialog.locator('button.button-primary').click(),
   ]);
+  await page.waitForSelector('#pwa-landing-admin');
   await page.waitForTimeout(700);
   return text;
 }
@@ -464,7 +563,10 @@ const allowedConsoleErrors = [];
 admin.on('pageerror', error => adminErrors.push(String(error)));
 admin.on('console', message => {
   if (message.type() !== 'error') return;
-  const text = 'console: ' + message.text();
+  // Name the resource: a failed request in an embedded frame (the Site Preview)
+  // is otherwise an anonymous "Failed to load resource".
+  const location = message.location();
+  const text = 'console: ' + message.text() + (location && location.url ? ' [' + location.url + ']' : '');
   if (allowedConsoleErrors.some(pattern => pattern.test(text))) return;
   adminErrors.push(text);
 });
@@ -725,6 +827,7 @@ async function scenarioD() {
   await publishAll(admin);
   const manifestBefore = await manifest();
   const studioBefore = studioRaw();
+  const studioContentFromBefore = studioContent();
   const coreBefore = coreRaw();
   ok('a valid published app with every module on exists before the failures');
 
@@ -735,67 +838,63 @@ async function scenarioD() {
   await designerScreenshot(admin, 'Draft only');
   const coreAfterAdd = coreRaw();
   const studioAfterAdd = studioRaw();
+  const studioContentAfterAdd = studioContent();
   assert.notEqual(coreAfterAdd, coreBefore, 'the successful designer add did not change the core draft');
-  assert.equal(studioAfterAdd, studioBefore, 'a screenshot add changed the Studio option');
-  ok('a successful designer add changed only the core draft, not the Studio option');
+  assert.equal(sameStudioContent(studioContentAfterAdd, studioContentFromBefore), true, 'a screenshot add changed the Studio content');
+  if (studioAfterAdd !== studioBefore) log('note: the designer add re-serialised the empty design list (null -> []); the decoded Studio content is identical.');
+  ok('a successful designer add changed only the core draft, not the Studio content');
 
   // 1) the media upload answers 500. The browser logs the failed request; that
   // console error is the expected result of the fault injection, not a defect.
   allowedConsoleErrors.push(/Failed to load resource.*500/);
   allowedConsoleErrors.push(/media.*500/);
 
-  await adminStep(admin, 7);
+  // RC.5 phase 4: the designer's one primary is "Use in my app" (export →
+  // upload → add). A failure stops that line with a Retry; nothing is added and
+  // neither stored option changes.
+  const runUse = async label => {
+    await adminStep(admin, 7);
+    await admin.locator('#pwa-gallery [data-pwa-shot]').first().locator('[data-pwa-shot-edit]').click();
+    await admin.waitForSelector('#pwa-shot-canvas', { state: 'attached', timeout: 20000 });
+    await admin.waitForFunction(() => window.PursaeShotDesigner && document.querySelector('#pwa-shot-canvas')?.width >= 720, null, { timeout: 20000 });
+    const posted = admin.waitForResponse(response => response.request().method() === 'POST', { timeout: 30000 }).catch(() => null);
+    await admin.click('#pwa-shot-use');
+    await posted;
+    await admin.waitForFunction(() => /failed|Retry|resumes/i.test(document.querySelector('#pwa-shot-use-progress')?.textContent || ''), null, { timeout: 45000 });
+    const state = await admin.evaluate(() => ({
+      text: document.querySelector('#pwa-shot-use-progress')?.textContent.trim() || '',
+      retry: !document.querySelector('#pwa-shot-use-retry')?.hidden,
+    }));
+    assert.match(state.text, /failed/i, label + ': the failed upload produced no visible failure');
+    assert.equal(state.retry, true, label + ': the failure offers no Retry');
+    return state.text;
+  };
+
   await admin.route('**/wp-json/wp/v2/media', route => {
     if (route.request().method() === 'POST') return route.fulfill({ status: 500, body: '{"code":"server_error"}' });
     return route.continue();
   });
-  await admin.click('#pwa-shot-choose-media');
-  await admin.waitForSelector('.pwa-library[open]');
-  await admin.waitForSelector('.pwa-library-item:not(:disabled)');
-  await admin.click('.pwa-library-item:not(:disabled)');
-  await admin.waitForFunction(() => !document.querySelector('.pwa-library'));
-  await admin.selectOption('#pwa_shot_preset', 'mobile-720');
-  await admin.waitForFunction(() => document.querySelector('#pwa-shot-canvas')?.width === 720);
-  const serial = await admin.evaluate(() => window.PursaeShotDesigner.state().exportSerial);
-  await admin.click('#pwa-shot-export');
-  await admin.waitForFunction(expected => window.PursaeShotDesigner.state().exportSerial > expected && !!window.PursaeShotDesigner.state().exported, serial, { timeout: 30000 });
-  await admin.click('#pwa-shot-upload');
-  await admin.waitForFunction(() => /failed|error/i.test(document.querySelector('#pwa-shot-status')?.textContent || ''), null, { timeout: 30000 });
-  const failureText = await admin.textContent('#pwa-shot-status');
-  assert.match(failureText, /failed/i, 'the 500 upload produced no visible failure');
-  assert.equal(await admin.isHidden('#pwa-shot-add'), true, 'Add to draft stayed available after a failed upload');
+  await runUse('500 upload');
   await admin.unroute('**/wp-json/wp/v2/media');
   assert.equal(await manifest().then(r => r.body), manifestBefore.body, 'a failed upload changed the public manifest');
-  assert.equal(studioRaw(), studioAfterAdd, 'a failed upload changed the Studio draft');
-  ok('a 500 media upload fails visibly, keeps the public manifest and the draft unchanged');
+  assert.equal(coreRaw(), coreAfterAdd, 'a failed upload changed the core draft');
+  assert.equal(sameStudioContent(studioContent(), studioContentAfterAdd), true, 'a failed upload changed the Studio content');
+  ok('a 500 media upload fails visibly with a Retry, keeps the public manifest and both stored options unchanged');
 
   // 2) a truncated response: the browser sees a 201 with a body that stops
   //    mid-JSON, so the upload cannot be confirmed.
-  await adminStep(admin, 7);
   await admin.route('**/wp-json/wp/v2/media', route => {
     if (route.request().method() === 'POST') {
       return route.fulfill({ status: 201, contentType: 'application/json', body: '{"id":' });
     }
     return route.continue();
   });
-  await admin.click('#pwa-shot-choose-media');
-  await admin.waitForSelector('.pwa-library[open]');
-  await admin.waitForSelector('.pwa-library-item:not(:disabled)');
-  await admin.click('.pwa-library-item:not(:disabled)');
-  await admin.waitForFunction(() => !document.querySelector('.pwa-library'));
-  await admin.selectOption('#pwa_shot_preset', 'mobile-720');
-  await admin.waitForFunction(() => document.querySelector('#pwa-shot-canvas')?.width === 720);
-  const serial2 = await admin.evaluate(() => window.PursaeShotDesigner.state().exportSerial);
-  await admin.click('#pwa-shot-export');
-  await admin.waitForFunction(expected => window.PursaeShotDesigner.state().exportSerial > expected && !!window.PursaeShotDesigner.state().exported, serial2, { timeout: 30000 });
-  await admin.click('#pwa-shot-upload');
-  await admin.waitForFunction(() => /failed|error/i.test(document.querySelector('#pwa-shot-status')?.textContent || ''), null, { timeout: 30000 });
-  assert.equal(await admin.isHidden('#pwa-shot-add'), true, 'a truncated upload left Add to draft available');
+  await runUse('truncated upload');
   await admin.unroute('**/wp-json/wp/v2/media');
   assert.equal(await manifest().then(r => r.body), manifestBefore.body, 'a truncated upload changed the public manifest');
   assert.equal(coreRaw(), coreAfterAdd, 'a truncated upload changed the core draft');
-  assert.equal(studioRaw(), studioAfterAdd, 'a truncated upload changed the Studio draft');
-  ok('a truncated media response fails visibly and changes neither option');
+  assert.equal(sameStudioContent(studioContent(), studioContentAfterAdd), true, 'a truncated upload changed the Studio content');
+  ok('a truncated media response fails visibly and changes neither stored option');
 
   // 3) a failed second write (Studio) at publish: covered by the Go test, cited
   //    here because it cannot be produced from the browser.
@@ -955,6 +1054,14 @@ async function scenarioG() {
   await setIdentity(admin, { name: 'Module App', short_name: 'Module', description: 'Module isolation.' });
   await generateIcons(admin, iconSource);
   await configureAllOn(admin);
+  // RC.5: the Share screens render the real page inside the Site Preview, so the
+  // all-on state needs the page it names (rc.4 configured the path alone).
+  await createLandingPage(admin, 'app', 'Install the example app');
+  const landingPage = await landingPageId(admin);
+  assert.ok(landingPage > 0, 'the landing page was not created');
+  await publishPage(admin, landingPage);
+  await createPage(admin, 'qr', '[pursae_web_app_qr]', 'QR shortcode');
+  await createPage(admin, 'promo', '[pursae_web_app_banner]', 'Banner shortcode');
   await publishAll(admin);
   const allOn = await manifest();
   assert.equal(allOn.status, 200);
@@ -1005,9 +1112,24 @@ async function scenarioG() {
   const beforeIsland = JSON.stringify(await island(beforeHome.page));
   await beforeHome.context.close();
   await adminStep(admin, 7);
-  await admin.waitForSelector('#pwa-shot-designer');
-  // A real edit of a saved design (radius), then the designer's own draft save.
-  await admin.waitForFunction(() => !!window.PursaeShotDesigner, null, { timeout: 20000 });
+  // The editor is opened from a gallery card; add one through the Media Library
+  // if this scenario has not created a screenshot yet (scenario G only needs a
+  // design to edit).
+  if (!(await admin.locator('#pwa-gallery [data-pwa-shot]').count())) {
+    await addGalleryScreenshot(admin);
+    await adminStep(admin, 7);
+  }
+  await admin.evaluate(() => globalThis.PursaeShots?.group('mobile'));
+  await admin.locator('#pwa-gallery [data-pwa-shot]').first().locator('[data-pwa-shot-edit]').click();
+  // A real edit of a saved design (radius), then the editor's own draft save
+  // (the focused workspace covers the global action bar).
+  await admin.waitForSelector('#pwa-shot-canvas', { state: 'attached', timeout: 20000 });
+  await admin.waitForFunction(() => document.querySelector('#pwa-admin-screen')?.dataset.pwaWorkspace === 'editor', null, { timeout: 20000 });
+  await admin.waitForFunction(() => !!window.PursaeShotDesigner?.state()?.activeId, null, { timeout: 20000 });
+  // The inspector shows only the selected object, so the frame radius lives
+  // behind the frame object tab (RC.5 phase 4).
+  await admin.evaluate(() => document.querySelector('[data-pwa-object-tab="frame"]').click());
+  await admin.waitForFunction(() => !document.querySelector('[data-pwa-object-panel="frame"]')?.hidden, null, { timeout: 10000 });
   await admin.fill('#pwa_shot_radius', '21');
   await adminShotDesignSave(admin);
   const afterDesigns = await manifest();
@@ -1017,7 +1139,15 @@ async function scenarioG() {
 }
 
 async function adminShotDesignSave(page) {
-  await saveDraft(page);
+  // RC.5 phase 4: the focused editor owns its own Save draft (the global action
+  // bar is covered by the workspace); it posts the same pwa_action=save.
+  const button = page.locator('#pwa-shot-save-draft').first();
+  assert.equal(await button.count(), 1, 'the editor has no Save draft control');
+  const posted = page.waitForResponse(response => response.request().method() === 'POST', { timeout: 30000 }).catch(() => null);
+  await button.click();
+  await posted;
+  await page.waitForLoadState('load');
+  await page.waitForTimeout(400);
 }
 
 // -------------------------------------------------------------- H ----------

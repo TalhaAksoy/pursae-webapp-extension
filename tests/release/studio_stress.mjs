@@ -95,6 +95,15 @@ async function adminStep(page, step) {
   await page.goto(base + adminUrl + '&step=' + step, { waitUntil: 'load' });
   await page.waitForSelector('#pwa-admin-screen');
   await page.waitForTimeout(150);
+  await openDetails(page);
+}
+
+// RC.5: the Share & Promote fields this baseline edits (landing copy, QR size,
+// banner timing) live behind the screen's own disclosures, and so do the
+// Installation controls. They are opened once per page load, exactly like a site
+// owner would, before the fields are read or written.
+async function openDetails(page) {
+  await page.evaluate(() => document.querySelectorAll('#pwa-admin-screen details').forEach(node => { node.open = true; }));
 }
 
 async function saveDraft(page, { required = true } = {}) {
@@ -132,9 +141,13 @@ async function saveDraft(page, { required = true } = {}) {
 
 async function publish(page) {
   await adminStep(page, 5);
-  const button = page.locator('button[name="pwa_action"][value="publish"]').first();
+  const button = page.locator('#pwa-publish').first();
   assert.equal(await button.count(), 1, 'the Publish section offers no publish action (nothing pending?)');
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), button.click()]);
+  // RC.5: every publication goes through the review sheet.
+  if (await page.locator('#pwa-review').count()) {
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#pwa-review .button-primary')]);
+  }
   await page.waitForTimeout(120);
 }
 
@@ -202,10 +215,12 @@ try {
   await saveDraft(page, { required: false });
 
   await adminStep(page, 6);
-  await page.setChecked('#pwa_design_enabled', true);
+  // RC.5: the Installation screen selects the custom window with a choice card.
+  await page.check('#pwa-install-mode input[name="design_enabled"][value="1"]');
   await saveDraft(page, { required: false });
   await adminStep(page, 8);
   await ensureShareEditor(page, '#pwa-landing-admin');
+  await openDetails(page);
   await page.setChecked('#pwa_landing_enabled', true);
   await page.setChecked('#pwa_landing_show_qr', true);
   await page.fill('#pwa_landing_headline', 'Stress landing');
@@ -231,11 +246,13 @@ try {
 
   await adminStep(page, 9);
   await ensureShareEditor(page, '#pwa-qr-admin');
+  await openDetails(page);
   await page.setChecked('#pwa_qr_enabled', true);
-  await page.selectOption('#pwa_qr_target', 'landing');
+  await page.check('input[name="qr_target"][value="landing"]');
   await saveDraft(page, { required: false });
   await adminStep(page, 10);
   await ensureShareEditor(page, '#pwa-promotion-admin');
+  await openDetails(page);
   await page.setChecked('#pwa_promotion_enabled', true);
   await page.check('input[name="promotion_placement"][value="inline"]');
   // Phase 7 moved the timing/path rules behind the Advanced disclosure.
@@ -285,20 +302,48 @@ try {
   ok(`${result.publishes} publish cycles accepted; the live manifest is the last publication`);
 
   // 20 screenshot exports (never uploaded).
+  // RC.5 phase 4: the focused editor is opened from a gallery card and owns the
+  // export step. `window.PursaeShotDesigner.export()` is the editor's own public
+  // export action (the same one "Use in my app" runs first), so the measurement
+  // is still a real canvas export and still uploads nothing.
   await adminStep(page, 7);
-  await page.waitForSelector('#pwa-shot-designer');
-  await page.waitForFunction(() => !!window.PursaeShotDesigner, null, { timeout: 20000 });
-  await page.click('#pwa-shot-choose-media');
-  await page.waitForSelector('.pwa-library[open]');
-  await page.waitForSelector('.pwa-library-item:not(:disabled)', { timeout: 20000 });
-  await page.click('.pwa-library-item:not(:disabled)');
-  await page.waitForFunction(() => !document.querySelector('.pwa-library'));
-  await page.selectOption('#pwa_shot_preset', 'mobile-720');
-  await page.waitForFunction(() => document.querySelector('#pwa-shot-canvas')?.width === 720, null, { timeout: 20000 });
+  await page.waitForFunction(() => !!window.PursaeShots, null, { timeout: 20000 });
+  if (!(await page.locator('#pwa-gallery [data-pwa-shot]').count())) {
+    await page.evaluate(() => globalThis.PursaeShots.group('mobile'));
+    await page.click('[data-pwa-add-open]');
+    await page.click('[data-pwa-add="library"]');
+    await page.waitForSelector('dialog.pwa-library .pwa-library-item:not(:disabled)', { timeout: 20000 });
+    await page.click('dialog.pwa-library .pwa-library-item:not(:disabled)');
+    await page.waitForTimeout(250);
+    await saveDraft(page);
+    await adminStep(page, 7);
+  }
+  await page.evaluate(() => globalThis.PursaeShots.group('mobile'));
+  await page.locator('#pwa-gallery [data-pwa-shot]').first().locator('[data-pwa-shot-edit]').click();
+  // The editor markup exists on the page before the workspace is opened (the
+  // gallery hides it), so wait for the workspace AND for an active design with
+  // its source loaded: `exportActive()` is a no-op without an active bitmap.
+  await page.waitForSelector('#pwa-shot-canvas', { state: 'attached', timeout: 20000 });
+  await page.waitForFunction(() => document.querySelector('#pwa-admin-screen')?.dataset.pwaWorkspace === 'editor', null, { timeout: 20000 });
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#pwa-shot-canvas');
+    return !!window.PursaeShotDesigner?.state()?.activeId && !!canvas && canvas.width >= 720;
+  }, null, { timeout: 30000 });
   for (let i = 0; i < EXPORTS; i += 1) {
     const serial = await page.evaluate(() => window.PursaeShotDesigner.state().exportSerial);
-    await page.click('#pwa-shot-export');
-    await page.waitForFunction(expected => window.PursaeShotDesigner.state().exportSerial > expected && !!window.PursaeShotDesigner.state().exported, serial, { timeout: 30000 });
+    // exportActive() is a no-op while the design's source bitmap is still being
+    // fetched (the editor tells the user "add a screenshot first" in that case).
+    // The source is cached after the first load, so a retry is a no-op for every
+    // later export; the counted number is still one real export per increment.
+    let done = false;
+    for (let attempt = 0; attempt < 10 && !done; attempt += 1) {
+      await page.evaluate(() => window.PursaeShotDesigner.export());
+      done = await page.waitForFunction(expected => window.PursaeShotDesigner.state().exportSerial > expected,
+        serial, { timeout: 3000 }).then(() => true).catch(() => false);
+      if (!done) await page.waitForTimeout(400);
+    }
+    assert.equal(done, true, 'the editor produced no export after 10 attempts: '
+      + (await page.textContent('#pwa-shot-status')));
     result.exports += 1;
   }
   ok(`${result.exports} screenshot exports produced a real canvas blob`);
@@ -309,6 +354,7 @@ try {
   const templates = ['appstore', 'sheet', 'dialog', 'banner', 'minimal'];
   for (let i = 0; i < TEMPLATES; i += 1) {
     await adminStep(page, 6);
+    await openDetails(page);
     await page.check(`input[name="design_template"][value="${templates[i % templates.length]}"]`);
     await saveDraft(page);
     result.template_changes += 1;
@@ -320,8 +366,8 @@ try {
   const liveQRBefore = await (await fetch(manifestUrl)).text();
   for (let i = 0; i < QR_REGENERATIONS; i += 1) {
     await adminStep(page, 9);
-  await ensureShareEditor(page, '#pwa-qr-admin');
-    await page.evaluate(() => document.querySelectorAll('#pwa-qr-admin details').forEach(node => { node.open = true; }));
+    await ensureShareEditor(page, '#pwa-qr-admin');
+    await openDetails(page);
     await page.selectOption('#pwa_qr_margin', String(4 + (i % 5)));
     await page.selectOption('#pwa_qr_level', ['L', 'M', 'Q', 'H'][i % 4]);
     await saveDraft(page);

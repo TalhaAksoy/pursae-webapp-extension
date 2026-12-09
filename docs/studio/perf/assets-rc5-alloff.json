@@ -1,0 +1,151 @@
+{
+  "assets": {
+    "css/admin.css": {
+      "gzip9": 13079,
+      "raw": 64792
+    },
+    "css/designer.css": {
+      "gzip9": 2084,
+      "raw": 6717
+    },
+    "css/install.css": {
+      "gzip9": 504,
+      "raw": 985,
+      "served": {
+        "bytes": 985,
+        "content_encoding": "identity",
+        "sha256_decoded": "112879693502fb84bdaf574f97b8b7c9d2d8051801c551e8754f3591a28b584f",
+        "status": 200
+      }
+    },
+    "css/landing.css": {
+      "gzip9": 3521,
+      "raw": 11843
+    },
+    "css/qr.css": {
+      "gzip9": 189,
+      "raw": 287
+    },
+    "css/shot-designer.css": {
+      "gzip9": 4857,
+      "raw": 21137
+    },
+    "css/studio.css": {
+      "gzip9": 6193,
+      "raw": 26275
+    },
+    "js/admin-experience.js": {
+      "gzip9": 4881,
+      "raw": 12712
+    },
+    "js/admin-installation.js": {
+      "gzip9": 6578,
+      "raw": 21782
+    },
+    "js/admin-landing.js": {
+      "gzip9": 7614,
+      "raw": 25772
+    },
+    "js/admin-live-check.js": {
+      "gzip9": 18400,
+      "raw": 62742
+    },
+    "js/admin-promotion.js": {
+      "gzip9": 2220,
+      "raw": 5926
+    },
+    "js/admin-qr.js": {
+      "gzip9": 7830,
+      "raw": 25917
+    },
+    "js/admin-screenshots.js": {
+      "gzip9": 6619,
+      "raw": 25963
+    },
+    "js/admin-shell.js": {
+      "gzip9": 4756,
+      "raw": 13831
+    },
+    "js/admin.js": {
+      "gzip9": 10015,
+      "raw": 32735
+    },
+    "js/install-help.js": {
+      "gzip9": 2795,
+      "raw": 8012
+    },
+    "js/install.js": {
+      "gzip9": 5088,
+      "raw": 15585,
+      "served": {
+        "bytes": 5192,
+        "content_encoding": "gzip",
+        "sha256_decoded": "162387ab277394ed2f7e3e0c1a5a21279b9add80f530ea723e920cbf595d54df",
+        "status": 200
+      }
+    },
+    "js/landing-admin-lib.js": {
+      "gzip9": 1988,
+      "raw": 4900
+    },
+    "js/media-url.js": {
+      "gzip9": 2211,
+      "raw": 5736
+    },
+    "js/preview-lib.js": {
+      "gzip9": 1957,
+      "raw": 4863
+    },
+    "js/promotion-rules.js": {
+      "gzip9": 4523,
+      "raw": 13616
+    },
+    "js/promotion.js": {
+      "gzip9": 5843,
+      "raw": 18319
+    },
+    "js/renderer.js": {
+      "gzip9": 7097,
+      "raw": 26185
+    },
+    "js/screenshot-layout.js": {
+      "gzip9": 6315,
+      "raw": 18580
+    },
+    "js/share-lib.js": {
+      "gzip9": 2787,
+      "raw": 7251
+    },
+    "js/shot-capture.js": {
+      "gzip9": 9917,
+      "raw": 36393
+    },
+    "js/shot-lib.js": {
+      "gzip9": 5449,
+      "raw": 17771
+    },
+    "js/shot-media.js": {
+      "gzip9": 1586,
+      "raw": 4284
+    },
+    "js/site-preview.js": {
+      "gzip9": 11673,
+      "raw": 40779
+    },
+    "js/studio-designer.js": {
+      "gzip9": 5128,
+      "raw": 14867
+    },
+    "js/studio-public.js": {
+      "gzip9": 4028,
+      "raw": 13022
+    },
+    "js/studio-screenshot-designer.js": {
+      "gzip9": 27159,
+      "raw": 109437
+    }
+  },
+  "method": "local gzip.compress(level=9); served = HTTP GET with Accept-Encoding: gzip",
+  "plugin_version": "0.1.0-rc.4",
+  "variant": "rc5 all off"
+}

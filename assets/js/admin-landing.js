@@ -78,8 +78,14 @@
     'lacks-component': () => t('Page lacks the app component', 'Sayfada uygulama bileşeni yok'),
     taken: () => t('Address used by another page', 'Adres başka bir sayfa tarafından kullanılıyor'),
   };
+  // R-b: reason text can name the address a redirect ends at. The message is a
+  // starting point for one paste, never an automatic write: the draft keeps the
+  // address the owner typed until they save the suggested one.
+  let redirectHint = '';
   const REASONS = {
-    missing: () => t('The page did not answer, so visitors cannot reach the download page yet.', 'Sayfa yanıt vermedi; ziyaretçiler indirme sayfasına henüz ulaşamıyor.'),
+    missing: () => (redirectHint
+      ? t('The page redirects to ' + redirectHint + ' — use that address.', 'Sayfa ' + redirectHint + ' adresine yönlendiriyor — o adresi kullanın.')
+      : t('The page did not answer, so visitors cannot reach the download page yet.', 'Sayfa yanıt vermedi; ziyaretçiler indirme sayfasına henüz ulaşamıyor.')),
     'lacks-component': () => t('The page answers but has no landing section. Add the block or the [pursae_web_app_landing] shortcode in the page editor.', 'Sayfa yanıt veriyor ama açılış bölümü yok. Sayfa düzenleyicisinde bloğu veya [pursae_web_app_landing] kısa kodunu ekleyin.'),
     taken: () => t('Another page already uses this address.', 'Bu adresi başka bir sayfa kullanıyor.'),
     published: () => t('The browser check confirmed that the page answers with the landing component.', 'Tarayıcı kontrolü, sayfanın açılış bileşeniyle yanıt verdiğini doğruladı.'),
@@ -130,9 +136,14 @@
       });
     } catch { outcome = 'unreachable'; }
     const next = share.landingState(lifecycle.dataset.pwaLifecycle, outcome);
+    // R-b: a trailing-slash or case-only normalisation is the same destination,
+    // so the framed page still loads. A real redirect keeps the draft address
+    // (nothing is rewritten) and the reason names the address to paste.
+    const sameAddress = share.sameAddress(finalURL, expected);
+    redirectHint = sameAddress ? '' : (share.redirectAddress(expected, finalURL) || '');
     // Only frame the real page when it answers with the component; otherwise the
     // home page carries the draft (framing a 404 page would only show the 404).
-    if (next === 'published' && finalURL === expected) globalThis.PursaeSitePreview?.load(expected);
+    if (next === 'published' && sameAddress) globalThis.PursaeSitePreview?.load(expected);
     // A redirect or a 404 is a missing destination; the reason differs.
     paintLifecycle(next, (REASONS[next] || REASONS.missing)());
     if (next !== 'published') {

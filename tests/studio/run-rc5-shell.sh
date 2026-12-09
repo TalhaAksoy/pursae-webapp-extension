@@ -32,7 +32,7 @@ work=$(mktemp -d "$root/.build/rc5-shell-XXXXXX")
 fixture=
 cleanup() {
   if [ -n "$fixture" ] && [ -d "$fixture" ]; then
-    bash "$root/tests/release/fixture.sh" stop "$fixture" >/dev/null 2>&1 || true
+    bash "$root/tests/release/fixture.sh" stop "$fixture" --delete >/dev/null || true
   fi
   rm -rf "$work"
 }

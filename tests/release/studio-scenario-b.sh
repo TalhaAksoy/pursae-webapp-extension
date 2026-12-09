@@ -7,14 +7,21 @@
 # frozen artifact:
 #
 #   RC2_PACKAGE  release/rc.2/pursae-web-app-0.1.0-rc.2.zip (read-only input)
-#   PACKAGE      the rc.3 candidate being tested
-#   PUBLIC_KEY   the public key both packages are signed with (same test key)
+#   PACKAGE      the candidate being tested
+#   PUBLIC_KEY   the public key both packages are signed with (same test key);
+#                not needed in the unsigned dry run (PURSAE_DEV_UNSIGNED=1, where
+#                the fixture installs both packages through its explicit dev
+#                switches — development evidence only, never release evidence)
 #
-# Env: GO, PG_BIN, PURSAE, WORK (scratch dir), PWA_PORT, PWA_PGPORT.
+# Env: GO, PG_BIN, PURSAE, WORK (scratch dir), PWA_PORT, PWA_PGPORT,
+#      PURSAE_DEV_UNSIGNED.
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-: "${GO:?}" "${PG_BIN:?}" "${PURSAE:?}" "${PACKAGE:?}" "${PUBLIC_KEY:?}" "${RC2_PACKAGE:?}"
+: "${GO:?}" "${PG_BIN:?}" "${PURSAE:?}" "${PACKAGE:?}" "${RC2_PACKAGE:?}"
+if [ -z "${PURSAE_DEV_UNSIGNED:-}" ]; then
+  : "${PUBLIC_KEY:?set PUBLIC_KEY, or PURSAE_DEV_UNSIGNED=1 for the unsigned dry run}"
+fi
 work=${WORK:-$(mktemp -d "$root/.build/scenario-b-XXXXXX")}
 mkdir -p "$work"
 port=${PWA_PORT:-18922}
@@ -23,12 +30,14 @@ export GO PG_BIN PURSAE
 
 [ -f "$PACKAGE" ] || { echo "scenario B: PACKAGE=$PACKAGE does not exist" >&2; exit 1; }
 [ -f "$RC2_PACKAGE" ] || { echo "scenario B: RC2_PACKAGE=$RC2_PACKAGE does not exist" >&2; exit 1; }
-[ -f "$PUBLIC_KEY" ] || { echo "scenario B: PUBLIC_KEY=$PUBLIC_KEY does not exist" >&2; exit 1; }
+if [ -n "${PUBLIC_KEY:-}" ]; then
+  [ -f "$PUBLIC_KEY" ] || { echo "scenario B: PUBLIC_KEY=$PUBLIC_KEY does not exist" >&2; exit 1; }
+fi
 
 fixture=
 cleanup() {
   if [ -n "$fixture" ] && [ -d "$fixture" ]; then
-    bash "$root/tests/release/fixture.sh" stop "$fixture" >/dev/null 2>&1 || true
+    bash "$root/tests/release/fixture.sh" stop "$fixture" --delete >/dev/null || true
   fi
   rm -rf "$work"
 }
@@ -37,7 +46,7 @@ trap cleanup EXIT
 echo "== rc.2 baseline =="
 RC3_PACKAGE=$(realpath "$PACKAGE")
 export PACKAGE=$(realpath "$RC2_PACKAGE")
-export PUBLIC_KEY=$(realpath "$PUBLIC_KEY")
+if [ -n "${PUBLIC_KEY:-}" ]; then export PUBLIC_KEY=$(realpath "$PUBLIC_KEY"); fi
 fixture=$(PWA_PORT="$port" PWA_PGPORT="$pgport" bash "$root/tests/release/fixture.sh" start) || {
   echo "scenario B: the rc.2 fixture did not start" >&2; exit 1; }
 # shellcheck disable=SC1091

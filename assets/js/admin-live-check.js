@@ -284,6 +284,41 @@
   const LANDING_STEP = 8; // landingStep in admin_landing.go
   let landingVerdict = null;
 
+  // R-b: the destination address rule. A multilingual site commonly redirects
+  // /app/ to /en/app/ or normalises a trailing slash; installation of a
+  // language plugin also changes the case of a path. Those are the SAME
+  // destination for a visitor, so they must not fail the check — but a real
+  // redirect is still reported with the address the owner should use, because a
+  // QR code must encode the address that answers without a redirect and this
+  // check never adopts an unverified URL silently. The rule is mirrored in
+  // assets/js/share-lib.js (addressKey/sameAddress); tests/share-lib.test.mjs
+  // and this file's unit test pin the same vectors.
+  function addressKey(value) {
+    const text = String(value == null ? '' : value).trim();
+    if (!text) return '';
+    try {
+      const url = new URL(text);
+      let path = url.pathname.replace(/\/+$/, '');
+      if (path === '') path = '/';
+      return (url.origin + path).toLowerCase() + url.search + url.hash;
+    } catch {
+      return text;
+    }
+  }
+  function sameAddress(expected, finalURL) {
+    if (!expected || !finalURL) return true;
+    return addressKey(expected) === addressKey(finalURL);
+  }
+  // redirectAddress is the same-site path a redirect ends at, or '' when the
+  // final address is another origin.
+  function redirectAddress(expected, finalURL) {
+    if (!expected || !finalURL || sameAddress(expected, finalURL)) return '';
+    let a, b;
+    try { a = new URL(expected); b = new URL(finalURL); } catch { return ''; }
+    if (a.origin !== b.origin) return '';
+    return b.pathname + b.search + b.hash;
+  }
+
   // RC.5 S5: the same browser check also covers the QR "page" target. That page
   // has no component of its own, so only the response and the final address are
   // required; the landing target additionally has to contain the landing marker.
@@ -318,10 +353,17 @@
       return false;
     }
     const finalURL = String(result.response && result.response.url ? result.response.url : expected.href);
-    if (finalURL !== expected.href) {
+    if (!sameAddress(expected.href, finalURL)) {
       discard(result.response);
+      // Say exactly which address to use when it stays on this site, so the fix
+      // is one paste away. A trailing-slash or case-only difference never lands
+      // here: it is the same destination (addressKey).
+      const reachable = redirectAddress(expected.href, finalURL);
+      const advice = reachable
+        ? t('The page redirects to ' + reachable + ' — use that address.', 'Sayfa ' + reachable + ' adresine yönlendiriyor — o adresi kullanın.')
+        : t('It ends at another site, so a QR code cannot encode it.', 'Başka bir siteye ulaşıyor, bu yüzden QR kod onu kodlayamaz.');
       row('error', plain ? t('The QR destination redirects to a different address', 'QR hedefi farklı bir adrese yönlendiriyor') : t('The landing page redirects to a different address', 'Açılış sayfası farklı bir adrese yönlendiriyor'),
-        where + ' ' + expected.href + t(' · it ends at ', ' · ulaşılan adres: ') + finalURL + '. ' + t('A QR code must encode the address that answers without a redirect. Use the final address as the landing page path, or fix the redirect.', 'QR kod, yönlendirme olmadan yanıt veren adresi kodlamalı. Açılış sayfası yolu olarak son adresi kullanın veya yönlendirmeyi düzeltin.') + blocked, review(LANDING_STEP));
+        where + ' ' + expected.href + '. ' + advice + ' ' + t('Nothing was saved and nothing is published until you publish the address that answers without a redirect.', 'Siz yönlendirme olmadan yanıt veren adresi yayımlayana kadar hiçbir şey kaydedilmez ve yayımlanmaz.') + blocked, review(LANDING_STEP));
       return false;
     }
     if (plain) {
@@ -910,7 +952,7 @@
 
   // Exposed for the offline unit test (tests/live-check.test.mjs) and debugging;
   // the control below is the only production entry point.
-  window.pursaeWebAppLiveCheck = {LIMITS, MANIFEST_PATH, run, relTokens, parseSizes, dimensions, manifestLinks, manifestProblems, difference, imageResources, imageQuery, cacheHeaders, pageEvidence, manifestEvidence, outcome, verifyLanding};
+  window.pursaeWebAppLiveCheck = {LIMITS, MANIFEST_PATH, run, relTokens, parseSizes, dimensions, manifestLinks, manifestProblems, difference, imageResources, imageQuery, cacheHeaders, pageEvidence, manifestEvidence, outcome, verifyLanding, addressKey, sameAddress, redirectAddress};
 
   button.hidden = false;
   button.addEventListener('click', () => run());

@@ -31,6 +31,7 @@ type destOutcome struct {
 
 	justSaved        bool
 	justPublished    bool
+	purgeCache       bool
 	publishFailed    bool
 	review           bool
 	confirmUnpublish bool
@@ -381,6 +382,10 @@ func (o *destOutcome) retryStudio(form map[string]string, l translator) {
 	}
 	o.st = next
 	o.revision = stateRevision(s)
+	// Same automatic purge as a publish: the repair changes what the public page
+	// renders, and a cached page would otherwise keep hiding the restored
+	// surfaces (RC.5 §18 A/B, p0-replay).
+	o.purgeCache = true
 	o.notice("success", l("Studio publication completed. Public Studio content matches the published Web App again.", "Studio yayını tamamlandı. Herkese açık Studio içeriği yayımlanan Web App ile yeniden eşleşiyor."))
 }
 
@@ -572,7 +577,8 @@ func handleDestination(s config.State, st studio.State, r wpgo.AdminRequest, fea
 		case err == nil:
 			o.s, o.st = next, cleared
 			o.revision = stateRevision(next)
-			o.notice("success", l("Web App unpublished. Purge Pursae Cache to remove old manifest links.", "Web App yayından kaldırıldı. Eski manifest bağlantıları için Pursae Cache’i temizleyin."))
+			o.purgeCache = true
+			o.notice("success", l("Web App unpublished. The page cache is purged automatically when possible, so visitors stop receiving the manifest link.", "Web App yayından kaldırıldı. Sayfa önbelleği mümkün olduğunda otomatik temizlenir; ziyaretçiler manifest bağlantısını almayı bırakır."))
 		case errors.Is(err, errStudioWrite):
 			o.s = next
 			o.revision = stateRevision(next)

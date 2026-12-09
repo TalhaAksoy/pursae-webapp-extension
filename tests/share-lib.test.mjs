@@ -11,7 +11,9 @@ import test from 'node:test';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = fs.readFileSync(path.join(root, 'assets/js/share-lib.js'), 'utf8');
-const context = { globalThis: {} };
+// The address rule uses the platform URL parser, so the sandbox must provide it
+// (in the browser it is a global).
+const context = { globalThis: {}, URL };
 vm.createContext(context);
 vm.runInContext(source, context);
 const lib = context.globalThis.PursaeShareLib;
@@ -22,6 +24,35 @@ test('the landing outcome mirrors the phase-1 landing destination check', () => 
   assert.equal(lib.landingOutcome({ status: 404, expected: 'https://s.test/app/', finalURL: 'https://s.test/app/' }), 'status');
   assert.equal(lib.landingOutcome({ status: 200, expected: 'https://s.test/app/', finalURL: 'https://s.test/other/', hasMarker: true }), 'redirect');
   assert.equal(lib.landingOutcome({ status: 200, expected: 'https://s.test/app/', finalURL: 'https://s.test/app/', hasMarker: false }), 'no-component');
+});
+
+test('a trailing slash or a case-only difference is the same destination (R-b)', () => {
+  // A multilingual plugin commonly redirects /app/ to /en/app/ and normalises
+  // the trailing slash. Those are the same page for a visitor, so they must not
+  // fail the destination check.
+  assert.equal(lib.sameAddress('https://s.test/app/', 'https://s.test/app'), true);
+  assert.equal(lib.sameAddress('https://s.test/app', 'https://s.test/app/'), true);
+  assert.equal(lib.sameAddress('https://s.test/app/', 'https://s.test/App/'), true);
+  assert.equal(lib.sameAddress('https://s.test/', 'https://s.test'), true);
+  // A query or a fragment is a real difference: it can select another language
+  // and must never be accepted silently.
+  assert.equal(lib.sameAddress('https://s.test/app/', 'https://s.test/app/?lang=en'), false);
+  assert.equal(lib.sameAddress('https://s.test/app/', 'https://s.test/app/#top'), false);
+  // Another origin, another path, another port: a real difference.
+  assert.equal(lib.sameAddress('https://s.test/app/', 'https://other.test/app/'), false);
+  assert.equal(lib.sameAddress('https://s.test/app/', 'http://s.test/app/'), false);
+  assert.equal(lib.sameAddress('https://s.test/app/', 'https://s.test:8443/app/'), false);
+  assert.equal(lib.sameAddress('https://s.test/app/', 'https://s.test/en/app/'), false);
+  // The verdict the check uses follows the same rule.
+  assert.equal(lib.landingOutcome({ status: 200, expected: 'https://s.test/app/', finalURL: 'https://s.test/app', hasMarker: true }), 'ok');
+  assert.equal(lib.landingOutcome({ status: 200, expected: 'https://s.test/app/', finalURL: 'https://s.test/en/app/', hasMarker: true }), 'redirect');
+});
+
+test('a same-origin redirect names the address the owner should use', () => {
+  assert.equal(lib.redirectAddress('https://s.test/app/', 'https://s.test/en/app/'), '/en/app/');
+  assert.equal(lib.redirectAddress('https://s.test/app/', 'https://s.test/app'), '');
+  assert.equal(lib.redirectAddress('https://s.test/app/', 'https://other.test/en/app/'), '');
+  assert.equal(lib.redirectAddress('https://s.test/app/', 'https://s.test/en/app/?lang=en'), '/en/app/?lang=en');
 });
 
 test('a published claim becomes Missing/deleted or Page lacks the app component', () => {

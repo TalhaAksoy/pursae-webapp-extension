@@ -657,3 +657,46 @@ func excerpt(markup string) string {
 	}
 	return markup
 }
+
+// The two recoveries that change what the public page renders ask the admin page
+// for the same automatic page-cache purge a publish performs. Without it a page
+// cached before the repair keeps hiding the surfaces the retry restored (or the
+// withdrawn app), because the option write alone does not touch the host page
+// cache (tests/release/p0-replay.mjs (c) measures exactly that).
+func TestRetryAndUnpublishRequestTheAutomaticPageCachePurge(t *testing.T) {
+	h, core, _ := seededSite(t)
+	stale := allOnStudio(t, testSite)
+	stale.Design.Benefits = []string{"old"}
+	seedStudioRaw(t, h, studio.State{Schema: studio.Schema, Draft: stale, Live: &stale}, "oldbinding")
+
+	user := &wpgo.User{Caps: []string{"manage_options"}}
+	page := admin(wpgo.Context{}, wpgo.AdminRequest{User: user, Query: map[string]string{"step": "5"}})
+	if strings.Contains(page.HTML, `data-pwa-just-published="1"`) {
+		t.Fatal("a plain page load already claims a just-published state")
+	}
+	repaired := admin(wpgo.Context{}, wpgo.AdminRequest{User: user, Method: "POST", Form: map[string]string{
+		"pwa_revision":        fieldFrom(page.HTML, "pwa_revision"),
+		"pwa_studio_revision": fieldFrom(page.HTML, "pwa_studio_revision"),
+		"pwa_step":            "5",
+		"pwa_action":          "retry_studio",
+	}})
+	if !strings.Contains(repaired.HTML, `data-pwa-just-published="1"`) {
+		t.Fatal("the completed Studio retry does not ask for the automatic page-cache purge")
+	}
+
+	// A withdrawal changes the public page the same way (the manifest link and
+	// every Studio island disappear), so it must request the purge too.
+	page = admin(wpgo.Context{}, wpgo.AdminRequest{User: user, Query: map[string]string{"step": "0"}})
+	confirmed := admin(wpgo.Context{}, wpgo.AdminRequest{User: user, Method: "POST", Form: map[string]string{
+		"pwa_revision":        fieldFrom(page.HTML, "pwa_revision"),
+		"pwa_studio_revision": fieldFrom(page.HTML, "pwa_studio_revision"),
+		"pwa_step":            "0",
+		"pwa_action":          "unpublish_confirm",
+	}})
+	if core.Live == nil {
+		t.Fatal("the fixture lost its publication")
+	}
+	if !strings.Contains(confirmed.HTML, `data-pwa-just-published="1"`) {
+		t.Fatal("the withdrawal does not ask for the automatic page-cache purge")
+	}
+}

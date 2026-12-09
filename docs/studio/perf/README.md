@@ -8,6 +8,70 @@ Chromium 158 via the unmodified `docs/studio/baseline/` scripts
 `tests/live.py`. Every file below is the script's own output; nothing is
 hand-typed except the summary tables in this README.
 
+> **rc.5 re-measurement (phase 7, `tests/release/footprint.sh`).** Re-run with
+> the same Phase 0 scripts (`measure.py`, `http_timing.py`; 12 cold-context runs
+> per page) and the same served-bytes method (`Accept-Encoding: gzip`) on three
+> disposable fixtures: the frozen signed **rc.2** package and the **rc.5**
+> working-tree build (unsigned dev package; `plugin.json` still says
+> `0.1.0-rc.4` by policy, so the asset `?ver=` is `0.1.0-rc.4`), all off
+> (`tests/live.py`) and all on (scenario A through the admin UI, then `/`
+> updated to carry the install, landing, QR and banner shortcodes — the same
+> all-on shape as rc.3/rc.4). Files: `measure-rc2-refresh-rc5.{json,txt}`,
+> `measure-rc5-alloff.{json,txt}`, `measure-rc5-allon.{json,txt}`,
+> `http-timing-rc2-{warm,cold}-refresh-rc5.txt`,
+> `http-timing-rc5-all{off,on}-{warm,cold}.txt`,
+> `assets-rc2-refresh-rc5.json`, `assets-rc5-alloff.json`, `assets-rc5-allon.json`.
+> The rc.2 column was re-measured in the same session with the same scripts; its
+> files carry the `-refresh-rc5` suffix, so the earlier Phase 0 / rc.3 / rc.4
+> measurement files in this directory are untouched.
+> Every number below is read from those files; `tests/release/footprint.sh` can
+> regenerate them for the signed rc.5 package with
+> `PACKAGE=dist/pursae-web-app-<version>.zip LABEL=rc5 REF_LABEL=rc2-refresh-rc5
+> OUTDIR=docs/studio/perf` (see the script header for the full environment).
+>
+> | Metric (public `/`, median of 12 cold-context runs) | rc.2 | rc.5 all off | rc.5 all on |
+> | --- | --- | --- | --- |
+> | `install.js` raw / gzip served | 4,457 / **1,808** | 15,585 / **5,192** | 15,585 / 5,192 |
+> | `install.css` served | 985 (identity) | 985 (identity) | 985 (identity) |
+> | `install-help.js` raw / gzip9 / served (lazy: only when manual help opens) | — | 8,012 / 2,795 / 2,813 | 8,012 / 2,795 / 2,813 |
+> | Other plugin assets served (gzip) | — | — | `landing.css` 3,559; `qr.css` 287 (identity); `studio-public.js` 4,125; `renderer.js` 7,260; `studio.css` 6,372; `promotion.js` 5,952; `promotion-rules.js` 4,581 |
+> | Plugin bytes on the page, gzip served | 2,793 | **6,177** | **38,313** |
+> | Requests total / plugin | 6 / 2 | 6 / 2 | 16 / 9 |
+> | TTFB (browser) | 1.2 ms | 1.2 ms | 1.3 ms |
+> | DCL / load | 14.1 / 16.4 ms | 14.7 / 16.55 ms | 26.95 / 41.95 ms |
+> | Main-thread script / task time | 1.75 / 20.7 ms | 1.8 / 21.2 ms | 7.6 / 43.75 ms |
+> | CLS median / max | 0 / 0.005 | 0 / 0.005 | 0.0142 / 0.0142 |
+> | Page-cache hit TTFB (`http_timing.py`, warm) | 0.071 ms | 0.195 ms | 0.222 ms |
+>
+> | Metric (public `/plain-page/`) | rc.2 | rc.5 all off | rc.5 all on |
+> | --- | --- | --- | --- |
+> | Requests total / plugin | 7 / 2 | 7 / 2 | 12 / 7 |
+> | DCL / load | 13.95 / 17.3 ms | 15.9 / 19.6 ms | 16.05 / 34.95 ms |
+> | Script / task time | 1.25 / 18.35 ms | 1.9 / 20.95 ms | 7.1 / 30.45 ms |
+> | CLS median / max | 0 / 0 | 0 / 0 | 0 / 0 |
+>
+> **rc.5 footprint result.** An all-off page still requests exactly
+> `install.js` + `install.css` and pays the same **6,177 B gzip** as rc.4: the
+> always-loaded public controller is byte-identical to rc.4 (15,585 B raw /
+> 5,192 B served gzip). The one asset that changed in the RC.5 work is
+> `install-help.js` (rc.4: 3,989 B raw / 1,755 B gzip9 → rc.5: 8,012 B raw /
+> 2,795 B gzip9 / **2,813 B served**), the capability-first platform table for
+> the manual install help; it is requested **only** when a visitor opens that
+> help, so it is not on either page's request list and no page pays for it.
+> The all-on page requests **9 plugin assets / 38,313 B gzip**, +53 B against
+> rc.4's 38,260 B (`studio.css` +70 B gzip, `landing.css` −17 B); the CLS is
+> rc.4's 0.0142 (the residual from rc.2's install button being revealed after
+> first paint) and `/plain-page/` is 0. Page-cache TTFB stays sub-millisecond in
+> every variant. Admin assets grew with the five-destination shell
+> (`admin.css` 64,792 B raw / 13,079 gzip9; the per-screen scripts below), but
+> they load in the admin only and never on a public page: `js/admin.js` 32,735 /
+> 10,015, `js/admin-shell.js` 13,831 / 4,756, `js/admin-experience.js` 12,712 /
+> 4,881, `js/admin-live-check.js` 62,742 / 18,400, `js/media-url.js` 5,736 /
+> 2,211, plus the lazily loaded `js/site-preview.js` 40,779 / 11,673,
+> `js/studio-screenshot-designer.js` 109,437 / 27,159 and
+> `js/admin-installation.js` 21,782 / 6,578 (raw / gzip9 from
+> `assets-rc5-alloff.json`).
+
 > **rc.4 re-measurement (post-tag audit fixes).** Re-run on the shipped
 > `dist/pursae-web-app-0.1.0-rc.4.zip` and the frozen rc.2 package with the same
 > Phase 0 scripts (`tests/release/footprint-rc4.sh` → `measure.py`,

@@ -105,7 +105,9 @@ for i in range(PUBLISHES):
                    'description': before.get('description', 'Stress draft'), 'app_id': '/', 'scope': '/',
                    'start': '/', 'lang': 'en', 'dir': 'auto'})
     status, _, page = submit(op, 5, {'pwa_action': 'publish', 'pwa_step': 5})
-    if ok(status == 200 and 'has been published' in page, 'publish %d accepted' % i):
+    # rc.4 said "Web App configuration has been published"; the RC.5 shell
+    # renders the success panel "Your app is published.".
+    if ok(status == 200 and ('has been published' in page or 'Your app is published.' in page), 'publish %d accepted' % i):
         publishes += 1
     published = json.loads(req(urllib.request.build_opener(), manifest)[2])
     ok(published.get('name') == name, 'publish %d exposed the saved draft' % i)
@@ -120,7 +122,7 @@ for i in range(CYCLES):
     republished = submit(op, 5, {'pwa_action': 'publish', 'pwa_step': 5})
     status = req(urllib.request.build_opener(), manifest)[0]
     if ok(withdrawn == 404, 'cycle %d withdrawal withdrew the manifest (got %s)' % (i, withdrawn)) and \
-       ok('Draft saved' in rewrite[2] or 'has been published' in rewrite[2], 'cycle %d saved a new draft' % i) and \
+       ok('Draft saved' in rewrite[2] or 'has been published' in rewrite[2] or 'Your app is published.' in rewrite[2], 'cycle %d saved a new draft' % i) and \
        ok(status == 200, 'cycle %d republished (got %s)' % (i, status)):
         cycles += 1
     ok(json.loads(req(urllib.request.build_opener(), manifest)[2]).get('id') == '/',

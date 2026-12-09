@@ -237,7 +237,7 @@ def strip_version_publish():
     form = {'_wpnonce': hidden['_wpnonce'], 'pwa_action': 'publish', 'pwa_step': '5'}
     if 'pwa_revision' in hidden:
         form['pwa_revision'] = hidden['pwa_revision']
-    published = 'Web App configuration has been published' in get(op, ADMIN, urllib.parse.urlencode(form).encode())[2].decode(errors='replace')
+    published = published_notice(get(op, ADMIN, urllib.parse.urlencode(form).encode())[2].decode(errors='replace'))
     after_status, _, after_body = get(opener(), MANIFEST)
     after = json.loads(after_body) if after_status == 200 else {}
     result = {
@@ -255,6 +255,56 @@ def strip_version_publish():
     assert published and after_status == 200 and not result['any_version_query_left'], \
         'recovery from a versioned publication did not reach a plain, servable manifest'
     return 0
+
+
+PUBLISH_NOTICES = ('Web App configuration has been published', 'Your app is published.')
+
+
+def published_notice(page):
+    """True when the admin reported a completed publication.
+
+    rc.4 said "Web App configuration has been published"; the RC.5 shell renders
+    the success panel "Your app is published.". Both are the same event, so both
+    are accepted and nothing else is.
+    """
+    return any(text in page for text in PUBLISH_NOTICES)
+
+
+def core_publish(name):
+    """Publish a changed CORE configuration through the legacy single-step form.
+
+    This is the R-a reproduction: a core-only publish through a build that knows
+    nothing about the Studio binding (`core_rev`). It posts the same fields the
+    rc.4 Identity and Publish sections did (`pwa_step=1`, `pwa_step=5`), which the
+    RC.5 shell still accepts as its historical contract, and it never touches the
+    Studio option.
+    """
+    assert_local()
+    op = login()
+    page = get(op, ADMIN + '&step=1')[2].decode(errors='replace')
+    hidden = Hidden(page).values
+    assert '_wpnonce' in hidden, 'identity form nonce missing'
+    values = dict(re.findall(r'name="(short_name|description|start|scope|lang|dir)"[^>]*value="([^"]*)"', page))
+    form = {'_wpnonce': hidden['_wpnonce'], 'pwa_action': 'save', 'pwa_step': '1', 'name': name,
+            'short_name': values.get('short_name') or 'App',
+            'description': values.get('description', ''),
+            'start': values.get('start', '/'), 'scope': values.get('scope', '/'),
+            'lang': values.get('lang', 'en'), 'dir': values.get('dir', 'auto')}
+    if 'pwa_revision' in hidden:
+        form['pwa_revision'] = hidden['pwa_revision']
+    status, _, body = get(op, ADMIN, urllib.parse.urlencode(form).encode())
+    text = body.decode(errors='replace')
+    saved = 'Draft saved' in text or 'draft saved' in text.lower()
+    page = get(op, ADMIN + '&step=5')[2].decode(errors='replace')
+    hidden = Hidden(page).values
+    form = {'_wpnonce': hidden['_wpnonce'], 'pwa_action': 'publish', 'pwa_step': '5'}
+    if 'pwa_revision' in hidden:
+        form['pwa_revision'] = hidden['pwa_revision']
+    status, _, body = get(op, ADMIN, urllib.parse.urlencode(form).encode())
+    text = body.decode(errors='replace')
+    published = published_notice(text)
+    print(json.dumps({'core_publish': name, 'saved': saved, 'published': published}))
+    return 0 if saved and published else 1
 
 
 def replaced_media_publish(replacement):
@@ -315,7 +365,7 @@ def replaced_media_publish(replacement):
     if 'pwa_revision' in hidden:
         form['pwa_revision'] = hidden['pwa_revision']
     status, _, page = get(op, ADMIN, urllib.parse.urlencode(form).encode())
-    published = 'Web App configuration has been published' in page.decode(errors='replace')
+    published = published_notice(page.decode(errors='replace'))
     after = json.loads(get(opener(), MANIFEST)[2])
     live_icon = next(i for i in after['icons'] if i['sizes'] == '192x192')['src']
     result = {'attachment': attachment, 'old_url': old_url, 'new_url': new_url, 'draft_saved': saved,
@@ -426,8 +476,15 @@ def studio_compare(left_path, right_path, mode):
         print('%s %s%s' % ('SAME' if same else 'DIFF', label, (' — ' + detail) if detail else ''))
 
     report('core option bytes (state round-trip)', left['core_option']['sha256'] == right['core_option']['sha256'])
-    report('Studio option bytes (preserved untouched)', left['studio_option'] == right['studio_option'],
-           '%s -> %s' % (left['studio_option'], right['studio_option']))
+    if mode == 'capable':
+        # A release that does not know a newer field drops it when it rewrites the
+        # option, so the claim here is "the Studio publication is still present and
+        # still complete" (bytes are reported, not required).
+        report('Studio option still published', bool(left['studio_option'].get('present')) == bool(right['studio_option'].get('present')),
+               '%s -> %s' % (left['studio_option'], right['studio_option']))
+    else:
+        report('Studio option bytes (preserved untouched)', left['studio_option'] == right['studio_option'],
+               '%s -> %s' % (left['studio_option'], right['studio_option']))
     report('public manifest bytes', left['manifest']['sha256'] == right['manifest']['sha256'])
     report('locked identity', left['core_state']['identity'] == right['core_state']['identity'])
 
@@ -447,6 +504,15 @@ def studio_compare(left_path, right_path, mode):
                             if before['markers'][n]]
             for name in expected_raw:
                 print('  %s: rendered as raw text after rollback: %s' % (name, after['markers'][name]))
+        elif mode == 'capable':
+            # Rolling back or upgrading between two releases that BOTH render the
+            # Studio surfaces (rc.4 <-> rc.5): the markup and the asset version
+            # differ by design, so the claim is "the same surfaces are public",
+            # not "the same bytes".
+            report('%s: the same Studio surfaces are public' % page,
+                   before['markers'] == after['markers'],
+                   'before=%s after=%s' % ([n for n, on in before['markers'].items() if on],
+                                           [n for n, on in after['markers'].items() if on]))
         else:
             report('%s: the rc.3 surface is back' % page,
                    before['markers'] == after['markers'],
@@ -478,7 +544,9 @@ def main():
     p_studio_compare = sub.add_parser('compare-studio')
     p_studio_compare.add_argument('left')
     p_studio_compare.add_argument('right')
-    p_studio_compare.add_argument('--mode', default='rollback', choices=['rollback', 'reupgrade'])
+    p_studio_compare.add_argument('--mode', default='rollback', choices=['rollback', 'reupgrade', 'capable'])
+    p_core = sub.add_parser('core-publish')
+    p_core.add_argument('name')
     args = parser.parse_args()
     if args.command == 'capture':
         return capture(args.path)
@@ -490,6 +558,8 @@ def main():
         return studio_capture(args.path)
     if args.command == 'compare-studio':
         return studio_compare(args.left, args.right, args.mode)
+    if args.command == 'core-publish':
+        return core_publish(args.name)
     return replaced_media_publish(args.replacement)
 
 

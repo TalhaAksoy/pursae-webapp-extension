@@ -1,0 +1,47 @@
+{
+  "assets": {
+    "css/admin.css": {
+      "gzip9": 3196,
+      "raw": 14485
+    },
+    "css/install.css": {
+      "gzip9": 504,
+      "raw": 985,
+      "served": {
+        "bytes": 985,
+        "content_encoding": "identity",
+        "sha256_decoded": "112879693502fb84bdaf574f97b8b7c9d2d8051801c551e8754f3591a28b584f",
+        "status": 200
+      }
+    },
+    "js/admin-experience.js": {
+      "gzip9": 3626,
+      "raw": 9713
+    },
+    "js/admin-live-check.js": {
+      "gzip9": 15318,
+      "raw": 52673
+    },
+    "js/admin.js": {
+      "gzip9": 7941,
+      "raw": 25428
+    },
+    "js/install.js": {
+      "gzip9": 1805,
+      "raw": 4457,
+      "served": {
+        "bytes": 1808,
+        "content_encoding": "gzip",
+        "sha256_decoded": "e0eb6db9702a10cd3e87aaa31881096775d9cb17bb820cc3ed313c2de263715b",
+        "status": 200
+      }
+    },
+    "js/media-url.js": {
+      "gzip9": 2211,
+      "raw": 5736
+    }
+  },
+  "method": "local gzip.compress(level=9); served = HTTP GET with Accept-Encoding: gzip",
+  "plugin_version": "0.1.0-rc.2",
+  "variant": "rc2"
+}

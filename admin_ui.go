@@ -189,19 +189,25 @@ type adminRender struct {
 	State config.State
 	// JustSaved and PublishFailed describe this request, so the status pill can
 	// say "Draft saved" or "Publish failed" exactly once.
-	JustSaved        bool
-	PublishFailed    bool
-	Issues           []string
-	FieldIssues      []studio.FieldError
-	Warnings         []studio.FieldError
-	ShotIssues       []studio.FieldError
-	ShotsSaved       bool
-	ShotAdded        bool
-	ShotsBatchAdded  bool
-	Landing          studio.Landing
-	LandingIssues    []studio.FieldError
-	LandingSaved     bool
-	JustPublished    bool
+	JustSaved       bool
+	PublishFailed   bool
+	Issues          []string
+	FieldIssues     []studio.FieldError
+	Warnings        []studio.FieldError
+	ShotIssues      []studio.FieldError
+	ShotsSaved      bool
+	ShotAdded       bool
+	ShotsBatchAdded bool
+	Landing         studio.Landing
+	LandingIssues   []studio.FieldError
+	LandingSaved    bool
+	JustPublished   bool
+	// PurgeCache asks the admin page to run the one automatic page-cache purge
+	// through the administrator's session. Publishing sets it (a publish may have
+	// changed what the public page renders); so does a completed Studio retry and
+	// a withdrawal, because both change the public page while the option write
+	// itself does not touch the host page cache.
+	PurgeCache       bool
 	ConfirmUnpublish bool
 	Design           studio.Design
 	QR               studio.QR
@@ -263,7 +269,7 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 	// performs through the administrator's own session (assets/js/admin-experience.js).
 	// Without it the public page kept serving the pre-publish HTML.
 	justPublished := ""
-	if v.JustPublished {
+	if v.JustPublished || v.PurgeCache {
 		justPublished = ` data-pwa-just-published="1"`
 	}
 	u.w(`<div id="pwa-admin-screen" data-lang="` + l("en", "tr") + `" data-pwa-home="` + esc(layout.Home) + `" data-pwa-uploads="` + esc(layout.Uploads) + `" data-pwa-rest="` + esc(layout.Rest) + `" data-pwa-dest="` + esc(destinations[dest].Key) + `" data-pwa-focus="` + esc(panelAnchor(step)) + `"` + justPublished + `>`)
@@ -296,7 +302,7 @@ func renderAdminView(s config.State, st studio.State, v adminRender, l translato
 		u.w(`<button type="submit" class="button" name="pwa_action" value="cancel_unpublish">` + u.say("Cancel", "İptal") + `</button></div></div>`)
 	}
 	if v.PublicationStale {
-		u.w(`<div class="pwa-alert pwa-error" role="alert" id="pwa-publication-incomplete"><strong>` + u.say("The Studio publication is incomplete.", "Studio yayını tamamlanmadı.") + `</strong><p>` + u.say("Published install-window, download page, QR and banner content belongs to a different Web App publication, so it is not shown on the public site. Retry completes the Studio write; it never changes the published Web App.", "Yayımlanan yükleme penceresi, indirme sayfası, QR ve banner içeriği farklı bir Web App yayınına ait olduğu için herkese açık sitede gösterilmiyor. Yeniden deneme yalnızca Studio yazımını tamamlar; yayımlanan Web App’i değiştirmez.") + `</p><div class="pwa-toolbar">` + controlButton("pwa_action", "retry_studio", l("Retry publication", "Yayını yeniden dene"), "button", "") + `</div></div>`)
+		u.w(`<div class="pwa-alert pwa-error" role="alert" id="pwa-publication-incomplete"><strong>` + u.say("The Studio publication is incomplete.", "Studio yayını tamamlanmadı.") + `</strong><p>` + u.say("Published install-window, download page, QR and banner content belongs to a different Web App publication, so it is not shown on the public site. Retry completes the Studio write; it never changes the published Web App. An upgrade or a rollback that republished the app also leaves this state, because the older release does not record the Studio binding: Retry publishes the same Studio settings against the publication that is live now.", "Yayımlanan yükleme penceresi, indirme sayfası, QR ve banner içeriği farklı bir Web App yayınına ait olduğu için herkese açık sitede gösterilmiyor. Yeniden deneme yalnızca Studio yazımını tamamlar; yayımlanan Web App’i değiştirmez. Uygulamayı yeniden yayımlayan bir yükseltme veya geri alma da bu durumu bırakır, çünkü eski sürüm Studio bağını kaydetmez: Yeniden dene, aynı Studio ayarlarını şu anda yayında olan yayına karşı yayımlar.") + `</p><div class="pwa-toolbar">` + controlButton("pwa_action", "retry_studio", l("Retry publication", "Yayını yeniden dene"), "button", "") + `</div></div>`)
 	}
 	if v.JustPublished {
 		u.w(`<div class="pwa-alert pwa-success" role="status"><strong>` + u.say("Your app is published.", "Uygulamanız yayımlandı.") + `</strong><p>` + u.say("The page cache is purged automatically when possible. Test the result on the public site; installation varies by browser.", "Sayfa önbelleği mümkün olduğunda otomatik temizlenir. Sonucu herkese açık sitede deneyin; kurulum tarayıcıya göre değişir.") + `</p><p class="pwa-muted" id="pwa-cache-purge-status" role="status">` + u.say("Purging the page cache…", "Sayfa önbelleği temizleniyor…") + `</p><div class="pwa-toolbar">`)

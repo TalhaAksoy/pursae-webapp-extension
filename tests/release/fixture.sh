@@ -47,17 +47,49 @@ start)
  PWA_TEST_PASSWORD=$(awk -F': ' '/^Admin password:/ {print $2}' install.log)
  printf 'export DATABASE_URL=%q PURSAE_SITE_URL=%q PURSAE_ADDR=%q PURSAE_UPLOADS_DIR=%q PURSAE_SECRET=%q LD_LIBRARY_PATH=%q PWA_TEST_URL=%q PWA_TEST_IMAGES=%q PWA_TEST_USER=test-admin PWA_TEST_PASSWORD=%q\n' "$DATABASE_URL" "$PURSAE_SITE_URL" "$PURSAE_ADDR" "$PURSAE_UPLOADS_DIR" "$PURSAE_SECRET" "$LD_LIBRARY_PATH" "$PURSAE_SITE_URL" "$d" "$PWA_TEST_PASSWORD" >env
  (nohup "$PURSAE" serve >server.log 2>&1 </dev/null & echo $! >pursae.pid)
- for _ in {1..45}; do if curl -fsS "$PURSAE_SITE_URL/healthz" >/dev/null 2>&1; then printf '%s\n' "$d"; exit 0; fi; sleep .15; done
+ # A cold wasm plugin load plus the host's own startup work can take longer than a
+ # few seconds on a loaded machine (several harnesses share one CPU), so the start
+ # window is generous: 60 s in 0.25 s steps. A fixture that is not healthy after
+ # that is a real failure and is reported with its private log directory.
+ for _ in $(seq 1 240); do if curl -fsS "$PURSAE_SITE_URL/healthz" >/dev/null 2>&1; then
+  # PURSAE_FIXTURE_LOG (optional) records every fixture a run started, so the
+  # runner can delete exactly those directories afterwards and never another
+  # process's fixture.
+  if [ -n "${PURSAE_FIXTURE_LOG:-}" ]; then printf '%s\n' "$d" >>"$PURSAE_FIXTURE_LOG" || true; fi
+  printf '%s\n' "$d"; exit 0
+ fi; sleep .25; done
  kill "$(<pursae.pid)" 2>/dev/null || true
  "$PG_BIN/pg_ctl" -D "$d/db" stop -m fast >&2 || true
  echo "Pursae fixture did not start; private log directory: $d" >&2
  exit 1
  ;;
 stop)
+ # Optional third argument --delete removes the fixture directory after the
+ # server and the database are stopped, so a runner can reclaim the disk (the
+ # default keeps it, as every earlier harness and instruction assumes).
  : "${PG_BIN:?}"; d=${2:?provide fixture path}; [[ $(basename "$d") = pursae-beta-* && -f "$d/env" && -f "$d/db/PG_VERSION" ]]
  export LD_LIBRARY_PATH="${PG_LIB:-${PG_BIN%/bin}/lib}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
  kill "$(<"$d/pursae.pid")" 2>/dev/null || true
- "$PG_BIN/pg_ctl" -D "$d/db" stop -m fast
+ # A server that is already gone must not stop the cleanup: `pg_ctl stop` exits
+ # non-zero when there is nothing to stop. Only a database that is really still
+ # running is refused (and then nothing is deleted).
+ if ! "$PG_BIN/pg_ctl" -D "$d/db" stop -m fast; then
+  running=$(head -1 "$d/db/postmaster.pid" 2>/dev/null || true)
+  if [ -n "$running" ] && kill -0 "$running" 2>/dev/null; then
+   echo 'fixture stop: the database is still running, so nothing was deleted' >&2
+   exit 1
+  fi
+ fi
+ if [ "${3:-}" = "--delete" ]; then
+  d=$(realpath "$d")
+  case "$(basename "$d")" in
+   pursae-beta-*)
+    rm -rf "$d"
+    if [ -e "$d" ]; then echo "fixture stop --delete: could not delete $d" >&2; fi
+    ;;
+   *) echo 'fixture stop --delete: refusing to delete a directory that is not a pursae-beta-* fixture' >&2; exit 1 ;;
+  esac
+ fi
  ;;
 restart)
  # Restart only the Pursae server of an existing fixture (the database keeps
@@ -72,9 +104,9 @@ restart)
  ( cd "$d" || exit 1; nohup "$PURSAE" serve >serve-restart.log 2>&1 </dev/null & echo $! >pursae.pid )
  site=$(grep -o 'PURSAE_SITE_URL=[^ ]*' "$d/env" | tail -1 | cut -d= -f2-)
  site=${site:-${PURSAE_SITE_URL:-}}
- for _ in {1..60}; do curl -fsS "$site/healthz" >/dev/null 2>&1 && printf '%s\n' "$d" && exit 0; sleep .25; done
+ for _ in $(seq 1 240); do curl -fsS "$site/healthz" >/dev/null 2>&1 && printf '%s\n' "$d" && exit 0; sleep .25; done
  echo 'fixture restart: the server did not become healthy' >&2
  exit 1
  ;;
-*) echo 'Usage: fixture.sh start|stop|restart [fixture-directory]' >&2; exit 2;;
+*) echo 'Usage: fixture.sh start|stop|restart [fixture-directory] [--delete]' >&2; exit 2;;
 esac

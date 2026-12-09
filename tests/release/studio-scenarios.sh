@@ -22,6 +22,8 @@ pursae=${PURSAE:-$root/.tools/bin/pursae}
 [ -x "$pursae" ] || { echo "studio-scenarios: $pursae is missing; run 'make bootstrap'" >&2; exit 1; }
 export GO PG_BIN PURSAE="$pursae"
 
+export TMPDIR=${PWA_TMPDIR:-$root/.build/tmp}
+mkdir -p "$TMPDIR"
 evidence=${EVIDENCE_DIR:-$root/docs/release/$(python3 "$root/scripts/release_paths.py" --root "$root" | sed 's|/evidence$||')/evidence}
 mkdir -p "$evidence"
 
@@ -29,7 +31,7 @@ work=$(mktemp -d "$root/.build/studio-scenarios-XXXXXX")
 fixture=
 cleanup() {
   if [ -n "$fixture" ] && [ -d "$fixture" ]; then
-    bash "$root/tests/release/fixture.sh" stop "$fixture" >/dev/null 2>&1 || true
+    bash "$root/tests/release/fixture.sh" stop "$fixture" --delete >/dev/null || true
   fi
   rm -rf "$work"
 }
@@ -65,7 +67,7 @@ start_fixture() {
 
 stop_fixture() {
   if [ -n "$fixture" ] && [ -d "$fixture" ]; then
-    bash "$root/tests/release/fixture.sh" stop "$fixture" >/dev/null 2>&1 || true
+    bash "$root/tests/release/fixture.sh" stop "$fixture" --delete >/dev/null || true
   fi
   fixture=
   unset PWA_FIXTURE_DIR
@@ -96,7 +98,7 @@ for scenario in $list; do
       ;;
     B)
       echo "studio-scenarios: scenario B (rc.2 -> candidate upgrade)"
-      if [ -z "${PUBLIC_KEY:-}" ] || [ ! -f "${PUBLIC_KEY:-}" ]; then
+      if [ -z "${PUBLIC_KEY:-}" ] && [ -z "${PURSAE_DEV_UNSIGNED:-}" ]; then
         echo "studio-scenarios: scenario B needs PUBLIC_KEY plus RC2_PACKAGE (release/rc.2/...) and a signed PACKAGE; skipped" >&2
         failed+=("scenario-B(not run: signed packages required)")
         fail=$((fail + 1))

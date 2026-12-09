@@ -70,6 +70,10 @@ case "$out" in
 esac
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
+# Every fixture of this run lives under the repository's own scratch area (/tmp is
+# a small tmpfs on the evidence machine).
+export TMPDIR=${PWA_TMPDIR:-$root/.build/tmp}
+mkdir -p "$TMPDIR"
 
 work=$(mktemp -d "$root/.build/studio-evidence-XXXXXX")
 fixture=
@@ -80,20 +84,30 @@ declare -a failed=()
 cleanup() {
   [ -n "$chrome_pid" ] && kill "$chrome_pid" 2>/dev/null || true
   if [ -n "$fixture" ] && [ -d "$fixture" ]; then
-    bash "$root/tests/release/fixture.sh" stop "$fixture" >/dev/null 2>&1 || true
+    bash "$root/tests/release/fixture.sh" stop "$fixture" --delete >/dev/null || true
   fi
   rm -rf "$work"
 }
 trap cleanup EXIT
 
 if [ "$dev" = "1" ]; then
-  echo "run-studio-evidence: dry run, building an unsigned package from the working tree"
-  (cd "$root" && GOFLAGS= GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 "$GO" build \
-    -trimpath -buildvcs=false -buildmode=c-shared -o "$work/plugin.wasm" .) || exit 1
-  "$PURSAE" plugin pack -dir "$root" -wasm "$work/plugin.wasm" -out "$work/pursae-web-app-dryrun.zip" >&2 || exit 1
-  PACKAGE="$work/pursae-web-app-dryrun.zip"
-  export PACKAGE PURSAE_DEV_UNSIGNED=1
-  package_kind="unsigned dry-run working-tree build"
+  if [ -n "${PACKAGE:-}" ] && [ -f "${PACKAGE}" ]; then
+    # A caller (scripts/run-rc5-evidence.sh) already built the one unsigned dry-run
+    # package of this run; reuse exactly that artifact so every harness installs
+    # the same bytes.
+    PACKAGE=$(realpath "$PACKAGE")
+    export PACKAGE PURSAE_DEV_UNSIGNED=1
+    package_kind="unsigned dry-run package $(basename "$PACKAGE")"
+    echo "run-studio-evidence: dry run, reusing $PACKAGE"
+  else
+    echo "run-studio-evidence: dry run, building an unsigned package from the working tree"
+    (cd "$root" && GOFLAGS= GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 "$GO" build \
+      -trimpath -buildvcs=false -buildmode=c-shared -o "$work/plugin.wasm" .) || exit 1
+    "$PURSAE" plugin pack -dir "$root" -wasm "$work/plugin.wasm" -out "$work/pursae-web-app-dryrun.zip" >&2 || exit 1
+    PACKAGE="$work/pursae-web-app-dryrun.zip"
+    export PACKAGE PURSAE_DEV_UNSIGNED=1
+    package_kind="unsigned dry-run working-tree build"
+  fi
 else
   PACKAGE=$(realpath "$PACKAGE") || exit 1
   PUBLIC_KEY=$(realpath "$PUBLIC_KEY") || exit 1
@@ -136,7 +150,7 @@ start_fixture() {
 
 stop_fixture() {
   if [ -n "$fixture" ] && [ -d "$fixture" ]; then
-    bash "$root/tests/release/fixture.sh" stop "$fixture" >/dev/null 2>&1 || true
+    bash "$root/tests/release/fixture.sh" stop "$fixture" --delete >/dev/null || true
   fi
   fixture=
 }

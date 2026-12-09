@@ -684,6 +684,37 @@ test('a later passing run unblocks publishing, and no landing target means no la
   assert.equal(home.publish.disabled, false);
 });
 
+test('a trailing slash or a case-only normalisation is the same destination (R-b)', async () => {
+  const variants = [ORIGIN + '/app', ORIGIN + '/App/', ORIGIN + '/app//'];
+  for (const final of variants) {
+    const h = setup({data: landingSnapshot(), routes: landingRoutes({[LANDING]: () => redirected(final, landingPage)})});
+    await h.api.run();
+    assert.equal(failed(h).length, 0, final + ': ' + summary(h));
+    assert.ok(rows(h).some(row => row.pill === 'Passed' && /landing page answers and contains the landing component/.test(row.text)), final);
+    assert.equal(h.publish.disabled, false, final + ': a normalised address must not block publishing');
+  }
+});
+
+test('a same-origin redirect names the address to use and still blocks publishing (R-b)', async () => {
+  const h = setup({data: landingSnapshot(), routes: landingRoutes({[LANDING]: () => redirected(ORIGIN + '/en/app/', landingPage)})});
+  await h.api.run();
+  const row = rows(h).find(item => item.pill === 'Failed' && /redirects to a different address/.test(item.text));
+  assert.ok(row, 'the redirect was not reported: ' + summary(h));
+  // The precise way forward: the address that answers, ready to paste.
+  assert.match(row.text, /redirects to \/en\/app\/ — use that address/, row.text);
+  assert.equal(h.publish.disabled, true, 'the publish control stays blocked until the address is verified');
+  // Nothing is adopted silently: the snapshot still carries the entered URL.
+  assert.equal(rows(h).some(item => /\/en\/app\//.test(item.text) && item.pill === 'Passed'), false);
+});
+
+test('a query-string redirect is a real difference, not a normalisation (R-b)', async () => {
+  const h = setup({data: landingSnapshot(), routes: landingRoutes({[LANDING]: () => redirected(ORIGIN + '/app/?lang=en', landingPage)})});
+  await h.api.run();
+  assert.ok(rows(h).some(row => row.pill === 'Failed' && /redirects to a different address/.test(row.text)));
+  assert.match(rows(h).map(row => row.text).join(' '), /\/app\/\?lang=en/);
+  assert.equal(h.publish.disabled, true);
+});
+
 test('the landing URL must stay on this origin before anything is requested', async () => {
   const foreign = setup({data: landingSnapshot({url: 'https://other.test/app/'}), routes: landingRoutes({[LANDING]: () => landing(landingPage)})});
   await foreign.api.run();

@@ -39,18 +39,66 @@
     return 'custom';
   }
 
+  // addressKey canonicalises a URL the way a visitor experiences it, so the two
+  // normalisations a multilingual site applies are NOT treated as a different
+  // destination (R-b):
+  //   * a trailing slash may be added or dropped (/app vs /app/);
+  //   * the path may be returned in another case (/app/ -> /App/), which the
+  //     common servers treat as the same resource when they redirect to it.
+  // Origin (scheme/host/port) must match and a query or fragment is a real
+  // difference: neither is normalised here, because a query can select another
+  // language and must never be adopted silently.
+  function addressKey(value) {
+    var text = typeof value === 'string' ? value.trim() : '';
+    if (!text) return '';
+    try {
+      var url = new URL(text);
+      var path = url.pathname.replace(/\/+$/, '');
+      if (path === '') path = '/';
+      return (url.origin + path).toLowerCase() + (url.search || '') + (url.hash || '');
+    } catch {
+      return text;
+    }
+  }
+
+  // sameAddress reports whether two URLs name the same destination under that
+  // rule. Both the live check and this module use it, and
+  // tests/share-lib.test.mjs pins the vectors for both.
+  function sameAddress(expected, finalURL) {
+    if (!expected || !finalURL) return true;
+    return addressKey(expected) === addressKey(finalURL);
+  }
+
+  // redirectAddress returns the same-site path a redirect ends at, or '' when
+  // the final address is another origin (or unparsable). Used to say exactly
+  // which address the owner should paste instead of guessing.
+  function redirectAddress(expected, finalURL) {
+    if (!expected || !finalURL || sameAddress(expected, finalURL)) return '';
+    var a, b;
+    try {
+      a = new URL(expected);
+      b = new URL(finalURL);
+    } catch {
+      return '';
+    }
+    if (a.origin !== b.origin) return '';
+    return b.pathname + (b.search || '') + (b.hash || '');
+  }
+
   // landingOutcome is the phase-1 landing destination rule (assets/js/
   // admin-live-check.js verifyLanding), reduced to one verdict:
   //   * unreachable — the request failed or timed out;
   //   * status     — the page did not answer 200 (deleted, still a draft, …);
-  //   * redirect   — the page ends somewhere else than the stored address;
+  //   * redirect   — the page ends at another address (trailing-slash and
+  //                  case-only differences are the same address, see
+  //                  addressKey);
   //   * no-component — it answers but lacks the landing marker;
   //   * ok.
   function landingOutcome(input) {
     var state = input && typeof input === 'object' ? input : {};
     if (state.failure) return 'unreachable';
     if (Number(state.status) !== 200) return 'status';
-    if (state.finalURL && state.expected && state.finalURL !== state.expected) return 'redirect';
+    if (state.finalURL && state.expected && !sameAddress(state.expected, state.finalURL)) return 'redirect';
     if (!state.hasMarker) return 'no-component';
     return 'ok';
   }
@@ -114,6 +162,9 @@
     timingPreset: timingPreset,
     timingValue: timingValue,
     landingOutcome: landingOutcome,
+    addressKey: addressKey,
+    sameAddress: sameAddress,
+    redirectAddress: redirectAddress,
     landingState: landingState,
     pageSlug: pageSlug,
     availability: availability,

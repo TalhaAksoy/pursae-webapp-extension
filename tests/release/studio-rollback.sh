@@ -1,81 +1,168 @@
 #!/usr/bin/env bash
-# Rollback rc.3 -> rc.2 -> rc.3 with real signed packages, recording what each
-# side sees. Run through scripts/run-evidence.sh so the log is the evidence.
+# Roll the candidate back to an older release and forward again, with an all-on
+# Studio publication on the site. Version-generic: both packages are parameters.
 #
-#   RC3_PACKAGE / PACKAGE   the rc.3 candidate
-#   RC2_PACKAGE             release/rc.2/pursae-web-app-0.1.0-rc.2.zip
-#   PUBLIC_KEY              the (same) test key both packages are signed with
-#   WORK, PWA_PORT, PWA_PGPORT, GO, PG_BIN, PURSAE
+#   PACKAGE=<candidate zip> OLD_PACKAGE=<older zip> PUBLIC_KEY=<pub> ...
+#     bash tests/release/studio-rollback.sh
 #
-# Steps: publish an all-on rc.3 site (scenario A through the real admin UI) ->
-# capture -> force-rollback to rc.2 -> capture -> compare -> re-upgrade to rc.3 ->
-# capture -> compare. rc.2 is never modified; the candidate package is only read.
+# Flow (Pursae's documented deactivate -> replace -> reactivate procedure, see
+# scripts/swap-package.sh):
+#   1. fixture with the candidate, all-on Studio published through the candidate's
+#      own scenario harness;
+#   2. capture -> roll back to OLD_PACKAGE (--force: older version) -> capture;
+#      compare with the `capable` mode (both releases render the Studio surfaces,
+#      so the claim is "the same surfaces are public", not "the same bytes");
+#   3. R-a: a CORE-ONLY publish through the old release, which is a build that
+#      does not know the Studio binding (`core_rev`), then reinstall the candidate
+#      and check whether every Studio surface is still public. If the old release
+#      kept a binding that no longer matches, the candidate hides every surface and
+#      offers the retry; that is recorded and the retry is exercised;
+#   4. forward again to the candidate -> capture -> compare with `reupgrade`.
+#
+# Recorded through scripts/run-evidence.sh by scripts/run-rc5-evidence.sh.
+# Required: GO, PG_BIN, PACKAGE, OLD_PACKAGE and PUBLIC_KEY (signed) or
+# PURSAE_DEV_UNSIGNED=1 (unsigned dry run). Optional: OLD_TAG for the old harness.
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-: "${GO:?}" "${PG_BIN:?}" "${PURSAE:?}" "${PACKAGE:?}" "${PUBLIC_KEY:?}" "${RC2_PACKAGE:?}"
+: "${GO:?}" "${PG_BIN:?}" "${PURSAE:?}" "${PACKAGE:?}" "${OLD_PACKAGE:?}"
 export GO PG_BIN PURSAE
+export TMPDIR=${PWA_TMPDIR:-$root/.build/tmp}
+mkdir -p "$TMPDIR"
+
 work=${WORK:-$(mktemp -d "$root/.build/studio-rollback-XXXXXX")}
 mkdir -p "$work"
 port=${PWA_PORT:-18924}
 pgport=${PWA_PGPORT:-56924}
-RC3_PACKAGE=$(realpath "$PACKAGE")
-RC2_PACKAGE=$(realpath "$RC2_PACKAGE")
-PUBLIC_KEY=$(realpath "$PUBLIC_KEY")
-
+OLD_TAG=${OLD_TAG:-v0.1.0-rc.4}
+CANDIDATE=$(realpath "$PACKAGE")
+OLD_PACKAGE=$(realpath "$OLD_PACKAGE")
 fixture=
 cleanup() {
   if [ -n "$fixture" ] && [ -d "$fixture" ]; then
-    bash "$root/tests/release/fixture.sh" stop "$fixture" >/dev/null 2>&1 || true
+    bash "$root/tests/release/fixture.sh" stop "$fixture" --delete >/dev/null || true
   fi
   rm -rf "$work"
 }
 trap cleanup EXIT
+[ -f "$CANDIDATE" ] || { echo "rollback: PACKAGE=$CANDIDATE does not exist" >&2; exit 1; }
+[ -f "$OLD_PACKAGE" ] || { echo "rollback: OLD_PACKAGE=$OLD_PACKAGE does not exist" >&2; exit 1; }
 
-echo "== start the rc.3 candidate fixture =="
-PACKAGE="$RC3_PACKAGE" PUBLIC_KEY="$PUBLIC_KEY" \
-  fixture=$(PWA_PORT="$port" PWA_PGPORT="$pgport" bash "$root/tests/release/fixture.sh" start) || {
-    echo "studio-rollback: the rc.3 fixture did not start" >&2; exit 1; }
+# The candidate's own harness publishes the all-on state on the candidate.
+harness="$root/tests/release/studio_scenarios.mjs"
+
+echo "== 1. start the candidate fixture and publish an all-on site =="
+PACKAGE="$CANDIDATE" fixture=$(PWA_PORT="$port" PWA_PGPORT="$pgport" bash "$root/tests/release/fixture.sh" start) || {
+  echo "rollback: the candidate fixture did not start" >&2; exit 1; }
 # shellcheck disable=SC1091
 source "$fixture/env"
 export PWA_FIXTURE_DIR="$fixture"
-"$PURSAE" plugin get pursae-web-app
-
-echo "== publish an all-on rc.3 site through the real admin UI (scenario A) =="
+candidate_version=$("$PURSAE" plugin get pursae-web-app | awk -F'|' '/\| version /{gsub(/ /,"",$3); print $3}')
+echo "rollback: candidate active: $candidate_version"
 mkdir -p "$work/setup-evidence"
 SCENARIO=A EVIDENCE_DIR="$work/setup-evidence" PWA_TEST_IMAGES="$fixture" \
-  node "$root/tests/release/studio_scenarios.mjs" | tee "$work/setup.log"
+  node "$harness" | tee "$work/setup.log"
 tail -1 "$work/setup.log" | grep -q '"failed":0' || {
-  echo "studio-rollback: the all-on setup did not finish; see the log above" >&2; exit 1; }
-"$PURSAE" cache flush
+  echo "rollback: the all-on setup on the candidate did not finish; see the log above" >&2; exit 1; }
+"$PURSAE" cache flush >/dev/null 2>&1 || true
+python3 "$root/tests/release/upgrade_rollback.py" capture-studio "$work/state-candidate-before.json"
 
-echo "== capture rc.3 (before rollback) =="
-python3 "$root/tests/release/upgrade_rollback.py" capture-studio "$work/state-rc3-before.json"
+echo "== 2. roll back to $OLD_TAG (older version, same signer) =="
+FIXTURE="$fixture" RC_TARGET="$OLD_PACKAGE" FORCE=1 PUBLIC_KEY="${PUBLIC_KEY:-}" \
+  PURSAE_DEV_UNSIGNED="${PURSAE_DEV_UNSIGNED:-}" bash "$root/scripts/swap-package.sh"
+old_version=$("$PURSAE" plugin get pursae-web-app | awk -F'|' '/\| version /{gsub(/ /,"",$3); print $3}')
+echo "rollback: observed version after the rollback: $old_version"
+python3 "$root/tests/release/upgrade_rollback.py" capture-studio "$work/state-old-rollback.json"
+python3 "$root/tests/release/upgrade_rollback.py" compare-studio \
+  "$work/state-candidate-before.json" "$work/state-old-rollback.json" --mode capable
 
-echo "== force-rollback to rc.2 (older version, same test key) =="
-FIXTURE="$fixture" RC_TARGET="$RC2_PACKAGE" FORCE=1 \
-  bash "$root/scripts/swap-package.sh"
-
-echo "== capture rc.2 (after rollback) =="
-python3 "$root/tests/release/upgrade_rollback.py" capture-studio "$work/state-rc2.json"
-echo "== compare rc.3 -> rc.2 =="
-python3 "$root/tests/release/upgrade_rollback.py" compare-studio "$work/state-rc3-before.json" "$work/state-rc2.json" --mode rollback
-
-echo "== re-upgrade to rc.3 (newer version, same signer) =="
-FIXTURE="$fixture" RC_TARGET="$RC3_PACKAGE" \
-  bash "$root/scripts/swap-package.sh"
-
-echo "== capture rc.3 (after re-upgrade) =="
-python3 "$root/tests/release/upgrade_rollback.py" capture-studio "$work/state-rc3-after.json"
-echo "== compare rc.3 before -> rc.3 after =="
-python3 "$root/tests/release/upgrade_rollback.py" compare-studio "$work/state-rc3-before.json" "$work/state-rc3-after.json" --mode reupgrade
-
-echo "== observed rc.2 rendering of the rc.3 shortcodes =="
-python3 - "$work/state-rc2.json" <<'PY'
-import json, sys
-state = json.load(open(sys.argv[1]))
-for page, data in state['pages'].items():
-    raw = [name for name, on in data['markers'].items() if on and name.startswith('raw_')]
-    print('%s: status %s, raw rc.3 shortcode text: %s' % (page, data['status'], raw or 'none'))
+echo "== 3. R-a: a core-only publish through the old release, then forward again =="
+python3 "$root/tests/release/upgrade_rollback.py" core-publish 'Core only after rollback'
+python3 - "$PURSAE" <<'PY'
+import json, subprocess, sys
+pursae = sys.argv[1]
+raw = subprocess.run([pursae, 'option', 'get', 'wasm:pursae-web-app:plugin_pursae_web_app_studio'],
+                     capture_output=True, text=True)
+if raw.returncode != 0:
+    print(json.dumps({'studio_option': 'absent'}))
+    raise SystemExit(0)
+value = json.loads(raw.stdout.strip())
+print(json.dumps({
+    'studio_option_present': True,
+    'core_rev_after_old_publish': (value.get('core_rev') or '')[:16],
+    'core_rev_kept': bool(value.get('core_rev')),
+    'live_present': bool(value.get('live')),
+}))
 PY
-echo "studio-rollback: complete"
+"$PURSAE" cache flush >/dev/null 2>&1 || true
+FIXTURE="$fixture" RC_TARGET="$CANDIDATE" PUBLIC_KEY="${PUBLIC_KEY:-}" \
+  PURSAE_DEV_UNSIGNED="${PURSAE_DEV_UNSIGNED:-}" bash "$root/scripts/swap-package.sh"
+python3 "$root/tests/release/upgrade_rollback.py" capture-studio "$work/state-candidate-after.json"
+
+echo "== 3b. is every Studio surface still public after the forward install? =="
+python3 - "$work/state-candidate-after.json" "$work/state-candidate-before.json" <<'PY'
+import json, sys
+after = json.load(open(sys.argv[1]))
+before = json.load(open(sys.argv[2]))
+surfaces = ('studio_island', 'landing_markup', 'qr_markup', 'banner_markup')
+result = {'pages': {}, 'hidden_after_forward_install': [], 'verdict': ''}
+for page, data in after['pages'].items():
+    on = [name for name in surfaces if data['markers'].get(name)]
+    result['pages'][page] = {'status': data['status'], 'surfaces': on}
+    expected = [name for name in surfaces if before['pages'].get(page, {}).get('markers', {}).get(name)]
+    missing = [name for name in expected if name not in on]
+    if missing:
+        result['hidden_after_forward_install'].append({'page': page, 'missing': missing})
+result['verdict'] = ('surfaces_visible: the old release kept a binding that still matches, or stored '
+                     'none at all, so nothing had to be repaired') if not result['hidden_after_forward_install'] else \
+                    ('surfaces_hidden: the binding the old release left behind no longer matches the core '
+                     'publication, so the candidate suppresses every Studio surface until the admin retries')
+print(json.dumps(result, indent=1))
+open(sys.argv[1] + '.rubinding.json', 'w').write(json.dumps(result, indent=1) + '\n')
+PY
+RUB="$work/state-candidate-after.json.rubinding.json"
+if grep -q 'surfaces_hidden' "$RUB"; then
+  echo "== 3c. the admin reports the incomplete publication and the retry repairs it =="
+  PWA_TEST_URL="$PWA_TEST_URL" PWA_TEST_USER="$PWA_TEST_USER" PWA_TEST_PASSWORD="$PWA_TEST_PASSWORD" \
+    node "$root/tests/release/binding-retry.mjs"
+else
+  echo "== 3c. no repair needed; the surfaces are public =="
+  PWA_TEST_URL="$PWA_TEST_URL" PWA_TEST_USER="$PWA_TEST_USER" PWA_TEST_PASSWORD="$PWA_TEST_PASSWORD" \
+    PWA_SKIP_RETRY=1 node "$root/tests/release/binding-retry.mjs"
+fi
+"$PURSAE" cache flush >/dev/null 2>&1 || true
+python3 "$root/tests/release/upgrade_rollback.py" capture-studio "$work/state-candidate-repaired.json"
+
+echo "== 4. the round trip preserved the publication and every surface =="
+# The final state is NOT expected to be byte-identical to the state before the
+# round trip: the R-a step deliberately published a changed core configuration
+# through the old release (that is what a rollback with an edit does), and the
+# retry rewrote the Studio live copy from the draft. What must hold is the
+# publication contract: the same surfaces are public, the core publication is
+# valid, and the Studio live copy belongs to it again.
+python3 - "$work/state-candidate-before.json" "$work/state-candidate-repaired.json" <<'PYCHECK'
+import json, sys
+before = json.load(open(sys.argv[1]))
+after = json.load(open(sys.argv[2]))
+differences = 0
+
+def report(label, same, detail=''):
+    global differences
+    if not same:
+        differences += 1
+    print('%s %s%s' % ('SAME' if same else 'DIFF', label, (' - ' + detail) if detail else ''))
+
+report('locked identity', before['core_state']['identity'] == after['core_state']['identity'])
+report('Studio live copy present after the round trip', bool(after['studio_option'].get('present')))
+report('public manifest still served', after['manifest']['status'] == 200)
+for page in before['pages']:
+    a = before['pages'][page]['markers']
+    b = after['pages'][page]['markers']
+    report('%s: the same surfaces are public' % page, a == b,
+           'before=%s after=%s' % ([n for n, on in a.items() if on], [n for n, on in b.items() if on]))
+print(json.dumps({'mode': 'round-trip', 'comparison': 'identical' if differences == 0 else 'different',
+                  'differences': differences}))
+raise SystemExit(0 if differences == 0 else 1)
+PYCHECK
+
+echo "rollback: $candidate_version -> $old_version -> $candidate_version evidence complete"

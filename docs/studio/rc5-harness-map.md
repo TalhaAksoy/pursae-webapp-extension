@@ -425,3 +425,156 @@ rewrite drops `page_path` and rc.5 then reports the field). See
   `scripts/run-studio-evidence.sh` now runs the RC.5 harnesses
   (`run-rc5-p3.sh`, `run-rc5-p4.sh`, `run-rc5-p5.sh`) and the regression audit in
   addition to phases 2–7 and the rc.2 harnesses.
+
+## RC.5 phase 7 — closing the rc.4 evidence gap, the P0 replay, R-a/R-b/R-c
+
+Phase 6's evidence set covered the RC.5 harnesses but **dropped 24 of the 33
+recorded rc.4 runs**. This phase ports every one of them onto the current DOM,
+makes the producing scripts version-generic (package, public key and output
+directory are parameters; output names are derived, no hard-coded rc.4 path), adds
+the missing RC.5 upgrade/rollback set, and provides ONE runner
+(`scripts/run-rc5-evidence.sh PACKAGE PUBLIC_KEY OUTDIR`, `--dev`) that executes
+everything once per Pursae version.
+
+### Why the gap existed
+
+The rc.4 scripts were written against the eleven-section admin, were named after
+one release (`rc2-evidence-rc4.sh`, `studio-stress-rc4.sh`,
+`footprint-rc4.sh`, `regression-rc4.sh`, `studio-upgrade-rc3-rc4.sh`) and were not
+invoked by `scripts/run-studio-evidence.sh`. Nothing was deleted: the scripts and
+the rc.4 evidence are untouched in history. Phase 7 adds generic equivalents and
+wires them into the one runner.
+
+### Script changes (one line each)
+
+| rc.4 script | RC.5 script | What changed |
+| --- | --- | --- |
+| `tests/release/rc2-evidence-rc4.sh` | `tests/release/rc2-evidence.sh` | version-generic labels (`version` from the package), `PUBSAE_DEV_UNSIGNED` support for the unsigned dry run, `TMPDIR` under `.build/tmp`, fixture directories deleted (`fixture.sh stop --delete`), the socket directory under `TMPDIR`. The two signing gates now run only with `SIGNING_KEY`; without it the script runs the same gates that need no signature (`verify-lint-test`, `verify-build`) and states that `verify-beta`/`verify-package-reproducibility` were **not run** and why. It never signs anything. |
+| `tests/release/live_matrix.mjs` | same file | `step=5` still opens the live check, but RC.5 renders it inside the Overview's Diagnostics disclosure, so the script opens every `<details>` before reading `innerText` (a closed details has empty innerText). The publish step goes through the review sheet and waits for the RC.5 success panel. The disposable-fixture guards accept a fixture under any prefix (`…/pursae-beta-*`), not only `/tmp`, because the evidence runner keeps fixtures on the repository's disk. |
+| `tests/release/footprint-rc4.sh` | `tests/release/footprint.sh` | fully generic: `PACKAGE`, `REF_PACKAGE`, `LABEL`, `REF_LABEL`, `OUTDIR`; every file name is derived from the label. The public asset set now includes `install-help.js` (changed in phase 6) and the RC.5 Studio bundle. |
+| `tests/release/regression-rc4.sh` | `tests/release/regression-audit.sh` | renamed generic wrapper around the (already ported) `regression-audit-rc3.mjs`; package selection through `tests/studio/fixture-package.sh`, fixtures under `TMPDIR` and deleted. |
+| `tests/release/studio-stress-rc4.sh` | `tests/release/studio-stress.sh` | same pattern (generic wrapper, disposable fixtures under `TMPDIR`, deleted). |
+| `tests/release/studio-upgrade-rc3-rc4.sh` | `tests/release/studio-upgrade.sh` | version-generic: `OLD_PACKAGE` + `PACKAGE` are parameters, and the all-on state on the OLD package is published by **the old release's own harness**, read out of git (`git show <OLD_TAG>:tests/release/studio_scenarios.mjs`) with only its repository root pinned. A plain install is attempted first and `--force` is used (and recorded) only when it is refused. The comparison uses the new `compare-studio --mode capable`. After the upgrade it runs `tests/release/rc5-upgrade-check.mjs`, which publishes the complete RC.5 set (including the S5 page-target QR) on top of the inherited data and decodes the published code with `zbarimg`. |
+| `tests/release/studio-rollback.sh` | same file (rewritten) | candidate → `OLD_PACKAGE` → candidate, `--force` for the older version; the R-a step publishes a **core-only** change through the old release and then checks whether the candidate still renders every Studio surface. `tests/release/binding-retry.mjs` records which of the two legitimate outcomes happened and, when the surfaces are hidden, exercises the Overview retry. |
+| `tests/release/upgrade_rollback.py` | same file | accepts both publication confirmations (rc.4 notice / RC.5 success panel), adds `core-publish` (the legacy `pwa_step=1` + `pwa_step=5` core-only publish used by R-a) and `compare-studio --mode capable` (two releases that both render the Studio surfaces: "the same surfaces are public" instead of "the same bytes"). |
+| `tests/release/studio-scenarios.sh` / `studio_scenarios.mjs` | same files | scenario B no longer requires `PUBLIC_KEY` in the unsigned dry run (the frozen signed rc.2 package is installed through the fixture's explicit unsigned switches), and every fixture is deleted on stop. |
+| `tests/release/live.py` | same file | the publish assertion accepts the RC.5 success panel, because the same script also runs against the frozen rc.2 package (scenario B, the footprint reference). |
+| `tests/release/stress.py` | same file | accepts the RC.5 publication confirmation. |
+| `tests/release/fixture.sh` | same file | `fixture.sh stop <dir> --delete` (opt-in) removes the stopped fixture directory, so a runner can reclaim the disk; the default is unchanged. |
+
+### Ported assertions in `tests/release/studio_scenarios.mjs` (same intent, new DOM)
+
+| rc.4 assertion | RC.5 port |
+| --- | --- |
+| `saveDraft()` clicked the section's `pwa_action=save` footer and required a notice | the one global action bar (`[data-save-draft]`); it is disabled when nothing is pending, and the confirmation is the shell's "Draft saved." |
+| `publish()` clicked Publish on the Publish section and expected "has been published" | `?step=5` (the historical publication deep link, the one bar with a publish control before the first publication) → review sheet (`#pwa-review`) → confirm → "Your app is published." |
+| design: `#pwa_design_enabled` checkbox, `#pwa_design_theme` select, fixed `#pwa_design_benefit_1/2` rows | Installation screen: `name=design_enabled` choice card, `name=design_theme` segmented control, benefits created with `#pwa-benefit-add` (empty rows are no longer rendered) |
+| QR: `#pwa_qr_target` select | destination radio cards (`name=qr_target`) |
+| banner: delay/pageviews/visits typed into the form | the explicit numbers select the **Custom** timing preset and then fill the same rule fields (`promotion_delay`, `promotion_min_pageviews`, `promotion_min_visits`) |
+| designer: `#pwa-shot-choose-media` → `#pwa_shot_preset` → export → upload → add (`#pwa-shot-add`) | gallery → **Edit design** → focused editor → `#pwa-shot-use` ("export → upload → add" in one action), read back from `window.PursaeShots.state()` |
+| designer failure: mocked `POST /wp/v2/media` (500 / truncated) and `#pwa-shot-status` | the same mock on `#pwa-shot-use`; the failure text and the **Retry** are read from `#pwa-shot-use-progress` / `#pwa-shot-use-retry`, and neither stored option may change |
+| scenario G edited `#pwa_shot_radius` in the inline designer and saved with the global bar | the editor is opened from a gallery card, the frame object is selected (the inspector shows only the selected object), and the editor's own `#pwa-shot-save-draft` writes the same `pwa_action=save` |
+| "a screenshot add changed the Studio option" compared **bytes** | compares the decoded Studio content. A save of the Screenshots destination re-reads the hidden design list and stores an empty list as `[]` where the publish path stores `null` (`admin_screenshot.go parseScreenshotDesigns`); the harness normalises exactly that one representation difference and logs it (`note: … null -> [] …`) |
+| scenario G configured only the landing *path* (rc.4 had no page preview) | the scenario now creates and publishes the page and the two shortcode pages, because the RC.5 Share screens frame the real page (otherwise the Site Preview legitimately shows the 404 of a page that does not exist) |
+
+### Test-name diff between `v0.1.0-rc.4` and HEAD
+
+`go test -list '.*' ./...` at the tag (extracted with `git archive`) vs HEAD:
+**4 rc.4 test names are gone, 60 are new, 195 → 255**. Node:
+`tests/*.test.mjs` names **127 → 193, 0 removed or renamed** (66 added).
+
+| Removed/renamed rc.4 test | RC.5 replacement |
+| --- | --- |
+| `TestParseTabMapsEveryDeepLink` | `TestEveryRc4ValueMapsToADestinationAndPanel` (`admin_nav_test.go`): a table over every rc.4 value (`?step=0…10`, named aliases, group names, `?tab=`/`?section=`) asserting destination + panel anchor, plus `?destination=`. |
+| `TestGroupNavigationRendersEverySection` | `TestEveryDestinationRendersItsPanels` + `TestDestinationTabSwitchKeepsTheFormContract` (the group tier is gone; every section still renders inside its owning destination). |
+| `TestDashboardGroupSwitchingKeepsTheFormContract` | `TestDestinationTabSwitchKeepsTheFormContract` (one form, `pwa_tab` submits the destination key/number as before). |
+| `TestLegacyTabQueryRendersTheSection` | folded into `TestEveryRc4ValueMapsToADestinationAndPanel` (every legacy `?tab=` value still opens the section it named). |
+
+### The one runner
+
+`scripts/run-rc5-evidence.sh PACKAGE PUBLIC_KEY OUTDIR` (signed) or
+`--dev OUTDIR` (one unsigned working-tree package, reused by every stage). It
+runs, in this order:
+
+1. `scripts/run-studio-evidence.sh` — Studio phases 2–7, `rc5-p3/p4/p5`,
+   `regression-audit`, the rc.2 harnesses on a published fixture
+   (`live-standard`, `browser`, `live-check-node`, `axe`, `admin-visual`),
+   `live-stale`, `live-withdraw`, `admin-browser`, `live-subscriber`;
+2. `tests/release/studio-scenarios.sh` — `scenario-A` … `scenario-H`, including
+   `scenario-B` (rc.2 → candidate) when the frozen packages exist;
+3. `stress-studio`;
+4. `tests/release/rc2-evidence.sh` — `performance`, `live-check-plain-media`,
+   `subdirectory-probe`, `stress`, `live-check-versioned-media`,
+   `stock-cache-prepare`, `stock-cache`, `tls-publish`, `tls-matrix`, the verify
+   gates (see the signing note above);
+5. `upgrade-<old-version>` and `rollback-<old-version>-roundtrip` (R-a);
+6. `p0-replay` (§18 A/B and the page-cache measurement);
+7. the public footprint measurement into `docs/studio/perf/`
+   (`SKIP_FOOTPRINT=1` skips it; the phase-7 files were produced with
+   `LABEL=rc5 REF_LABEL=rc2`).
+
+Every run is recorded through `scripts/run-evidence.sh`, so
+`scripts/report_tests.py` counts it from the log and the sidecar — no count is
+typed by hand. Fixtures live under `.build/tmp` (`TMPDIR`) and are deleted when
+their stage stops.
+### The gap table (each rc.4 run → its RC.5 equivalent)
+
+`comm -23` of the rc.4 sidecar names against `.build/rc5-p6/evidence-dev-069`
+found 24 runs with no RC.5 producer. Every one is produced again by
+`scripts/run-rc5-evidence.sh`; the counts are from that runner's own evidence
+(33 runs per version, one `--dev` run each) and are parsed by
+`scripts/report_tests.py`, never typed.
+
+| rc.4 run | RC.5 equivalent (script) | 0.6.9 (069b) | 0.6.6 (066) |
+| --- | --- | --- | --- |
+| `live-check-plain-media` | `tests/release/rc2-evidence.sh` | exit 0 (run-only) | exit 0 (run-only) |
+| `live-check-versioned-media` | `tests/release/rc2-evidence.sh` (replaced-media publish + real browser) | exit 0 (run-only) | exit 0 (run-only) |
+| `performance` | `tests/release/rc2-evidence.sh` → `performance.py` | exit 0, 2 records | exit 0, 2 records |
+| `regression-audit` | `tests/release/regression-audit.sh` | exit 0, 17 assertions | exit 0, 17 |
+| `scenario-A` | `tests/release/studio-scenarios.sh` (ported harness) | exit 0, 17 | exit 0, 17 |
+| `scenario-B` | `tests/release/studio-scenarios.sh` (rc.2 → candidate, dev switches) | exit 0, 19, `differences: 0` | exit 0, 19, `differences: 0` |
+| `scenario-C` | same | exit 0, 5 | exit 0, 5 |
+| `scenario-D` | same | exit 0, 5 | exit 0, 5 |
+| `scenario-E` | same | exit 0, 6 | exit 0, 6 |
+| `scenario-F` | same | exit 0, 3 (=rc.4; Firefox not installed, reported as not run) | exit 0, 3 |
+| `scenario-G` | same | exit 0, 6 | exit 0, 6 |
+| `scenario-H` | same | exit 0, 9 | exit 0, 9 |
+| `stock-cache-prepare` | `tests/release/rc2-evidence.sh` | exit 0, 19 | exit 0, 19 |
+| `stock-cache` | `tests/release/rc2-evidence.sh` → `live_matrix.mjs` (`PWA_STOCK_CACHE_ONLY=1`) | exit 0, 3 scenarios | exit 0, 3 |
+| `stress` | `tests/release/rc2-evidence.sh` → `stress.py` | exit 0, record (counters in its JSON) | exit 0, record |
+| `stress-studio` | `tests/release/studio-stress.sh` (ported harness) | exit 0, 10 | exit 0, 10 |
+| `subdirectory-probe` | `tests/release/rc2-evidence.sh` → `subdirectory_probe.sh` | exit 0, record | exit 0, record |
+| `tls-matrix` | `tests/release/rc2-evidence.sh` → `live_matrix.mjs` (ported) | exit 0, 23 | exit 0, 23 |
+| `tls-publish` | `tests/release/rc2-evidence.sh` → `live.py` over the loopback HTTPS proxy | exit 0, 19 | exit 0, 19 |
+| `upgrade-rc3-rc4` | `upgrade-<old>`: `tests/release/studio-upgrade.sh` (rc.4 → candidate, all-on on both sides + the S5 page-target QR) | exit 0, 23 (17 old-harness + 6 upgrade checks) | exit 0, 23 |
+| `upgrade-rollback-studio` | `rollback-<old>-roundtrip`: `tests/release/studio-rollback.sh` (candidate → rc.4 → core-only publish → candidate, R-a) | exit 0, 20 (17 capability comparison + 3 binding) | exit 0, 20 |
+| `verify-beta` | `verify-lint-test` + `verify-build` (unsigned subset) — **`verify-beta` itself NOT RUN** without `SIGNING_KEY` | exit 0 / exit 0 | exit 0 / exit 0 |
+| `verify-reproducibility` | `tests/release/rc2-evidence.sh` → `make verify-reproducibility` | exit 0 | exit 0 |
+| `verify-package-reproducibility` | **NOT RUN**: needs `SIGNING_KEY` (forbidden here) | — | — |
+| — (new) | `p0-replay` (Task 2) | exit 0, 12 + screenshots | exit 0, 12 + screenshots |
+
+Totals per version (from `scripts/report_tests.py --skip-suites`):
+
+| Version | runs | harness checks | exit-code-only runs | go | node |
+| --- | --- | --- | --- | --- | --- |
+| 0.6.9 (`evidence-069f`) | 33 | **684 passed / 0 failed** | 16 ok / 0 failed | 457/457 | 243/243 |
+| 0.6.6 (`evidence-066c`) | 33 | **684 passed / 0 failed** | 16 ok / 0 failed | 457/457 | 243/243 |
+
+### Findings from the first full run (fixed in this phase)
+
+The first `--dev` run on 0.6.9 failed five stages. Three were real harness bugs,
+one was a real robustness bug in the fixture starter, and one was the reviewer
+stopping fixtures mid-run:
+
+| Failure | Cause | Fix |
+| --- | --- | --- |
+| `scenario-B` exit 1: `PUBLIC_KEY: parameter null or not set` | `studio-scenario-b.sh` demanded a public key even in the unsigned dry run | the key is required only in signed mode; in `PURSAE_DEV_UNSIGNED=1` the frozen signed rc.2 package is installed through the fixture's explicit dev switches (stated in the log, `force_required=no`) |
+| `stress-studio` exit 1: `#pwa_landing_headline` not visible | the stress baseline re-edits a site scenario A already configured, but the copy lives in the Share screen's **Customize** disclosure, and the export step waited for the editor markup (which exists before the workspace opens) instead of an active design | the stress harness opens the screen's disclosures on every load, and waits for `data-pwa-workspace="editor"` **and** `state().activeId` before exporting (the export is the editor's own `PursaeShotDesigner.export()`, still a real canvas export, still never uploaded) |
+| `tls-matrix` exit 1 | two stale rc.4-era guards: the disposable-fixture check only accepted `/tmp/pursae-beta-*` (the TLS variant lives in `pursae-tls-*` under `TMPDIR`), then the numeric `pwa_tab` navigation the script injected no longer navigates in the shell, and the unsaved-edit case now raises the Save/Discard/Stay dialog | the guard accepts `…/pursae-(beta|tls)-*` under any TMPDIR (still pinned to the disposable TLS fixture and the `pwa_beta_tls` database); navigation submits the destination **key** the shell renders and answers the dialog with **Save draft** (the same request a site owner makes); `wait()` tolerates the evaluation error that a navigation causes |
+| `upgrade-<old>` exit 1: "the old-package fixture did not start" | the fixture's health window was 45 × 0.15 s ≈ 7 s; a cold wasm load on a machine also running the reviewer's fixtures exceeded it, so the start was abandoned after a successful install (`server.log` shows it listening one second too late) | `tests/release/fixture.sh` waits 60 s in 0.25 s steps for `start` and for `restart` |
+| `scenario-G` exit 1: `ERR_CONNECTION_REFUSED` | the reviewer stopped fixtures under `.build/tmp` during the run | not a product or harness defect; the scenario passes on the rerun (`scenario-G`: 6/6) and in both final runs |
+| stopped fixture directories left in `.build/tmp` (not a failed stage) | the Studio phase runners (`tests/studio/run-phase*.sh`, `run-rc5-p*.sh`) stopped their fixture but did not delete it, and `fixture.sh stop` aborted before deleting when `pg_ctl stop` found nothing to stop; a full run left ~650 MB (and one fixture per run even after the first fix) | every runner stops with `fixture.sh stop --delete`; `stop` tolerates an already-stopped database (it refuses only when the postmaster is really running); the top-level runner records the fixtures it started (`PURSAE_FIXTURE_LOG`) and sweeps exactly those at the end, never a live or foreign one. Both final runs left **0** directories |
+
+After the fixes, one full `--dev` run per Pursae version produced **33 runs, 0
+non-zero exits, 684 harness checks passed / 0 failed, 16 exit-code-only runs ok,
+go 457/457, node 243/243** on both 0.6.9 and 0.6.6.

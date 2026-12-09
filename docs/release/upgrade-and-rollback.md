@@ -216,11 +216,127 @@ So rc.4 really decoded an rc.5-written Studio option (unknown `core_rev`
 ignored, every section kept) and rendered it, and rc.5 rendered the option again
 after the round trip through the missing-binding rule.
 
-Not measured live for this candidate: the admin **form** paths (publish, the
-incomplete-publication retry, a failed unpublish). Those are covered by the Go
-tests with an injected failing writer (`publication_test.go`); a scripted run
-through the real admin forms was not performed here, so the browser-side retry
-control has been tested at the markup/test level only.
+The admin **form** paths are now measured live as well:
+`tests/release/p0-replay.mjs` (its own evidence run, `p0-replay`) publishes an
+all-on site, stores a binding that belongs to no publication, and drives the
+retry and the failed-unpublish cleanup through the real screens. See
+[the P0 replay](#p0-replay-18-ab-measured-live) below.
+
+### P0 replay (§18 A/B, measured live)
+
+`tests/release/p0-replay.sh` on a disposable fixture (Pursae 0.6.6 and 0.6.9,
+screenshots in the run's `EVIDENCE_DIR`, `p0-<version>-*.png`):
+
+| Step | Observed |
+| --- | --- |
+| publish with every Studio module on (installation window, landing page created + published, QR, banner) | all four public surfaces render, `core_rev` recorded |
+| store a `core_rev` that belongs to no publication (simulates a failed second write or a restored old copy) | action-bar pill `data-state="incomplete"`, text **"Publication incomplete — Retry"**, the Overview alert and a `retry_studio` control; `/`, `/app/`, `/qr/`, `/promo/` render **no** Studio surface and **no** Studio stylesheet; the manifest endpoint stays 200 (the core publication is untouched) |
+| click **Retry publication** | notice "Studio publication completed…", `core_rev` rewritten, and all four surfaces are byte-for-byte the surfaces that were published before |
+| withdraw the core publication only (Studio live copy left behind) | no public Studio surface, manifest 404, same pill + cleanup retry |
+| click the cleanup retry | `live` cleared, `core_rev` cleared, the incomplete notice disappears |
+
+### The page cache after a repair or a withdrawal
+
+The option write itself does not touch the host page cache (Pursae purges on
+some option writes, but the plugin must not depend on that). A page cached
+before the change therefore keeps serving the old HTML until a purge. Two
+consequences, both measured by `p0-replay` part (c):
+
+* **A cached page keeps advertising a withdrawn app** until the page cache is
+  purged, even though every server-side surface is suppressed. The run warms `/`
+  with the island, blocks the purge route, withdraws the app through the admin
+  (confirmed dialog) and shows the cached page still carrying
+  `id="pwa-studio-data"` (header `X-Wpgo-Cache: hit`).
+* **The in-page purge really purges.** Clicking **Purge page cache** (Overview →
+  Diagnostics) through the administrator's own session posts
+  `/wp-json/pursae/v1/cache/purge`; on both fixture versions the control reported
+  "Page cache purged." and the next request was a cache **miss** that no longer
+  carried the island. This settles the phase-3 doubt: the control is not a
+  no-op, and the phase-3 note that only the CLI purge worked was wrong for these
+  host versions.
+
+Because of the first point, the retry **and** the withdrawal now request the same
+automatic purge a publish performs (`data-pwa-just-published` →
+`assets/js/admin-experience.js`). Before phase 7 only a publish did, so a
+completed retry left the cached page hiding the surfaces it had just restored.
+`TestRetryAndUnpublishRequestTheAutomaticPageCachePurge` is the fail-before test
+(it fails with the attribute removed) and `p0-replay` part (c) is the live
+measurement. The manual instruction (Pursae Cache → Toolbox → Purge All, or
+`pursae cache flush`) stays documented as the fallback when the route is missing
+or refuses the request.
+
+### Studio binding after a rollback (R-a, measured with real packages)
+
+`tests/release/studio-rollback.sh` (evidence run `rollback-<old>-roundtrip`)
+publishes an all-on site with the candidate, rolls back to the frozen rc.4
+package (`--force`, same test key), publishes a **core-only** change through
+rc.4's own admin forms (`pwa_step=1` save + `pwa_step=5` publish, the legacy
+contract rc.5 still accepts), and installs the candidate again:
+
+| Observation | Result |
+| --- | --- |
+| rc.5 → rc.4 rollback, no publish | `core` option, `Studio` option (bytes) and manifest **identical**; the same Studio surfaces public on `/`, `/app/`, `/qr/`, `/promo/` (`compare-studio --mode capable`: 0 differences) |
+| rc.4 core-only publish | rc.4 rewrites the core option and **keeps** the `core_rev` it does not understand (measured: `core_rev_kept: true`), so the stored binding no longer matches the publication |
+| forward install to rc.5 | every Studio surface is **hidden** (island, landing, QR, banner) and the action bar shows **"Publication incomplete — Retry"** with the Overview alert and the retry control |
+| click **Retry publication** | the surfaces come back, the studio live copy is rewritten from the draft, the binding matches again; a final comparison shows the same surface set on every page, the same locked identity and a 200 manifest |
+
+**Decision: no automatic heal.** A re-bind would have to rewrite `core_rev` to
+the current publication whenever the live copy validates on its own. That cannot
+distinguish this case from the case the binding exists for: a publish whose
+Studio write failed leaves exactly the same shape (valid core publication, valid
+but *older* Studio live copy). Healing automatically would revive a stale display
+window, landing copy, banner or QR code as if it belonged to the new publication
+— including a QR code that still encodes the previous address. Retrying is one
+click, it is idempotent, it publishes the same Studio settings against the
+publication that is live now, and it never changes the published Web App. The
+Overview alert now says so explicitly, so an owner who has just upgraded or
+rolled back reads the state as expected instead of as damage:
+*"An upgrade or a rollback that republished the app also leaves this state,
+because the older release does not record the Studio binding: Retry publishes
+the same Studio settings against the publication that is live now."*
+
+Operator recipe after a rollback that republished the app in the older release:
+open the Web App screen (the pill says **Publication incomplete — Retry**),
+click **Retry publication**, then check the public site. If the QR code is on,
+confirm on the QR screen that the draft target is still the one you want (rc.4
+drops `qr.page_path`, see [QR page destination](#qr-page-destination)).
+
+### The destination check and multilingual sites (R-b)
+
+**What the check gates, exactly.** The landing/QR destination check is the
+anonymous same-origin GET that `assets/js/admin-live-check.js` runs for the
+published (and, on the Share screens, the draft) QR destination:
+`[name="pwa_action"][value="publish"]` — the global action bar's primary publish
+control — is disabled while the destination does not verify
+(`setPublishBlocked`). It gates **nothing else**: the server-side publish path has
+no such rule, the draft saves are unaffected, and the check never blocks a
+non-QR change permanently (running the check again re-enables the control as
+soon as it passes).
+
+**The rule.** `sameAddress(expected, final)` compares origin + path after
+trimming a trailing slash and lower-casing the path. Two normalisations the
+owner's real site applies therefore no longer fail the check:
+
+* a trailing-slash difference (`/app` vs `/app/`);
+* a case-only difference (`/app/` vs `/App/`), which WordPress and common
+  servers answer with a canonicalising redirect.
+
+A **query or fragment is a real difference** and is never normalised: a query can
+select another language, and the check must not adopt an address it has not
+verified. The same rule is implemented in `assets/js/share-lib.js`
+(`addressKey`/`sameAddress`/`redirectAddress`) and mirrored in
+`assets/js/admin-live-check.js`; `tests/share-lib.test.mjs` and
+`tests/live-check.test.mjs` pin the same vectors (trailing slash, case, query,
+fragment, another origin, another port, another path).
+
+**The message.** A real same-origin redirect now says exactly which address to
+use, so the fix is one paste: *"The page redirects to /en/app/ — use that
+address."* — followed by "Nothing was saved and nothing is published until you
+publish the address that answers without a redirect." The draft keeps the address
+the owner typed; the check never writes the final URL into the form. A redirect
+that leaves the site keeps the stricter sentence ("It ends at another site, so a
+QR code cannot encode it"). The Share screen's lifecycle line uses the same
+wording through `share.redirectAddress`.
 
 ### QR page destination
 

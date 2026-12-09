@@ -84,6 +84,7 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 		notices = append(notices, wpgo.PageNotice{Type: "error", Message: l("Studio settings could not be read, so Studio is treated as off. The stored Studio value was not overwritten; fix or remove it before using Studio.", "Studio ayarları okunamadığı için Studio kapalı kabul edilir. Kayıtlı Studio değerinin üzerine yazılmadı; Studio’yu kullanmadan önce değeri düzeltin veya kaldırın.")})
 	}
 	justPublished := false
+	purgeCache := false
 	var qrGenerated studio.Generated
 	publishedRev := ""
 	confirmUnpublish := false
@@ -119,6 +120,7 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 		issues = append(issues, out.issues...)
 		notices = append(notices, out.notices...)
 		justPublished = out.justPublished
+		purgeCache = out.purgeCache
 		justSaved = out.justSaved
 		publishFailed = out.publishFailed
 		reviewMode = out.review
@@ -529,6 +531,10 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 			}
 			st = next
 			revision = stateRevision(s)
+			// The repair changes what the public page renders, so the same
+			// automatic page-cache purge a publish performs is requested here too;
+			// otherwise a cached page keeps hiding the surfaces the retry restored.
+			purgeCache = true
 			notices = append(notices, wpgo.PageNotice{Type: "success", Message: l("Studio publication completed. Public Studio content matches the published Web App again.", "Studio yayını tamamlandı. Herkese açık Studio içeriği yayımlanan Web App ile yeniden eşleşiyor.")})
 		}
 		if changed {
@@ -607,7 +613,8 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 					justPublished = true
 				} else {
 					if unpublishing {
-						msg = l("Web App unpublished. Purge Pursae Cache to remove old manifest links.", "Web App yayından kaldırıldı. Eski manifest bağlantıları için Pursae Cache’i temizleyin.")
+						purgeCache = true
+						msg = l("Web App unpublished. The page cache is purged automatically when possible, so visitors stop receiving the manifest link.", "Web App yayından kaldırıldı. Sayfa önbelleği mümkün olduğunda otomatik temizlenir; ziyaretçiler manifest bağlantısını almayı bırakır.")
 					}
 					notices = append(notices, wpgo.PageNotice{Type: "success", Message: msg})
 				}
@@ -687,7 +694,7 @@ func admin(_ wpgo.Context, r wpgo.AdminRequest) wpgo.AdminResponse {
 		notices = append(notices, wpgo.PageNotice{Type: "error", Message: l("The Studio publication is incomplete: the published Studio settings belong to a different Web App publication, so they are not shown on the public site. Retry below to complete the Studio write; publishing again does the same.", "Studio yayını tamamlanmadı: yayımlanan Studio ayarları farklı bir Web App yayınına ait olduğu için herkese açık sitede gösterilmiyor. Studio yazımını tamamlamak için aşağıdan yeniden deneyin; yeniden yayımlamak da aynı işi yapar.")})
 	}
 	return wpgo.AdminResponse{
-		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Dest: destIndex, Feature: feature, SetupRaw: setupRaw, Review: reviewMode, State: s, JustSaved: justSaved, PublishFailed: publishFailed, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, ShotIssues: shotIssues, ShotsSaved: shotsSaved, ShotAdded: shotAdded, ShotsBatchAdded: shotsBatchAdded, Landing: landingView, LandingIssues: landingIssues, LandingSaved: landingSaved, JustPublished: justPublished, ConfirmUnpublish: confirmUnpublish, Design: designView, QR: qrView, QRIssues: qrIssues, QRSaved: qrSaved, Promotion: promotionView, PromotionIssues: promotionIssues, PromotionSaved: promotionSaved, SetupFeature: setupFeature, PublicationStale: publicationStale}, l),
+		HTML:    `<input type="hidden" name="pwa_revision" value="` + revision + `">` + renderAdminView(s, st, adminRender{Step: step, Dest: destIndex, Feature: feature, SetupRaw: setupRaw, Review: reviewMode, State: s, JustSaved: justSaved, PublishFailed: publishFailed, Issues: issues, FieldIssues: designIssues, Warnings: designWarnings, ShotIssues: shotIssues, ShotsSaved: shotsSaved, ShotAdded: shotAdded, ShotsBatchAdded: shotsBatchAdded, Landing: landingView, LandingIssues: landingIssues, LandingSaved: landingSaved, JustPublished: justPublished, PurgeCache: purgeCache, ConfirmUnpublish: confirmUnpublish, Design: designView, QR: qrView, QRIssues: qrIssues, QRSaved: qrSaved, Promotion: promotionView, PromotionIssues: promotionIssues, PromotionSaved: promotionSaved, SetupFeature: setupFeature, PublicationStale: publicationStale}, l),
 		Notices: notices,
 	}
 }
